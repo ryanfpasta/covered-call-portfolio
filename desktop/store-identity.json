@@ -1,7 +1,7 @@
 {
-  "_readme": "Values from Partner Center > your app > Product management > Product identity. Until they are filled in, the Store package is a test build that Partner Center will not accept.",
-  "identityName": "PLACEHOLDER.CoveredCallPortfolio",
-  "publisher": "CN=00000000-0000-0000-0000-000000000000",
-  "publisherDisplayName": "PLACEHOLDER",
+  "_readme": "Values from Partner Center > Covered Call Portfolio > Product identity (Store ID 9MZWH4NM1393, PFN PastaApps.CoveredCallPortfolio_xja5690xmdzqw).",
+  "identityName": "PastaApps.CoveredCallPortfolio",
+  "publisher": "CN=3D96F4E7-D15F-4E7A-AA7F-8E067F5DF4AC",
+  "publisherDisplayName": "Pasta Apps",
   "displayName": "Covered Call Portfolio"
 }

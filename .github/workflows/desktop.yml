@@ -63,8 +63,9 @@ jobs:
           files: desktop/dist/Covered-Call-Portfolio-Setup.exe
 
   # Microsoft Store package. Uses the identity in desktop/store-identity.json.
-  # Download it from this run's "Artifacts" section and upload it in Partner Center.
+  # It is attached to the release (and kept as a run artifact) for upload in Partner Center.
   store:
+    needs: build
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -88,3 +89,15 @@ jobs:
           name: microsoft-store-package
           path: desktop/dist/*.appx
           if-no-files-found: error
+
+      - name: Read version
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # Also attach the Store package to the release, so it downloads as a plain file.
+      - name: Attach to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ steps.v.outputs.version }}
+          files: desktop/dist/*.appx

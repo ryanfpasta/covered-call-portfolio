@@ -69,7 +69,7 @@ Upload `desktop/build/icon.png` (1024 × 1024) as the 1:1 box art / app tile ico
 - Privacy policy URL: https://ryanfpasta.github.io/covered-call-portfolio/privacy.html
 - Website: https://ryanfpasta.github.io/covered-call-portfolio/
 - Support contact: https://github.com/ryanfpasta/covered-call-portfolio/issues
-- Copyright: © 2026 Ryan
+- Copyright: © 2026 Pasta Apps
 - Pricing: Free. Markets: all (or Canada only, if you prefer)
 - Age rating questionnaire: no violence, no user communication, no purchases, no personal data shared: results in "3+ / Everyone"
 - System requirements: Windows 10 version 1809 or later, x64
