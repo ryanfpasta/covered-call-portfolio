@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Covered Call Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens ----------
+   Fund palette --c1..--c12: muted, statement-grade hues ordered so that
+   neighbours in a stacked bar are always different hue families
+   (forest, brass, slate, oxblood, sage, plum, then six more). */
+:root{
+  --bg:#F5F0E6; --bg-deep:#EDE5D6; --card:#FFFDF8;
+  --ink:#1C2024; --ink-2:#4A4F55; --ink-3:#73777B;
+  --rule:#E2D9C8; --rule-strong:#CFC3AD;
+  --brass:#946F2E; --brass-soft:#C9A96A;
+  --green:#1F4436; --green-soft:#E3EAE3;
+  --up:#2F6B4F; --down:#9A3B2E;
+  --shadow:0 1px 2px rgba(60,45,20,.05),0 8px 28px -12px rgba(60,45,20,.18);
+  --c1:#24513F; --c2:#B98A2E; --c3:#43668F; --c4:#9A3A30; --c5:#6FA69A; --c6:#7B4F79;
+  --c7:#C9764A; --c8:#2E3A5C; --c9:#8A8A3A; --c10:#C3909A; --c11:#2F7D86; --c12:#8E7A62;
+  --serif:"Newsreader","Iowan Old Style",Georgia,serif;
+  --sans:"Libre Franklin","Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101417; --bg-deep:#0B0E10; --card:#171C20;
+    --ink:#EFE8DA; --ink-2:#BDB5A6; --ink-3:#8F8A80;
+    --rule:#262D32; --rule-strong:#343C42;
+    --brass:#D2B074; --brass-soft:#A88A52;
+    --green:#8FC2A7; --green-soft:#1C2A25;
+    --up:#7FC29F; --down:#E08A7A;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+    --c1:#6FB094; --c2:#D9B25E; --c3:#7FA3D1; --c4:#D9776A; --c5:#9FD1C4; --c6:#B88AB5;
+    --c7:#E89A6E; --c8:#CFC6A8; --c9:#A9A951; --c10:#E3AFB8; --c11:#4FA3B5; --c12:#A68A70;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101417; --bg-deep:#0B0E10; --card:#171C20;
+  --ink:#EFE8DA; --ink-2:#BDB5A6; --ink-3:#8F8A80;
+  --rule:#262D32; --rule-strong:#343C42;
+  --brass:#D2B074; --brass-soft:#A88A52;
+  --green:#8FC2A7; --green-soft:#1C2A25;
+  --up:#7FC29F; --down:#E08A7A;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
+  --c1:#6FB094; --c2:#D9B25E; --c3:#7FA3D1; --c4:#D9776A; --c5:#9FD1C4; --c6:#B88AB5;
+  --c7:#E89A6E; --c8:#CFC6A8; --c9:#A9A951; --c10:#E3AFB8; --c11:#4FA3B5; --c12:#A68A70;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  background-image:radial-gradient(1200px 500px at 80% -10%, color-mix(in srgb,var(--brass) 9%,transparent), transparent 70%);
+  background-attachment:fixed;
+  color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.wrap{max-width:1200px;margin:0 auto;padding:0 40px 80px}
+a{color:inherit}
+button{font:inherit;color:inherit}
+
+/* Masthead */
+.mast{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:28px 0 22px;border-bottom:1px solid var(--rule-strong)}
+.brand{display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none}
+.mono{width:42px;height:42px;flex:none;border:1px solid var(--brass);border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-size:20px;font-style:italic;color:var(--brass);letter-spacing:.02em}
+.brand-name{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.01em;line-height:1.1}
+.brand-sub{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);margin-top:3px}
+.mast-meta{text-align:right;font-size:12px;color:var(--ink-3);line-height:1.6}
+.mast-meta strong{color:var(--ink-2);font-weight:600}
+.theme-btn{border:1px solid var(--rule-strong);background:transparent;border-radius:999px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;color:var(--ink-2);margin-left:14px;flex:none}
+.theme-btn:hover{border-color:var(--brass);color:var(--brass)}
+.theme-btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.mast-right{display:flex;align-items:center}
+
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass);font-weight:600}
+h1,h2,h3{font-family:var(--serif);font-weight:500;margin:0;letter-spacing:-.01em;font-variation-settings:"opsz" 48}
+h2{font-size:26px;line-height:1.15}
+.section{margin-top:56px}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.section-head p{margin:4px 0 0;color:var(--ink-3);font-size:13px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+
+/* Lede (generated plain-English summary) */
+.lede{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-top:36px}
+.lede-text{font-family:var(--serif);font-size:clamp(30px,3.8vw,46px);line-height:1.06;font-weight:400;font-variation-settings:"opsz" 72;margin:10px 0 0;letter-spacing:-.005em;text-wrap:balance}
+.lede-text em{font-style:normal;color:var(--brass);font-weight:500}
+.lede-deck{margin:0;font-family:var(--serif);font-size:17px;line-height:1.6;color:var(--ink-2);border-left:1px solid var(--rule-strong);padding-left:22px;text-wrap:pretty}
+.lede-deck b{color:var(--ink);font-weight:600}
+
+/* Hero */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;margin-top:28px}
+.hero-main{padding:36px 40px 32px;display:flex;flex-direction:column}
+.hero-main .hero-row{margin-top:auto}
+.hero-main .hero-caption{margin-bottom:26px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.hero-figure{font-family:var(--serif);font-size:clamp(52px,7vw,84px);line-height:1;font-weight:400;font-variation-settings:"opsz" 72;margin:18px 0 6px;letter-spacing:-.01em}
+.hero-figure .cur{font-size:.5em;vertical-align:.62em;margin-right:4px;color:var(--brass)}
+.hero-figure .cents{font-size:.45em;color:var(--ink-3);vertical-align:.7em}
+.hero-caption{color:var(--ink-2);font-size:14px;max-width:460px}
+.hero-row{display:flex;gap:36px;margin-top:28px;padding-top:22px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.hero-stat .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.hero-stat .v{font-family:var(--serif);font-size:27px;font-weight:500;line-height:1.15;margin-top:2px}
+.hero-stat .n{font-size:11px;color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;padding:6px 12px;border-radius:999px;background:var(--green-soft);color:var(--green);font-weight:600}
+.pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+.donut-card{padding:28px 28px 24px;display:flex;flex-direction:column}
+.donut-card .sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+.donut-wrap{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:center;margin-top:14px;flex:1}
+.donut{position:relative;width:200px;height:200px}
+.donut svg{width:100%;height:100%;overflow:visible}
+.donut-center{position:absolute;inset:0;display:grid;place-items:center;text-align:center;pointer-events:none}
+.donut-center .t{font-family:var(--serif);font-size:30px;font-weight:500;line-height:1}
+.donut-center .s{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:6px;max-width:120px}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1px}
+.legend li{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .2s,opacity .2s}
+.legend li:hover,.legend li.on{background:var(--bg-deep)}
+.legend.focus li:not(.on){opacity:.45}
+.legend .sw{width:10px;height:10px;border-radius:3px}
+.legend .tk{font-weight:700;letter-spacing:.04em}
+.legend .pc{color:var(--ink-2)}
+.legend .pc small{color:var(--ink-3);margin-left:6px;font-size:11px}
+.arc{transition:opacity .25s;cursor:pointer}
+.donut.focus .arc{opacity:.22}
+.donut.focus .arc.on{opacity:1}
+
+/* Metrics strip */
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:24px;padding:0}
+.metric{padding:22px 22px 20px;border-left:1px solid var(--rule);min-width:0}
+.metric:first-child{border-left:0}
+.metric .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.metric .v{font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.1;margin-top:8px;white-space:nowrap}
+.metric .v small{font-size:.55em;color:var(--ink-3);font-weight:500;margin-left:2px}
+.metric .d{font-size:12px;color:var(--ink-3);margin-top:6px}
+.better{color:var(--up);font-weight:600} .worse{color:var(--down);font-weight:600} .neutral{color:var(--ink-2);font-weight:600}
+
+/* Option overlay instruments */
+.overlay{display:grid;grid-template-columns:repeat(3,1fr);margin-top:0}
+.instr{padding:26px 28px 24px;border-left:1px solid var(--rule);min-width:0}
+.instr:first-child{border-left:0}
+.instr .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.instr .v{font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.1;margin-top:6px}
+.instr .v small{font-size:.55em;color:var(--ink-3);font-weight:500;margin-left:2px}
+.instr .v .vs{font-family:var(--sans);font-size:12px;font-weight:500;color:var(--ink-3);margin-left:10px;letter-spacing:0}
+.instr p{margin:14px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-3)}
+.instr p b{color:var(--ink-2);font-weight:600}
+.gauge{position:relative;margin-top:16px}
+.scale{position:relative;height:16px;margin-top:6px;font-size:10.5px;color:var(--ink-3);letter-spacing:.04em}
+.scale span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.scale span:first-child{transform:none}
+.scale span:last-child{transform:translateX(-100%)}
+.ptr{position:absolute;top:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--brass);transform:translateX(-50%);z-index:2}
+.ptr::after{content:"";position:absolute;left:-.5px;top:0;width:1px;height:var(--stem,34px);background:var(--brass)}
+/* coverage ticks */
+.ticks{display:flex;justify-content:space-between;height:34px;margin-top:12px;align-items:flex-end}
+.ticks i{display:block;width:2px;height:100%;background:var(--rule-strong);border-radius:1px;opacity:.6}
+.ticks i.on{background:var(--fill,var(--ink-2));opacity:1}
+/* moneyness ruler */
+.ruler-axis{position:relative;height:16px;font-size:10.5px;letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
+.ruler-axis span{position:absolute;top:0;white-space:nowrap}
+.ruler-axis span:nth-child(2){left:50%;transform:translateX(-50%)}
+.ruler-axis span:last-child{right:0}
+.ruler{position:relative;height:30px;margin-top:4px}
+.ruler .itm{position:absolute;left:0;top:13px;height:4px;width:50%;background:color-mix(in srgb,var(--down) 12%,transparent);border-radius:2px 0 0 2px}
+.ruler .otm{position:absolute;right:0;top:13px;height:4px;width:50%;background:color-mix(in srgb,var(--up) 10%,transparent);border-radius:0 2px 2px 0}
+.ruler .line{position:absolute;left:0;right:0;top:15px;height:1px;background:var(--rule-strong)}
+.ruler .tk{position:absolute;top:10px;width:1px;height:11px;background:var(--rule-strong)}
+.ruler .tk.big{top:6px;height:19px;background:var(--ink-3)}
+.ruler .ptr{top:-2px}
+.ruler .ptr::after{height:14px}
+.ruler .dot{position:absolute;top:15px;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);border:1.5px solid var(--card);transition:transform .2s,opacity .2s;z-index:3}
+.marks{position:relative;margin-top:2px}
+.cluster{position:absolute;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translateX(-50%)}
+.cluster.l{transform:none;align-items:flex-start}
+.cluster.r{transform:translateX(-100%);align-items:flex-end}
+.cluster .stem{width:1px;height:8px;background:var(--rule-strong)}
+.cluster.l .stem{margin-left:var(--sx,0)}
+.cluster.r .stem{margin-right:var(--sx,0)}
+.bracket{position:absolute;top:0;height:5px;border:1px solid var(--rule-strong);border-top:0;border-radius:0 0 3px 3px}
+.chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.05em;line-height:1;padding:4px 8px 4px 6px;border-radius:999px;background:var(--bg-deep);color:var(--ink);white-space:nowrap;transition:background .2s,opacity .2s}
+.chip i{width:7px;height:7px;border-radius:50%;flex:none}
+.chip small{font-weight:500;color:var(--ink-3);letter-spacing:0}
+.chip:hover,.chip:focus-visible{background:color-mix(in srgb,var(--brass) 16%,var(--bg-deep))}
+.chip:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+.gauge.focus .chip:not(.on){opacity:.35}
+.gauge.focus .dot:not(.on){opacity:.25}
+.gauge .dot.on{transform:translate(-50%,-50%) scale(1.35)}
+/* leverage bar */
+.lev{position:relative;height:14px;margin-top:12px;background:var(--bg-deep);border-radius:7px}
+.lev .fill{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:var(--fill,var(--ink-2));transform-origin:left;animation:grow 1s cubic-bezier(.2,.7,.2,1) both .3s}
+.lev .ref{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1px dashed var(--ink-3)}
+.gauge .ptr.lv{top:-14px}
+.gauge .ptr.lv::after{height:28px}
+.legend-key{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-3);margin-top:12px}
+.legend-key span{display:inline-flex;align-items:center;gap:6px}
+.legend-key .tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--brass)}
+.legend-key .sq{width:10px;height:10px;border-radius:2px}
+
+/* Chart */
+.chart-card{padding:26px 28px 20px}
+.chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.chart-head .big{font-family:var(--serif);font-size:28px;font-weight:500;line-height:1.1}
+.chart-head .lab{font-size:12px;color:var(--ink-3)}
+.chart-legend{display:flex;gap:6px 6px;font-size:12px;color:var(--ink-3);align-items:center;flex-wrap:wrap;margin-top:8px}
+.chart-legend span{padding:3px 8px;border-radius:6px;cursor:pointer;transition:background .2s,opacity .2s}
+.chart-legend span.static{cursor:default}
+.chart-legend span:not(.static):hover,.chart-legend span.on{background:var(--bg-deep);color:var(--ink)}
+.chart-legend.focus span:not(.on):not(.static){opacity:.45}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;margin-top:18px;height:260px}
+.chart svg{display:block;width:100%;height:100%}
+.chart .grid line{stroke:var(--rule);stroke-width:1}
+.chart .axis text{fill:var(--ink-3);font-size:11px;font-family:var(--sans)}
+.chart .bar{transition:opacity .2s}
+.chart .seg{transition:opacity .25s}
+.chart.hl .seg{opacity:.14}
+.chart.hl .seg.on{opacity:1}
+.chart.hl .sep{opacity:0}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 11px;border-radius:8px;font-size:12px;line-height:1.4;white-space:nowrap;transform:translate(-50%,calc(-100% - 10px));opacity:0;transition:opacity .15s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.2);left:0;top:0}
+.tip b{font-weight:700}
+.tip .row{display:flex;justify-content:space-between;gap:14px}
+.tip .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+
+/* Holdings */
+.table-card{overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{white-space:nowrap;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600;text-align:right;padding:0;border-bottom:1px solid var(--rule-strong);background:color-mix(in srgb,var(--bg-deep) 50%,var(--card))}
+th:first-child{text-align:left}
+th button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:14px 11px;width:100%;box-sizing:border-box}
+th .plain{display:block;padding:14px 11px}
+th:first-child button{justify-content:flex-start;padding-left:24px}
+th button:hover{color:var(--ink)}
+th button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+th .ar{display:none;font-size:9px}
+th[aria-sort] .ar{display:inline;color:var(--brass)}
+td{padding:15px 11px;text-align:right;border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap}
+td:first-child{text-align:left;padding-left:24px;white-space:normal}
+td:last-child,th:last-child button{padding-right:24px}
+tbody tr{cursor:pointer;transition:background .2s}
+tbody tr:hover{background:color-mix(in srgb,var(--brass) 6%,transparent)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+tfoot td{border-top:1px solid var(--rule-strong);border-bottom:0;background:color-mix(in srgb,var(--bg-deep) 45%,var(--card));font-weight:700;padding-top:16px;padding-bottom:16px}
+tfoot .tkname b{font-style:italic}
+.tkcell{display:flex;gap:14px;align-items:center}
+.tkbadge{width:6px;height:34px;border-radius:3px;flex:none}
+.tkname{min-width:0}
+.tkname b{font-family:var(--serif);font-weight:500;letter-spacing:0;font-size:19px;line-height:1.1}
+.tkname div{font-family:var(--serif);font-style:italic;font-size:13.5px;color:var(--ink-3);max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chev{color:var(--ink-3);transition:transform .2s,color .2s}
+tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--rule-strong);color:var(--ink-2);font-weight:500}
+.yield-strong{font-weight:700;color:var(--green)}
+.spark{display:block;margin-left:auto;overflow:visible}
+.cards-list{display:none}
+
+/* Detail */
+.crumbs{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:28px;flex-wrap:wrap}
+.back{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);padding:8px 0}
+.back:hover{color:var(--brass)}
+.back:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:4px}
+.kbd{font-size:11px;color:var(--ink-3)}
+.kbd kbd{font-family:var(--sans);font-size:10px;border:1px solid var(--rule-strong);border-bottom-width:2px;border-radius:4px;padding:1px 5px;margin:0 2px;color:var(--ink-2)}
+.dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:14px;flex-wrap:wrap}
+.dhead h1{font-size:clamp(44px,6vw,68px);line-height:1;font-weight:500;letter-spacing:-.02em;font-variation-settings:"opsz" 72}
+.dhead .dname{font-family:var(--serif);font-size:22px;font-weight:400;font-style:italic;color:var(--ink-2);margin-top:8px}
+.dhead .dtags{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.dprice{text-align:right}
+.dprice .v{font-family:var(--serif);font-size:40px;font-weight:500;line-height:1}
+.dprice .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.src{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:var(--brass);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--brass) 40%,transparent);padding-bottom:2px}
+.src:hover{border-bottom-color:var(--brass)}
+.dsummary{font-family:var(--serif);font-size:clamp(19px,2vw,22px);line-height:1.35;color:var(--ink-2);max-width:880px;margin:22px 0 0;text-wrap:pretty}
+.dsummary b{color:var(--ink);font-weight:600}
+.dgrid{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:24px}
+.facts{padding:24px 26px}
+.facts dl{margin:14px 0 0;display:grid;grid-template-columns:1fr auto;row-gap:0}
+.facts dt,.facts dd{padding:11px 0;border-bottom:1px solid var(--rule);font-size:13px;margin:0}
+.facts dt{color:var(--ink-3)}
+.facts dd{text-align:right;font-weight:600}
+.facts dl > :nth-last-child(-n+2){border-bottom:0}
+.dtable td,.dtable th{font-size:13px}
+.dtable td{padding:12px 16px}
+.chg-up{color:var(--up)} .chg-down{color:var(--down)} .chg-flat{color:var(--ink-3)}
+.declared{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);margin-left:8px;font-weight:700}
+.more{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px;font-size:13px;color:var(--brass);border-top:1px solid var(--rule)}
+.more:hover{background:color-mix(in srgb,var(--brass) 6%,transparent)}
+.pager{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:40px}
+.pager a{min-width:0;display:flex;flex-direction:column;gap:4px;padding:20px 24px;text-decoration:none;transition:border-color .2s}
+.pager a:hover{border-color:var(--brass)}
+.pager a:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pager a.next{text-align:right;align-items:flex-end}
+.pager .dir{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--brass);font-weight:600}
+.pager .t{font-family:var(--serif);font-size:24px;font-weight:500;line-height:1.1;display:flex;align-items:center;gap:10px}
+.pager .t i{width:8px;height:20px;border-radius:2px}
+.pager .n{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--rule-strong);font-size:12px;color:var(--ink-3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:var(--brass)}
+
+/* Motion */
+.rise{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* Responsive */
+@media (max-width:1180px){ .col-md{display:none} }
+@media (max-width:960px){ .col-sm{display:none} .tkname div{max-width:170px} }
+@media (max-width:860px){ .holdings-table{display:none} .cards-list{display:block} }
+@media (max-width:1080px){
+  .metrics{grid-template-columns:repeat(3,1fr)}
+  .metric:nth-child(4){border-left:0}
+  .metric:nth-child(n+4){border-top:1px solid var(--rule)}
+  .hero,.lede{grid-template-columns:1fr}
+  .lede{gap:14px}
+  .lede-deck{border-left:0;padding-left:0}
+  .dgrid{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .overlay{grid-template-columns:1fr}
+  .instr{border-left:0;border-top:1px solid var(--rule)}
+  .instr:first-child{border-top:0}
+}
+@media (max-width:760px){
+  .wrap{padding:0 16px 56px}
+  .mast{padding:18px 0 16px}
+  .mast-meta{display:none}
+  .brand-name{font-size:19px}
+  .lede{margin-top:24px}
+  .hero{margin-top:20px;gap:16px}
+  .hero-main{padding:24px 20px 22px}
+  .hero-row{gap:18px 24px}
+  .hero-stat .v{font-size:24px}
+  .donut-card{padding:22px 18px}
+  .donut-wrap{grid-template-columns:1fr;justify-items:center;gap:18px}
+  .donut{width:190px;height:190px}
+  .legend{width:100%}
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .metric{padding:18px 16px}
+  .metric:nth-child(n){border-left:1px solid var(--rule);border-top:1px solid var(--rule)}
+  .metric:nth-child(odd){border-left:0}
+  .metric:nth-child(-n+2){border-top:0}
+  .metric .v{font-size:26px}
+  .instr{padding:22px 18px 20px}
+  .section{margin-top:40px}
+  h2{font-size:24px}
+  .chart-card{padding:20px 16px 14px}
+  .chart{height:220px}
+  .holdings-table{display:none}
+  .cards-list{display:block}
+  .dprice{text-align:left}
+  .chart-head > div:last-child{text-align:left!important}
+  .dtable th:nth-child(2),.dtable td:nth-child(2){display:none}
+  .dtable td,.dtable th .plain{padding-left:12px;padding-right:12px}
+  .dtable td:first-child,.dtable th:first-child .plain{padding-left:16px}
+  .facts{padding:20px 18px}
+  .pager{gap:12px}
+  .pager a{padding:16px}
+  .pager .t{font-size:22px}
+  .kbd{display:none}
+}
+.mcard{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:16px 18px;cursor:pointer}
+.mcard:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.mcard.total{cursor:default;background:color-mix(in srgb,var(--bg-deep) 45%,var(--card));border-bottom:0}
+.mcard-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mcard-top .right{display:flex;align-items:center;gap:12px}
+.mcard-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin-top:12px}
+.mcard-grid .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.mcard-grid .v{font-size:14px;font-weight:600}
+.sortbar{display:flex;gap:8px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--rule);font-size:12px;color:var(--ink-3)}
+.sortbar select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:8px;padding:6px 8px}
+.warn{margin-top:20px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--down) 40%,transparent);border-radius:10px;font-size:13px;color:var(--down)}
+
+/* Ledger masthead */
+.masthead{padding-top:22px;text-align:center}
+.dateline{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);padding-bottom:10px;border-bottom:1px solid var(--rule-strong)}
+.dateline > span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dateline > span:first-child{text-align:left}
+.dateline .mid{color:var(--ink-2);text-align:center}
+.dateline .right{display:flex;justify-content:flex-end;align-items:center;gap:8px;overflow:visible}
+.title{display:inline-block;text-decoration:none;font-family:var(--serif);font-weight:400;font-size:clamp(42px,7.4vw,88px);line-height:.95;letter-spacing:-.025em;margin:24px 0 10px;font-variation-settings:"opsz" 72}
+.title em{font-style:italic;color:var(--brass)}
+.motto{font-family:var(--serif);font-style:italic;color:var(--ink-2);font-size:16px;margin:0 0 18px}
+.double-rule{height:5px;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);opacity:.85}
+.lede-deck::first-letter{float:left;font-size:3.5em;line-height:.8;padding:7px 9px 0 0;color:var(--ink);font-weight:500}
+.section-head{border-top:1px solid color-mix(in srgb,var(--ink) 75%,transparent);padding-top:14px}
+.legend .tk{font-family:var(--serif);font-weight:500;font-size:16px;letter-spacing:0}
+.donut .arc{transition:opacity .25s,stroke-width .25s}
+.donut .arc.on{stroke-width:28}
+.spot{margin-top:18px;border-top:1px solid var(--rule);padding-top:14px;min-height:112px}
+.spot .hint{font-family:var(--serif);font-style:italic;color:var(--ink-3);font-size:15px;padding-top:6px}
+.spot .hint b{font-style:normal;color:var(--ink);font-weight:500}
+.spot-top{display:flex;align-items:baseline;gap:10px;min-width:0}
+.spot-top i{width:10px;height:10px;border-radius:3px;flex:none;align-self:center}
+.spot-top .t{font-family:var(--serif);font-size:24px;font-weight:500;line-height:1}
+.spot-top .nm{font-family:var(--serif);font-style:italic;color:var(--ink-2);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.spot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.spot-grid .k{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.spot-grid .v{font-size:15px;font-weight:600}
+.spot-cta{font-size:12px;color:var(--brass);margin-top:10px;font-weight:600;text-decoration:none}
+.spot-cta:hover{text-decoration:underline}
+.share{display:inline-flex;align-items:center;gap:10px;justify-content:flex-end}
+.share .bar{display:block;width:40px;height:5px;border-radius:3px;background:var(--bg-deep);position:relative;overflow:hidden}
+.share .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.cue{font-size:11px;font-weight:600;color:var(--brass);letter-spacing:.03em;white-space:nowrap;margin-left:10px;opacity:0;transform:translateX(-4px);display:inline-block;transition:opacity .2s,transform .2s;vertical-align:2px}
+tbody tr:hover .cue,tbody tr:focus-visible .cue{opacity:1;transform:none}
+.mcard .cue{opacity:1;transform:none;display:block;margin:10px 0 0}
+tbody tr td:first-child{box-shadow:inset 0 0 0 transparent;transition:box-shadow .2s}
+tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--brass)}
+.dl-short{display:none}
+.hold-hint{font-size:12px;color:var(--ink-3)}
+@media (max-width:760px){
+  .dateline > span:first-child{display:none}
+  .dateline .mid{text-align:left}
+  .dl-long{display:none} .dl-short{display:inline}
+  .title{margin-top:18px}
+  .motto{font-size:14.5px;margin-bottom:14px}
+  .spot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.ruler-axis span{transform:translateX(-50%);right:auto}
+.ruler-axis span:first-child{transform:none}
+.ruler-axis span:last-child{right:auto;transform:translateX(-100%)}
+.ruler .itm,.ruler .otm{width:auto}
+.unplaced{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule)}
+.unplaced .lbl{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-right:2px}
+.chip.ghost{background:transparent;border:1px dashed var(--rule-strong);padding:3px 8px 3px 6px}
+.instr .v.txt{font-size:28px}
+.nodata{display:grid;place-items:center;height:100%;color:var(--ink-3);font-size:13px;border:1px dashed var(--rule-strong);border-radius:10px}
+.estimated{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin-left:8px;font-weight:700}
+.fx-note{font-size:11.5px;color:var(--ink-3)}
+.ccy{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.08em;color:var(--brass);border:1px solid color-mix(in srgb,var(--brass) 45%,transparent);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.mny-cell{display:inline-block;max-width:128px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule-strong);background:transparent;border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--ink-2);white-space:nowrap;transition:border-color .2s,color .2s,background .2s}
+.btn:hover{border-color:var(--brass);color:var(--brass)}
+.btn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.primary:hover{background:var(--brass);border-color:var(--brass);color:var(--card)}
+.edit-btn{padding:6px 12px;font-size:11.5px;letter-spacing:.02em;text-transform:none}
+.dateline .theme-btn{margin-left:0;width:30px;height:30px}
+.linkbtn{all:unset;cursor:pointer;color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.linkbtn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.empty{margin-top:40px;padding:56px 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.empty h2{font-size:clamp(28px,4vw,40px);font-weight:500}
+.empty p{max-width:460px;color:var(--ink-2);margin:0 0 8px;font-size:14px}
+.empty .mono{width:56px;height:56px;font-size:26px;margin-bottom:6px}
+body.quiet .rise{animation:none}
+
+/* Holdings editor drawer */
+.scrim{position:fixed;inset:0;background:color-mix(in srgb,var(--ink) 28%,transparent);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:20}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--card);border-left:1px solid var(--rule-strong);box-shadow:-20px 0 60px -30px rgba(0,0,0,.35);z-index:21;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .4s cubic-bezier(.2,.7,.2,1),visibility 0s linear .4s;visibility:hidden}
+.drawer.open{transform:none;visibility:visible;transition:transform .4s cubic-bezier(.2,.7,.2,1)}
+.dr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:26px 28px 18px;border-bottom:1px solid var(--rule)}
+.dr-head h2{font-size:30px;margin-top:4px}
+.dr-head p{margin:4px 0 0;font-size:12.5px;color:var(--ink-3)}
+.xbtn{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--rule-strong);color:var(--ink-2);flex:none}
+.xbtn:hover{border-color:var(--brass);color:var(--brass)}
+.xbtn:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.dr-body{flex:1;overflow:auto;padding:20px 28px 8px;overscroll-behavior:contain}
+.dr-label{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.search{position:relative;margin-top:10px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
+.search input{width:100%;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:10px;padding:12px 14px 12px 40px;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
+.search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.hero-next{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.hero-next .k{width:100%;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
+.nx{flex:1;min-width:92px;border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.nx.nx-declared{border-style:dashed;border-color:var(--rule-strong)}
+.nx.nx-est{border-style:dotted}
+.nx .m{font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between;gap:6px}
+.nx .v{font-family:var(--serif);font-size:20px;font-weight:500;margin-top:2px}
+.search input:focus{border-color:var(--brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 18%,transparent)}
+.results{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.results:empty{display:none}
+.results li{border-top:1px solid var(--rule)}
+.results li:first-child{border-top:0}
+.res{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;padding:10px 14px}
+.res:hover,.res.active{background:color-mix(in srgb,var(--brass) 8%,transparent)}
+.res[aria-disabled="true"]{cursor:default;opacity:.55}
+.res .t{font-weight:700;letter-spacing:.03em;font-size:13px;grid-row:1 / span 2;align-self:start;padding-top:1px}
+.res .nm{font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.res .pv{grid-column:2;font-size:11px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.res .y{grid-row:1 / span 2;grid-column:3;text-align:right;font-weight:700;color:var(--green);font-size:13px}
+.res .y small{display:block;font-weight:500;color:var(--ink-3);font-size:10.5px}
+.res mark{background:color-mix(in srgb,var(--brass) 24%,transparent);color:inherit;border-radius:2px}
+.res-empty{padding:14px;font-size:12.5px;color:var(--ink-3)}
+.res-more{padding:9px 14px;font-size:11.5px;color:var(--ink-3);background:color-mix(in srgb,var(--bg-deep) 40%,transparent)}
+.hl-list{list-style:none;margin:10px 0 0;padding:0}
+.hrow{display:grid;grid-template-columns:6px minmax(0,1fr) 70px auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.hrow .sw{width:6px;height:32px;border-radius:3px}
+.hrow .t{font-weight:700;letter-spacing:.04em;font-size:13.5px}
+.hrow .nm{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow.missing .t{color:var(--ink-3)}
+.flag{display:inline-block;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--down);border:1px solid color-mix(in srgb,var(--down) 45%,transparent);border-radius:999px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+.hrow input{width:100%;font:inherit;font-size:12.5px;text-align:right;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:6px 8px}
+.hrow input:disabled{color:var(--ink-3);background:transparent;border-style:dashed}
+.hrow .acts{display:flex;gap:2px}
+.ibtn{all:unset;cursor:pointer;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--ink-3)}
+.ibtn:hover{background:var(--bg-deep);color:var(--ink)}
+.ibtn.rm:hover{color:var(--down)}
+.ibtn:focus-visible{outline:2px solid var(--brass);outline-offset:0}
+.ibtn[disabled]{opacity:.25;pointer-events:none}
+.hl-empty{padding:22px 0;color:var(--ink-3);font-size:13px;text-align:center;border-bottom:1px solid var(--rule)}
+.dr-foot{padding:16px 28px 22px;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dr-foot .sp{flex:1}
+.dr-note{font-size:11.5px;color:var(--ink-3);margin:14px 0 0;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:760px){
+  .edit-btn{margin-left:0;padding:8px 11px}
+  .edit-btn span{display:none}
+  .theme-btn{margin-left:8px}
+  .drawer{width:100vw;border-left:0}
+  .dr-head{padding:20px 16px 14px}
+  .dr-body{padding:16px 16px 8px}
+  .dr-foot{padding:12px 16px 18px}
+  .hrow{grid-template-columns:6px minmax(0,1fr) 56px auto;gap:10px}
+  .ibtn{width:26px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="dateline">
+      <span id="dlLeft"></span>
+      <span class="mid" id="dlMid"></span>
+      <span class="right">
+        <button class="btn edit-btn" id="editBtn" data-edit aria-haspopup="dialog" aria-label="Edit holdings"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit holdings</span></button>
+        <button class="theme-btn" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      </span>
+    </div>
+    <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
+    <p class="motto">A private ledger of covered-call holdings, their premiums and their payouts</p>
+    <div class="double-rule"></div>
+  </header>
+  <main id="app"></main>
+  <footer>
+    <div id="footSrc"></div>
+    <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital.</div>
+  </footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle" aria-hidden="true">
+  <div class="dr-head">
+    <div><span class="eyebrow">Portfolio</span><h2 id="drTitle">Edit holdings</h2><p id="drSub"></p></div>
+    <button class="xbtn" id="drClose" aria-label="Close editor"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="dr-body">
+    <label class="dr-label" for="drQ"><span>Add a fund</span><span id="drCount"></span></label>
+    <div class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="drQ" type="search" placeholder="Ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="drRes" aria-autocomplete="list">
+    </div>
+    <ul class="results" id="drRes" role="listbox" aria-label="Matching funds"></ul>
+    <div class="dr-label" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span></div>
+    <ol class="hl-list" id="drList"></ol>
+    <p class="dr-note">Saved automatically in this browser. Use Export to keep a copy or to move it to another browser. Share counts arrive in the next version; until then every holding is equal-weighted.</p>
+  </div>
+  <div class="dr-foot">
+    <button class="btn" id="drExport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+    <button class="btn" id="drImport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Import</button>
+    <input type="file" id="drFile" accept="application/json,.json" hidden>
+    <span class="sp"></span>
+    <button class="btn" id="drReset">Reset to default</button>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ==================================================================
+   DEFAULT HOLDINGS — the portfolio a first-time visitor sees.
+   - `ticker` picks a fund from the catalog (DATA.funds) and sets its
+     display order.
+   - `shares` is the number of units owned. Leave it null for now.
+     When EVERY holding has a share count, the dashboard switches from
+     equal-weighting to market-value weighting automatically.
+   After the first visit, holdings are edited in the dashboard itself
+   ("Edit holdings") and saved in the browser; this list is then only
+   used by "Reset to default".
+   ================================================================== */
+const PORTFOLIO = [
+  {ticker:'HMAX', shares:null},
+  {ticker:'ZWC',  shares:null},
+  {ticker:'HDIF', shares:null},
+  {ticker:'TSLY', shares:null},
+  {ticker:'QMAX', shares:null},
+  {ticker:'ENCC', shares:null},
+];
+
+/* Catalog of every fund, embedded by build.py from coveredcalldirectory.com data */
+const DATA = /*__DATA__*/;
+
+/* ============ catalog preparation ============ */
+const FX = (DATA.fx && +DATA.fx.usdCad) || 1;              // CAD per 1 USD
+const fxOf = c => String(c||"").toUpperCase()==="USD" ? FX : 1;
+const PERIODS = {Weekly:52, "Semi-Monthly":24, Monthly:12, Quarterly:4, "Semi-Annual":2, Annual:1};
+const isNum = v => typeof v==="number" && isFinite(v);
+const CATALOG = (DATA.funds||[]).map(f=>{
+  const dists = (f.distributions||[]).filter(d=>d && d.payDate && isNum(d.amount));
+  dists.forEach(d=>{ d.status = d.projected ? "est" : d.payDate > DATA.asOf ? "declared" : "paid"; });
+  const actual = dists.filter(d=>!d.projected);
+  let ppy = PERIODS[f.frequency];
+  if(!ppy){ // infer from spacing of actual payments
+    if(actual.length>=3){
+      const days = (Date.parse(actual[0].payDate)-Date.parse(actual[actual.length-1].payDate))/864e5/(actual.length-1);
+      ppy = [52,24,12,4,2,1].reduce((b,k)=>Math.abs(365/k-days)<Math.abs(365/b-days)?k:b, 12);
+    } else ppy = 12;
+  }
+  return {...f, distributions:dists, _actual:actual, _ppy:ppy,
+    _lcT:String(f.ticker).toLowerCase(), _lcN:String(f.name||"").toLowerCase(), _lcP:String(f.provider||"").toLowerCase()};
+});
+const byTicker = new Map(CATALOG.map(f=>[String(f.ticker).toUpperCase(), f]));
+
+/* ==================================================================
+   HOLDINGS STATE
+   HOLDINGS = [{ticker, shares, c}] selects from the catalog. `c` is a
+   colour slot (0–11) assigned once, when the fund is added, so a fund
+   keeps its colour when others are removed or reordered. Saved in
+   localStorage; Export / Import move it between browsers.
+   ================================================================== */
+const STORE_KEY = "ccp-holdings-v1";
+const NSLOTS = 12;
+function freeSlot(list){ const used = new Set(list.map(h=>h.c).filter(c=>c!=null)); for(let k=0;k<NSLOTS;k++) if(!used.has(k)) return k; return null; }
+function normalizeHoldings(list){
+  // accepts [{ticker, shares?, c?}] or ["TICKER", ...]; dedupes, keeps order, assigns colour slots
+  const out = [], seen = new Set();
+  (Array.isArray(list)?list:[]).forEach(x=>{
+    const t = String(typeof x==="string" ? x : (x && x.ticker) || "").trim().toUpperCase();
+    if(!t || t.length>16 || seen.has(t)) return;
+    seen.add(t);
+    const sh = x && isNum(x.shares) && x.shares>0 ? x.shares : null;
+    const c = x && Number.isInteger(x.c) && x.c>=0 && x.c<NSLOTS ? x.c : null;
+    out.push({ticker:t, shares:sh, c});
+  });
+  const used = new Set();
+  out.forEach(h=>{ if(h.c!=null){ if(used.has(h.c)) h.c=null; else used.add(h.c); } });
+  out.forEach((h,i)=>{ if(h.c==null) h.c = freeSlot(out) ?? (i % NSLOTS); });
+  return out;
+}
+function loadHoldings(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){ const j = JSON.parse(raw); if(j && Array.isArray(j.holdings)) return normalizeHoldings(j.holdings); }
+  }catch(e){}
+  return normalizeHoldings(PORTFOLIO);
+}
+function saveHoldings(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify({version:1, holdings:HOLDINGS})); }catch(e){} }
+
+/* ============================================================
+   WEIGHTING & AGGREGATION — the one place funds are combined.
+   - If every fund has a numeric `shares`, weight by market value
+     (shares × price, converted to CAD); otherwise equal-weight a
+     notional $10,000 CAD.
+   - Averages of a metric use only funds that publish a numeric value
+     for it (weights re-normalised), and report how many did.
+   - Income measure used everywhere (hero, donut, income share): the
+     latest distribution × payments per year (fallback: yield × price),
+     in CAD. Trailing-12-months PAID income is reported separately.
+   ============================================================ */
+const NOTIONAL = 10000;
+function computePortfolio(funds){
+  const useShares = funds.length > 0 && funds.every(f => isNum(f.shares) && f.shares > 0);
+  const values = funds.map(f => useShares ? f.shares * (f.price||0) * fxOf(f.currency) : NOTIONAL / funds.length);
+  const totalValue = values.reduce((a,b)=>a+b,0);
+  const weights = values.map(v => totalValue ? v / totalValue : 0);
+  const units = funds.map((f,i) => useShares ? f.shares : (f.price ? values[i] / (f.price*fxOf(f.currency)) : 0));
+  const avg = get => { // weighted average over funds that publish a number
+    let s=0, w=0; const missing=[];
+    funds.forEach((f,i)=>{ const v=get(f); if(isNum(v)){ s+=v*weights[i]; w+=weights[i]; } else missing.push(f.ticker); });
+    return {value: w ? s/w : null, n: funds.length-missing.length, of: funds.length, missing};
+  };
+  const holdings = funds.map((f,i) => {
+    const latest = isNum(f.latestDist) ? f.latestDist : (f._actual[0] ? f._actual[0].amount : null);
+    let annualPerUnit = 0, incomeBasis = "none";
+    if(isNum(latest)){ annualPerUnit = latest * f._ppy; incomeBasis = "latest"; }
+    else if(isNum(f.distributionYield) && f.price){ annualPerUnit = f.distributionYield/100*f.price; incomeBasis = "yield"; }
+    const fx = fxOf(f.currency);
+    return {fund:f, idx:i, c:(isNum(f._c)?f._c:i), weight:weights[i], value:values[i], units:units[i], fx,
+            annualPerUnit, incomeBasis, annualIncome: annualPerUnit * fx * units[i]};
+  });
+  const annualIncome = holdings.reduce((s,h)=>s+h.annualIncome,0);
+  holdings.forEach(h => h.incomeShare = annualIncome ? h.annualIncome / annualIncome : 0);
+
+  // Monthly income by pay date, in CAD. status: paid | declared (not yet paid) | est (projected)
+  const rank = {paid:0, declared:1, est:2};
+  const byMonth = new Map();
+  holdings.forEach(h=> h.fund.distributions.forEach(d=>{
+    const key = d.payDate.slice(0,7);
+    if(!byMonth.has(key)) byMonth.set(key,{month:key,total:0,parts:{},status:"paid"});
+    const m = byMonth.get(key), amt = d.amount * h.fx * h.units;
+    m.total += amt; m.parts[h.fund.ticker]=(m.parts[h.fund.ticker]||0)+amt;
+    if(rank[d.status] > rank[m.status]) m.status = d.status;
+  }));
+  const history = [...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month));
+  const yearAgo = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,10);
+  let ttmPaid = 0;
+  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += d.amount*h.fx*h.units; }));
+
+  const mix = {ATM:0, OTM:0, Active:0, Undisclosed:0};
+  funds.forEach((f,i)=>{ const p=f.moneynessOtmPct;
+    const k = isNum(p) ? (p<0.05?"ATM":"OTM") : /active/i.test(f.moneyness||"") ? "Active" : "Undisclosed"; mix[k]+=weights[i]; });
+  const aumFunds = funds.filter(f=>isNum(f.aum));
+
+  return {
+    mode: useShares ? "shares" : "equal",
+    modeLabel: useShares ? "Weighted by market value" : "Equal-weighted · $10,000 notional",
+    totalValue, weights, holdings, annualIncome, history, ttmPaid,
+    yield: avg(f=>f.distributionYield),
+    mer: avg(f=>f.mer),
+    coverage: avg(f=>f.coverage),
+    moneyness: avg(f=>f.moneynessOtmPct),
+    leverage: avg(f=>f.leverage),
+    aum: {value: aumFunds.reduce((s,f)=>s+f.aum*fxOf(f.aumCurrency),0), n:aumFunds.length, of:funds.length},
+    moneynessMix: Object.entries(mix).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]),
+    hasUSD: funds.some(f=>fxOf(f.currency)!==1 || fxOf(f.aumCurrency)!==1),
+  };
+}
+
+/* ============ formatting ============ */
+const fmt = {
+  money:(n,d=2)=> (n<0?"−":"")+"$"+Math.abs(n).toLocaleString("en-CA",{minimumFractionDigits:d,maximumFractionDigits:d}),
+  pct:(n,d=1)=> isNum(n) ? n.toFixed(d)+"%" : "—",
+  aum:n=> !isNum(n) ? "—" : n>=1e9 ? "$"+(n/1e9).toFixed(2)+"B" : n>=1e6 ? "$"+(n/1e6).toFixed(0)+"M" : "$"+(n/1e3).toFixed(0)+"K",
+  date:s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d).toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"});},
+  month:s=>{const [y,m]=s.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("en-CA",{month:"short"});},
+  monthLong:s=>{const [y,m]=s.split("-").map(Number);return new Date(y,m-1,1).toLocaleDateString("en-CA",{month:"long",year:"numeric"});},
+};
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const WORDS = ["no","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];
+const word = n => WORDS[n] || String(n);
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const colorOf = c => `var(--c${(c % NSLOTS)+1})`;
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const formatMoneyness = p => !isNum(p) ? "—" : Math.abs(p)<0.05 ? "ATM" : (p>0?"OTM ":"ITM ")+Math.abs(p).toFixed(1)+"%";
+const moneyText = p => Math.abs(p)<0.05 ? "at the money" : `${Math.abs(p).toFixed(1).replace(/\.0$/,"")}% ${p>0?"out of":"in"} the money`;
+const levText = f => { const t = String(f.leverageText||"").trim(); return /^none$/i.test(t) ? "None" : /^\d+(\.\d+)?$/.test(t) ? t+"%" : t || (isNum(f.leverage) ? (f.leverage? f.leverage+"%" : "None") : "—"); };
+const covText = f => f.coverageText || (isNum(f.coverage) ? f.coverage+"%" : "—");
+const mnyText = f => f.moneyness || "—";
+const discl = (a, noun="funds") => a.n===a.of ? "" : `${word(a.n)} of ${word(a.of)} ${noun} disclose`;
+const ccyTag = f => fxOf(f.currency)!==1 ? `<span class="ccy">USD</span>` : "";
+
+let HOLDINGS = loadHoldings();
+let FUNDS = [], MISSING = [], P = null;
+function rebuild(){
+  MISSING = [];
+  FUNDS = HOLDINGS.map(h=>{
+    const f = byTicker.get(h.ticker);
+    if(!f){ MISSING.push(h.ticker); return null; }
+    return {...f, shares:h.shares, _c:h.c};
+  }).filter(Boolean);
+  P = computePortfolio(FUNDS);
+  document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · CAD${P.hasUSD?` · USD at ${FX.toFixed(4)}`:""}`;
+  const [yy,mm,dd] = DATA.asOf.split("-").map(Number);
+  const dt = new Date(yy,mm-1,dd);
+  document.getElementById("dlMid").innerHTML = `<span class="dl-long">${dt.toLocaleDateString("en-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span><span class="dl-short">${dt.toLocaleDateString("en-CA",{day:"numeric",month:"short",year:"numeric"})}</span>`;
+}
+
+const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let quiet = false;           // true while re-rendering after an edit: skip entrance animations
+let reduceMotion = prefersReduced;
+document.getElementById("footSrc").innerHTML =
+  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>, as of ${fmt.date(DATA.asOf)} · ${CATALOG.length} funds catalogued`;
+
+/* ============ tooltip ============ */
+const tip = document.getElementById("tip");
+function showTip(html, x, y){ tip.innerHTML = html; tip.style.left = x+"px"; tip.style.top = y+"px"; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect();
+  if(r.left < 8) tip.style.left = (x + 8 - r.left)+"px";
+  if(r.right > innerWidth-8) tip.style.left = (x - (r.right - innerWidth + 8))+"px";
+}
+function hideTip(){ tip.style.opacity = 0; }
+
+/* ============ count-up ============ */
+function countUp(el, to, render, dur=1100){
+  if(reduceMotion){ el.innerHTML = render(to); return; }
+  const t0 = performance.now();
+  const step = t => { const p = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-p,3);
+    el.innerHTML = render(to*e); if(p<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+const heroMoney = n => { const [w,c] = n.toFixed(2).split("."); return `<span class="cur">$</span>${Number(w).toLocaleString("en-CA")}<span class="cents">.${c}</span>`; };
+
+/* ============ donut ============ */
+function donut(holdings){
+  const R = 80, C = 2*Math.PI*R, live = holdings.filter(h=>h.incomeShare>0).length, gap = live>1 ? 3 : 0;
+  let off = 0;
+  const arcs = holdings.map((h,i)=>{
+    const len = Math.max(0, h.incomeShare*C - gap);
+    const a = `<circle class="arc" data-i="${i}" r="${R}" cx="100" cy="100" fill="none" stroke="${colorOf(h.c)}" stroke-width="22"
+      stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"
+      style="${reduceMotion?"":`stroke-dasharray:0 ${C};transition:stroke-dasharray .9s cubic-bezier(.2,.7,.2,1) ${0.15+i*0.08}s, opacity .25s`}" data-len="${len}" data-c="${C}"><title>${esc(h.fund.ticker)} · ${fmt.pct(h.incomeShare*100)}</title></circle>`;
+    off += h.incomeShare*C;
+    return a;
+  }).join("");
+  return `<svg viewBox="0 0 200 200" role="img" aria-label="Share of projected distributions by holding">
+    <circle r="${R}" cx="100" cy="100" fill="none" stroke="var(--bg-deep)" stroke-width="22"/>${arcs}</svg>`;
+}
+
+/* ============ sparkline (recent actual payments, per unit) ============ */
+function sparkline(values, color, w=84, h=24){
+  const v = values.filter(isNum); if(v.length<2) return `<span style="color:var(--ink-3);font-size:12px">—</span>`;
+  const mn=Math.min(...v), mx=Math.max(...v), rg=(mx-mn)||mx*0.1||1;
+  const pts = v.map((a,i)=>[(i/(v.length-1)*w), (h-3-((a-mn)/rg)*(h-6))]);
+  const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join("");
+  const last = pts[pts.length-1];
+  return `<svg class="spark" width="${w+4}" height="${h}" viewBox="0 0 ${w+4} ${h}" aria-hidden="true">
+    <path d="${d}L${w},${h}L0,${h}Z" fill="${color}" opacity=".08"/>
+    <path d="${d}" fill="none" stroke="var(--ink-3)" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
+}
+const fundSpark = h => sparkline(h.fund._actual.slice(0,13).reverse().map(d=>d.amount), colorOf(h.c), 64);
+const portfolioSpark = () => sparkline(P.history.filter(m=>m.status!=="est").slice(-13).map(m=>m.total), "var(--brass)", 64);
+
+/* ============ option-overlay instruments ============
+   Brass triangle = portfolio, everywhere. Fund marks use fund colours.
+   Funds without a numeric value ("Flexible", "Active Management") are
+   listed beside the gauge as unplaced, never plotted at zero. */
+function unplacedRow(items, label){
+  if(!items.length) return "";
+  return `<div class="unplaced"><span class="lbl">${label}</span>${items.map(m=>`<button class="chip ghost" data-t="${esc(m.ticker)}" title="${esc(m.ticker)} · ${esc(m.text||"Not disclosed")}"><i style="background:${m.color}"></i>${esc(m.ticker)}<small>${esc(m.text||"n/a")}</small></button>`).join("")}</div>`;
+}
+const ptrHtml = (pct, title, cls="", stem) => isNum(pct) ? `<div class="ptr ${cls}" style="left:${clamp(pct,0,100)}%;${stem?`--stem:${stem}px`:""}" title="${esc(title)}"></div>` : "";
+function coverageGauge(value, opts={}){
+  const n = 40, v = isNum(value) ? value : -1;
+  const ticks = Array.from({length:n},(_,i)=>`<i class="${(i+0.5)/n*100<=v?"on":""}"></i>`).join("");
+  return `<div class="gauge" style="${opts.color?`--fill:${opts.color}`:""}">
+    ${ptrHtml(opts.pointer, `Portfolio ${fmt.pct(opts.pointer,1)}`, "", 40)}
+    <div class="ticks" aria-hidden="true">${ticks}</div>
+    <div class="scale num"><span style="left:0">0%</span><span style="left:25%">25%</span><span style="left:50%">50%</span><span style="left:75%">75%</span><span style="left:100%">100%</span></div>
+    ${unplacedRow(opts.unplaced||[], opts.unplacedLabel||"Not a fixed %")}
+  </div>`;
+}
+const MNY_MIN = -5, MNY_MAX = 10;
+const mnyX = v => (clamp(v,MNY_MIN,MNY_MAX)-MNY_MIN)/(MNY_MAX-MNY_MIN)*100;
+function moneynessGauge(pointer, marks, unplaced){
+  let ticks = "";
+  for(let v=MNY_MIN; v<=MNY_MAX; v++) ticks += `<span class="tk ${v%5===0?"big":""}" style="left:${mnyX(v)}%"></span>`;
+  const sorted = marks.slice().sort((a,b)=>a.value-b.value);
+  const clusters = [];
+  sorted.forEach(m=>{ const c = clusters[clusters.length-1];
+    if(c && mnyX(m.value) - mnyX(c.items[c.items.length-1].value) < 15) c.items.push(m); else clusters.push({items:[m]}); });
+  let maxStack = 0;
+  const clusterHtml = clusters.map(c=>{
+    const xs = c.items.map(m=>mnyX(m.value)), lo=Math.min(...xs), hi=Math.max(...xs), mid=(lo+hi)/2;
+    const mixed = new Set(c.items.map(m=>m.value)).size>1;
+    maxStack = Math.max(maxStack, c.items.length);
+    const side = mid < 12 ? "l" : mid > 88 ? "r" : "";
+    const pos = side==="l" ? `left:${lo}%` : side==="r" ? `left:${hi}%` : `left:${mid}%`;
+    const chips = c.items.map(m=>`<button class="chip" data-t="${esc(m.ticker)}" title="${esc(m.ticker)} · ${esc(m.text||formatMoneyness(m.value))}"><i style="background:${m.color}"></i>${esc(m.ticker)}${mixed?`<small>${m.value<0.05&&m.value>-0.05?"ATM":(m.value>0?"+":"−")+Math.abs(m.value)+"%"}</small>`:""}</button>`).join("");
+    const bracket = hi-lo>0.5 ? `<span class="bracket" style="left:${lo}%;width:${hi-lo}%"></span>` : "";
+    return `${bracket}<div class="cluster ${side}" style="${pos};top:${bracket?5:0}px"><span class="stem"></span>${chips}</div>`;
+  }).join("");
+  const dots = marks.map(m=>`<span class="dot" data-t="${esc(m.ticker)}" style="left:${mnyX(m.value)}%;background:${m.color}"></span>`).join("");
+  const h = marks.length ? 14 + maxStack*22 : 4;
+  return `<div class="gauge">
+    <div class="ruler-axis"><span style="left:0">ITM 5%</span><span style="left:${mnyX(0)}%">ATM</span><span style="left:${mnyX(5)}%">OTM 5%</span><span style="left:100%">10%</span></div>
+    <div class="ruler" aria-hidden="true"><span class="itm" style="right:${100-mnyX(0)}%"></span><span class="otm" style="left:${mnyX(0)}%"></span><span class="line"></span>${ticks}${dots}
+      ${isNum(pointer)?`<div class="ptr" style="left:${mnyX(pointer)}%" title="Portfolio ${esc(formatMoneyness(pointer))}"></div>`:""}</div>
+    <div class="marks" style="height:${h}px">${clusterHtml}</div>
+    ${unplacedRow(unplaced||[], "Not on scale")}
+  </div>`;
+}
+function leverageGauge(value, opts={}){
+  const MAX = 50, X = v => clamp(v,0,MAX)/MAX*100;
+  return `<div class="gauge" style="margin-top:28px;${opts.color?`--fill:${opts.color}`:""}">
+    ${isNum(opts.pointer)?`<div class="ptr lv" style="left:${X(opts.pointer)}%" title="Portfolio ${fmt.pct(opts.pointer,1)}"></div>`:""}
+    <div class="lev" aria-hidden="true"><span class="fill" style="width:${isNum(value)?X(value):0}%"></span><span class="ref" style="left:50%"></span></div>
+    <div class="scale num"><span style="left:0">0%</span><span style="left:50%">25% · 1.25×</span><span style="left:100%">50%</span></div>
+    ${unplacedRow(opts.unplaced||[], "Not a fixed %")}
+  </div>`;
+}
+let currentTicker = null;
+function wireGauge(root){
+  root.querySelectorAll(".gauge").forEach(g=>{
+    const set = t => { g.classList.toggle("focus", !!t);
+      g.querySelectorAll("[data-t]").forEach(e=>e.classList.toggle("on", e.dataset.t===t)); };
+    g.querySelectorAll(".chip").forEach(c=>{
+      c.addEventListener("mouseenter",()=>set(c.dataset.t)); c.addEventListener("focus",()=>set(c.dataset.t));
+      c.addEventListener("mouseleave",()=>set(null)); c.addEventListener("blur",()=>set(null));
+      c.addEventListener("click",()=>{ if(c.dataset.t!==currentTicker) go(c.dataset.t); });
+    });
+  });
+}
+
+/* ============ bar chart ============ */
+function barChart(el, series, opts){
+  // series: [{label:"YYYY-MM", value, parts?:[{color,value,name}], status:"paid"|"declared"|"est"}]
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight; if(!W) return;
+    const m = {t:10,r:4,b:28,l:opts.yw||52};
+    const iw = W-m.l-m.r, ih = H-m.t-m.b;
+    const max = Math.max(...series.map(s=>s.value))*1.06 || 1;
+    const raw=max/4, p10=Math.pow(10,Math.floor(Math.log10(raw))), nice=[1,2,2.5,5,10].find(k=>k*p10>=raw)*p10;
+    const ticks = Math.max(2, Math.ceil(max/nice)), top = nice*ticks;
+    const y = v => m.t + ih - (v/top)*ih;
+    const bw = iw/series.length, bar = Math.max(3, Math.min(30, bw*0.62));
+    const every = Math.ceil(series.length / Math.max(1, Math.floor(iw/46)));
+    let g = `<g class="grid">`;
+    for(let k=0;k<=ticks;k++){ g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(nice*k)}" y2="${y(nice*k)}" ${k?'stroke-dasharray="2 4"':''}/>`; }
+    g+=`</g><g class="axis">`;
+    for(let k=0;k<=ticks;k++){ g+=`<text x="${m.l-10}" y="${y(nice*k)+4}" text-anchor="end">${opts.yfmt(nice*k, nice)}</text>`; }
+    let lastLab = null, lastI = -99;
+    series.forEach((s,i)=>{ if(s.label!==lastLab && i-lastI>=every){
+      const x=m.l+bw*i+bw/2; const lab=fmt.month(s.label)+(s.label.endsWith("-01")||lastLab===null?" ’"+s.label.slice(2,4):"");
+      g+=`<text x="${x}" y="${H-8}" text-anchor="middle">${lab}</text>`; lastLab=s.label; lastI=i; }});
+    g+=`</g>`;
+    let bars = "";
+    series.forEach((s,i)=>{
+      const x = m.l+bw*i+(bw-bar)/2;
+      const parts = s.parts || [{value:s.value,color:opts.color}];
+      const op = s.status==="est" ? '.16' : s.status==="declared" ? '.38' : null;
+      let acc = 0;
+      bars += `<g class="bar" data-i="${i}" style="${reduceMotion?"":`transform-origin:${x+bar/2}px ${y(0)}px;animation:barin .7s cubic-bezier(.2,.7,.2,1) ${i*22}ms both`}">`;
+      parts.forEach((p,j)=>{
+        if(!(p.value>0)) return;
+        const y0=y(acc), y1=y(acc+p.value); acc+=p.value;
+        const h=Math.max(0,y0-y1), isTop = j===parts.length-1;
+        bars += `<rect class="seg" ${p.name?`data-t="${esc(p.name)}"`:""} x="${x}" y="${y1}" width="${bar}" height="${h}" fill="${p.color}" ${op?`fill-opacity="${op}"`:''}/>`;
+        if(parts.length>1 && h>2 && acc<s.value-1e-9) bars += `<rect class="sep" x="${x}" y="${y1}" width="${bar}" height="1" fill="var(--card)" opacity=".7"/>`;
+      });
+      if(op) bars += `<rect x="${x+.5}" y="${y(s.value)+.5}" width="${bar-1}" height="${Math.max(0,y(0)-y(s.value)-1)}" fill="none" stroke="${opts.dashColor||opts.color}" stroke-dasharray="${s.status==="est"?"1 3":"2 2"}" rx="2"/>`;
+      bars += `<rect x="${m.l+bw*i}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" class="hit" data-i="${i}"/></g>`;
+    });
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(opts.label)}"><style>@keyframes barin{from{transform:scaleY(0)}to{transform:scaleY(1)}}</style>${g}${bars}</svg>`;
+    el.querySelectorAll(".hit").forEach(r=>{
+      const i=+r.dataset.i, s=series[i];
+      const on = () => {
+        el.querySelectorAll(".bar").forEach(b=>b.style.opacity = (+b.dataset.i===i)?1:.45);
+        const rect = el.getBoundingClientRect();
+        showTip(opts.tip(s), rect.left + m.l + bw*i + bw/2 + scrollX, rect.top + y(s.value) + scrollY);
+      };
+      r.addEventListener("mouseenter",on); r.addEventListener("click",on);
+      r.addEventListener("mouseleave",()=>{ el.querySelectorAll(".bar").forEach(b=>b.style.opacity=1); hideTip(); });
+    });
+  };
+  if(!series.length || !series.some(s=>s.value>0)){ el.innerHTML = `<div class="nodata">No distribution history published</div>`; return null; }
+  draw();
+  let lastW = el.clientWidth;
+  const ro = new ResizeObserver(()=>{ if(Math.abs(el.clientWidth-lastW)>2){ lastW=el.clientWidth; draw(); } });
+  ro.observe(el);
+  return ro;
+}
+const STATUS_LABEL = {paid:"", declared:" · declared, not yet paid", est:" · estimated (projected)"};
+
+/* ============ generated plain-English summaries ============ */
+function portfolioSentence(){
+  const n = FUNDS.length;
+  const lev = FUNDS.filter(f=>isNum(f.leverage) && f.leverage>0).length;
+  const top = P.holdings.slice().sort((a,b)=>b.incomeShare-a.incomeShare)[0];
+  const merCost = isNum(P.mer.value) ? P.mer.value/100*P.totalValue : null;
+  const basis = P.mode==="equal" ? (n===1 ? `On every ${fmt.money(NOTIONAL,0)} invested` : `On every ${fmt.money(NOTIONAL,0)} spread evenly across them`) : `On the ${fmt.money(P.totalValue,0)} you hold`;
+  const head = `${cap(word(n))} covered-call fund${n===1?"":"s"} yielding <em>${fmt.pct(P.yield.value,2)}</em>${isNum(P.mer.value)?` at ${n===1?"a cost":"a blended cost"} of <em>${fmt.pct(P.mer.value,2)}</em>`:""}.`;
+  const cov = isNum(P.coverage.value) ? `Calls are written on about ${fmt.pct(P.coverage.value,0)} of the underlying holdings${P.coverage.n<n?` (among the ${word(P.coverage.n)} that publish a figure)`:""}` : `Coverage is left to the managers`;
+  const mny = isNum(P.moneyness.value) ? `, with strikes on average ${moneyText(P.moneyness.value)}` : "";
+  const levS = n===1 ? (lev ? "it uses leverage" : "it uses no leverage") : lev ? `${word(lev)} of the ${word(n)} use${lev===1?"s":""} leverage` : "none uses leverage";
+  const deck = `${basis}, ${n===1?"the fund":"the holdings"} would pay about <b>${fmt.money(P.annualIncome,0)}</b> a year at the latest rates (${fmt.money(P.annualIncome/12,0)} a month)${merCost!=null?`, against roughly ${fmt.money(merCost,0)} in management expense`:""}. ${cov}${mny}; ${levS}. ${top && n>1 && top.incomeShare>0 ?`<b>${esc(top.fund.ticker)}</b> is the largest single source of income, at ${fmt.pct(top.incomeShare*100)}.`:""}`;
+  return {head, deck};
+}
+function fundSentence(h){
+  const f = h.fund, parts = [];
+  const y = isNum(f.distributionYield) && isNum(P.yield.value) ? f.distributionYield - P.yield.value : null;
+  parts.push(`${esc(f.ticker)} ${isNum(f.distributionYield)?`yields <b>${fmt.pct(f.distributionYield,1)}</b>${y!=null && P.holdings.length>1?`, ${Math.abs(y).toFixed(1)} points ${y>=0?"above":"below"} the portfolio,`:""}`:"publishes no current yield"} and supplies <b>${fmt.pct(h.incomeShare*100)}</b> of its projected income${P.holdings.length===1?" as the only holding":""}.`);
+  const cv = isNum(f.coverage) ? `writes calls on ${esc(f.coverageText||fmt.pct(f.coverage,0))} of its holdings` : f.coverageText ? `takes a ${esc(f.coverageText.toLowerCase())} approach to coverage` : `does not publish its coverage`;
+  const mn = /^at-the-money$/i.test(f.moneyness||"") ? "at the money" : /active/i.test(f.moneyness||"") ? "with actively managed strikes" : f.moneyness ? `with strikes ${esc(f.moneyness)}` : "";
+  const lv = isNum(f.leverage) ? (f.leverage ? `${fmt.pct(f.leverage,0)} leverage` : "no leverage") : f.leverageText ? esc(f.leverageText) : "";
+  const merS = isNum(f.mer) ? `an MER of ${fmt.pct(f.mer,2)}${isNum(P.mer.value)&&P.holdings.length>1? (Math.abs(f.mer-P.mer.value)<0.005?", in line with the blend":`, ${Math.abs(f.mer-P.mer.value).toFixed(2)} points ${f.mer>P.mer.value?"above":"below"} the blend`):""}` : "";
+  parts.push(`It ${cv}${mn?" "+mn:""}${lv?`, uses ${lv}`:""}${merS?`, and charges ${merS}`:""}.`);
+  return parts.join(" ");
+}
+
+/* ============ linked highlighting ============ */
+let linkFund = () => {};
+let observers = [];
+function cleanup(){ observers.forEach(o=>o && o.disconnect()); observers=[]; hideTip(); linkFund = () => {}; }
+
+/* ============ SUMMARY VIEW ============ */
+let sortState = {key:"incomeShare", dir:-1};
+const COLS = [
+  {key:"ticker", label:"Holding", get:h=>h.fund.ticker, cell:h=>`<div class="tkcell"><span class="tkbadge" style="background:${colorOf(h.c)}"></span><div class="tkname"><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}<span class="cue">View details →</span><div>${esc(h.fund.name)}</div></div></div>`},
+  {key:"yield", label:"Yield", get:h=>h.fund.distributionYield??-1, cell:h=>`<span class="yield-strong">${fmt.pct(h.fund.distributionYield)}</span>`},
+  {key:"mer", label:"MER", get:h=>h.fund.mer??99, cell:h=>fmt.pct(h.fund.mer,2)},
+  {key:"aum", label:"AUM", cls:"col-md", get:h=>(h.fund.aum??-1)*fxOf(h.fund.aumCurrency), cell:h=>fmt.aum(h.fund.aum)},
+  {key:"coverage", label:"Coverage", get:h=>h.fund.coverage??-1, cell:h=>esc(covText(h.fund))},
+  {key:"moneyness", label:"Moneyness", get:h=>h.fund.moneynessOtmPct??99, cell:h=>h.fund.moneyness?`<span class="tag mny-cell" title="${esc(h.fund.moneyness)}">${esc(h.fund.moneyness)}</span>`:`<span style="color:var(--ink-3)">—</span>`},
+  {key:"leverage", label:"Leverage", cls:"col-md", get:h=>h.fund.leverage??-1, cell:h=>{const t=levText(h.fund); return t==="None"||t==="—"?`<span style="color:var(--ink-3)">${t}</span>`:esc(t);}},
+  {key:"trend", label:"Payouts", cls:"col-sm", nosort:true, get:()=>0, cell:h=>fundSpark(h)},
+  {key:"incomeShare", label:"Income share", get:h=>h.incomeShare, cell:h=>`<span class="share"><b>${fmt.pct(h.incomeShare*100)}</b><span class="bar"><i style="width:${(h.incomeShare/maxShare()*100).toFixed(1)}%;background:${colorOf(h.c)}"></i></span></span>`},
+];
+const maxShare = () => Math.max(...P.holdings.map(h=>h.incomeShare), 1e-9);
+function sortedHoldings(){
+  const c = COLS.find(c=>c.key===sortState.key);
+  return P.holdings.slice().sort((a,b)=>{
+    const va=c.get(a), vb=c.get(b);
+    return (typeof va==="string" ? va.localeCompare(vb) : va-vb) * sortState.dir;
+  });
+}
+function renderHoldings(){
+  const rows = sortedHoldings();
+  document.getElementById("holdBody").innerHTML = rows.map(h=>
+    `<tr tabindex="0" data-t="${esc(h.fund.ticker)}">${COLS.map(c=>`<td class="num ${c.cls||""}">${c.cell(h)}</td>`).join("")}</tr>`).join("");
+  document.querySelectorAll("#holdHead th[data-k]").forEach(th=>{
+    const ar = th.querySelector(".ar"); if(!ar) return;
+    if(th.dataset.k===sortState.key){ th.setAttribute("aria-sort", sortState.dir>0?"ascending":"descending"); ar.textContent = sortState.dir>0?"▲":"▼"; }
+    else { th.removeAttribute("aria-sort"); ar.textContent="▼"; }
+  });
+  const g = (k,v,cls="")=>`<div style="min-width:0"><div class="k">${k}</div><div class="v ${cls}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${v}</div></div>`;
+  const nospark = s => s.replace('class="spark"','class="spark" style="margin:0"');
+  document.getElementById("holdCards").innerHTML = rows.map(h=>`
+    <button class="mcard" data-t="${esc(h.fund.ticker)}">
+      <div class="mcard-top"><div class="tkcell"><span class="tkbadge" style="background:${colorOf(h.c)}"></span><div class="tkname"><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}<div style="max-width:170px">${esc(h.fund.name)}</div></div></div><div class="right">${nospark(fundSpark(h))}</div></div>
+      <div class="mcard-grid num">
+        ${g("Yield",fmt.pct(h.fund.distributionYield),"yield-strong")}${g("MER",fmt.pct(h.fund.mer,2))}${g("Income",fmt.pct(h.incomeShare*100))}
+        ${g("AUM",fmt.aum(h.fund.aum))}${g("Coverage",esc(covText(h.fund)))}${g("Leverage",esc(levText(h.fund)))}
+      </div>
+      <div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(mnyText(h.fund)))}</div>
+      <span class="cue">View details →</span>
+    </button>`).join("") + `
+    <div class="mcard total">
+      <div class="mcard-top"><div class="tkname"><b style="font-family:var(--serif);font-size:19px;font-weight:600">Portfolio</b><div>${esc(P.modeLabel)}</div></div>${nospark(portfolioSpark())}</div>
+      <div class="mcard-grid num">
+        ${g("Yield",fmt.pct(P.yield.value,2),"yield-strong")}${g("MER",fmt.pct(P.mer.value,2))}${g("Income","100%")}
+        ${g("AUM",fmt.aum(P.aum.value))}${g("Coverage",fmt.pct(P.coverage.value,1))}${g("Leverage",fmt.pct(P.leverage.value,1))}
+      </div>
+      <div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(formatMoneyness(P.moneyness.value)))}</div>
+    </div>`;
+  document.getElementById("sortSel").value = sortState.key+"|"+sortState.dir;
+}
+
+function overlaySection(o){
+  return `<section class="card overlay rise" style="animation-delay:${o.delay||".2s"}" aria-label="Option overlay">
+    <div class="instr">
+      <div class="k">Coverage</div>
+      <div class="v num ${o.covIsText?"txt":""}">${o.covLabel}${o.vsCov||""}</div>
+      ${coverageGauge(o.coverage,{pointer:P.coverage.value,color:o.color,unplaced:o.covUnplaced})}
+      <p>${o.covText}</p>
+    </div>
+    <div class="instr">
+      <div class="k">Moneyness</div>
+      <div class="v num ${o.mnyIsText?"txt":""}">${o.mnyLabel}${o.vsMny||""}</div>
+      ${moneynessGauge(P.moneyness.value, o.marks, o.mnyUnplaced)}
+      <p>${o.mnyText}</p>
+    </div>
+    <div class="instr">
+      <div class="k">Leverage</div>
+      <div class="v num ${o.levIsText?"txt":""}">${o.levLabel}${o.vsLev||""}</div>
+      ${leverageGauge(o.leverage,{pointer:P.leverage.value,color:o.color,unplaced:o.levUnplaced})}
+      <p>${o.levTextP}</p>
+    </div>
+  </section>`;
+}
+const pctSmall = (v,d) => isNum(v) ? `${v.toFixed(d)}<small>%</small>` : "—";
+
+function missingNote(){
+  return MISSING.length ? `<div class="warn"><b>Data unavailable</b> for ${MISSING.map(esc).join(", ")}: ${MISSING.length===1?"it is":"they are"} not in the current fund catalog and ${MISSING.length===1?"is":"are"} left out of every figure. <button class="linkbtn" data-edit>Review holdings</button></div>` : "";
+}
+function renderEmpty(app){
+  app.innerHTML = `${missingNote()}
+  <section class="card empty rise">
+    <div class="mono" aria-hidden="true">cc</div>
+    <span class="eyebrow">Your portfolio is empty</span>
+    <h2>Add the covered-call funds you hold</h2>
+    <p>Search ${CATALOG.length} Canadian covered-call funds by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
+    <button class="btn primary" data-edit>Add funds</button>
+  </section>`;
+}
+
+function renderSummary(){
+  const cameFromDetail = currentTicker!=null && !quiet;
+  cleanup(); currentTicker = null;
+  const app = document.getElementById("app");
+  if(!FUNDS.length){ renderEmpty(app); return; }
+  const per = P.mode==="equal" ? "per $10,000 invested" : "on current holdings";
+  const merCost = isNum(P.mer.value) ? P.mer.value/100*P.totalValue : null;
+  const levered = P.holdings.filter(h=>isNum(h.fund.leverage) && h.fund.leverage>0).map(h=>h.fund.ticker);
+  const S = portfolioSentence();
+  const byShare = P.holdings.slice().sort((a,b)=>b.incomeShare-a.incomeShare);
+  const unp = (get, txt) => P.holdings.filter(h=>!isNum(get(h.fund))).map(h=>({ticker:h.fund.ticker, color:colorOf(h.c), text:txt(h.fund)}));
+  const fallbackIncome = P.holdings.filter(h=>h.incomeBasis!=="latest").map(h=>h.fund.ticker);
+  const firstMonth = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,7);
+  const hist = P.history.filter(m=>m.month>=firstMonth);
+  const upcoming = P.history.filter(m=>m.status!=="paid").slice(0,4);
+  const hasEst = hist.some(m=>m.status==="est"), hasDecl = hist.some(m=>m.status==="declared");
+  const mixTxt = P.moneynessMix.map(([k,w])=>`${Math.round(w*100)}% ${k==="Active"?"active":k==="Undisclosed"?"n/a":k}`).join(" · ");
+  app.innerHTML = `
+  ${missingNote()}
+  <section class="lede rise">
+    <div><span class="eyebrow">Statement summary · ${fmt.date(DATA.asOf)}</span><p class="lede-text">${S.head}</p></div>
+    <p class="lede-deck">${S.deck}</p>
+  </section>
+
+  <section class="hero">
+    <div class="card hero-main rise" style="animation-delay:.05s">
+      <div class="hero-top">
+        <span class="eyebrow">Projected annual income</span>
+        <span class="pill" title="${P.mode==="equal"?"Share counts come in the next version; until then each holding gets an equal share":"Using shares × price"}"><span class="dot"></span>${esc(P.modeLabel)}</span>
+      </div>
+      <div class="hero-figure num" id="heroFig">${heroMoney(P.annualIncome)}</div>
+      <div class="hero-caption">${cap(per)}, in CAD: each holding’s latest distribution, annualized. The same measure drives the income-share figures below.${P.hasUSD?` <span class="fx-note">USD amounts converted at ${FX.toFixed(4)} CAD.</span>`:""}${fallbackIncome.length?` <span class="fx-note">${fallbackIncome.map(esc).join(", ")}: estimated from published yield.</span>`:""}</div>
+      ${upcoming.length?`<div class="hero-next"><div class="k">Coming up</div>${upcoming.map(m=>`<div class="nx nx-${m.status}"><div class="m"><span>${fmt.month(m.month)} ’${m.month.slice(2,4)}</span><span>${m.status==="declared"?"declared":"estimate"}</span></div><div class="v num">${fmt.money(m.total,0)}</div></div>`).join("")}</div>`:""}
+      <div class="hero-row">
+        <div class="hero-stat"><div class="k">Per month</div><div class="v num">${fmt.money(P.annualIncome/12)}</div><div class="n">projected</div></div>
+        <div class="hero-stat"><div class="k">Distribution yield</div><div class="v num">${fmt.pct(P.yield.value,2)}</div><div class="n">${discl(P.yield,"report")||"weighted average"}</div></div>
+        <div class="hero-stat"><div class="k">Trailing 12 months paid</div><div class="v num">${fmt.money(P.ttmPaid)}</div><div class="n">actual payments received</div></div>
+      </div>
+    </div>
+    <div class="card donut-card rise" style="animation-delay:.1s">
+      <span class="eyebrow">Sources of income</span>
+      <h2 style="font-size:22px;margin-top:6px">Share of total distributions</h2>
+      <div class="sub">Projected annual income by holding</div>
+      <div class="donut-wrap">
+        <div class="donut" id="donut">${donut(P.holdings)}
+          <div class="donut-center"><div><div class="t num" id="dcT">${P.holdings.length}</div><div class="s" id="dcS">Holding${P.holdings.length===1?"":"s"}</div></div></div>
+        </div>
+        <ul class="legend" id="legend">
+          ${byShare.map(h=>`<li data-t="${esc(h.fund.ticker)}" tabindex="0"><span class="sw" style="background:${colorOf(h.c)}"></span><span class="tk">${esc(h.fund.ticker)}</span><span class="pc num">${fmt.pct(h.incomeShare*100)}<small>${fmt.money(h.annualIncome,0)}</small></span></li>`).join("")}
+        </ul>
+      </div>
+      <div class="spot" id="spot" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card metrics rise" style="animation-delay:.15s" aria-label="Portfolio metrics">
+    <div class="metric"><div class="k">Distribution yield</div><div class="v num">${fmt.pct(P.yield.value,2)}</div><div class="d">${discl(P.yield,"report")||"Weighted average"}</div></div>
+    <div class="metric"><div class="k">MER</div><div class="v num">${fmt.pct(P.mer.value,2)}</div><div class="d">${discl(P.mer,"report")||(merCost!=null?`≈ ${fmt.money(merCost,0)} / yr ${P.mode==="equal"?"per $10k":"on holdings"}`:"")}</div></div>
+    <div class="metric"><div class="k">Combined AUM</div><div class="v num">${fmt.aum(P.aum.value)}</div><div class="d">${P.aum.n===P.aum.of?`Sum across ${word(P.aum.of)} fund${P.aum.of===1?"":"s"}`:`${word(P.aum.n)} of ${word(P.aum.of)} report`}</div></div>
+    <div class="metric"><div class="k">Coverage</div><div class="v num">${fmt.pct(P.coverage.value,1)}</div><div class="d">${discl(P.coverage)||"Weighted average"}</div></div>
+    <div class="metric"><div class="k">Moneyness</div><div class="v num">${esc(formatMoneyness(P.moneyness.value))}</div><div class="d">${discl(P.moneyness)||mixTxt}</div></div>
+    <div class="metric"><div class="k">Leverage</div><div class="v num">${fmt.pct(P.leverage.value,1)}</div><div class="d">${levered.length} of ${FUNDS.length} fund${FUNDS.length===1?"":"s"} levered</div></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">How the portfolio writes its calls</h2></div>
+      <div class="legend-key"><span><i class="tri"></i>Portfolio average</span><span><i class="sq" style="background:var(--ink-3)"></i>Each chip is a fund; select to open</span></div></div>
+    ${overlaySection({
+      coverage:P.coverage.value, covLabel:pctSmall(P.coverage.value,1),
+      covUnplaced: unp(f=>f.coverage, f=>f.coverageText||"Not disclosed"),
+      leverage:P.leverage.value, levLabel:pctSmall(P.leverage.value,1),
+      levUnplaced: unp(f=>f.leverage, f=>f.leverageText||"Not disclosed"),
+      mnyLabel:esc(formatMoneyness(P.moneyness.value)),
+      marks:P.holdings.filter(h=>isNum(h.fund.moneynessOtmPct)).map(h=>({ticker:h.fund.ticker,value:h.fund.moneynessOtmPct,color:colorOf(h.c),text:h.fund.moneyness})),
+      mnyUnplaced: unp(f=>f.moneynessOtmPct, f=>f.moneyness||"Not disclosed"),
+      covText:`Share of underlying holdings with calls written against them${P.coverage.n<P.coverage.of?`, averaged over the <b>${word(P.coverage.n)} of ${word(P.coverage.of)}</b> funds that publish a figure`:""}. More coverage means more premium income and less upside.`,
+      mnyText:`Typical strike distance from the current price, using the midpoint of each fund’s stated range${P.moneyness.n<P.moneyness.of?` (<b>${word(P.moneyness.n)} of ${word(P.moneyness.of)}</b> funds disclose)`:""}. Out-of-the-money calls leave room for growth.`,
+      levTextP: levered.length ? `Weighted borrowing used to amplify exposure. <b>${levered.map(esc).join(", ")}</b> ${levered.length===1?"uses":"use"} leverage; the dashed line marks the common 25% (1.25×).` : `No holding uses leverage.`,
+      delay:".2s"})}
+  </section>
+
+  <section class="section">
+    <div class="card chart-card rise" style="animation-delay:.25s">
+      <div class="chart-head">
+        <div>
+          <span class="eyebrow">Distribution history</span>
+          <h2 style="margin-top:6px">Monthly income, all holdings</h2>
+          <div class="lab" style="margin-top:4px">By pay date, ${per}, in CAD. Stacked by holding; hover a fund to isolate it.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="big num">${fmt.money(P.ttmPaid)}</div>
+          <div class="lab">trailing 12 months paid</div>
+        </div>
+      </div>
+      <div class="chart" id="pChart"></div>
+      <div class="chart-legend" id="chartLegend">${P.holdings.map(h=>`<span data-t="${esc(h.fund.ticker)}"><i style="background:${colorOf(h.c)}"></i>${esc(h.fund.ticker)}</span>`).join("")}${hasDecl?`<span class="static"><i style="background:transparent;border:1px dashed var(--ink-3)"></i>Declared, not yet paid</span>`:""}${hasEst?`<span class="static"><i style="background:transparent;border:1px dotted var(--ink-3)"></i>Estimated</span>`:""}</div>
+    </div>
+  </section>
+
+  <section class="section" id="holdingsSec">
+    <div class="section-head">
+      <div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${cap(word(FUNDS.length))} securit${FUNDS.length===1?"y":"ies"}</h2><p>Select any holding to open its full profile, option overlay and distribution record.</p></div>
+      <button class="btn" data-edit><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add or remove funds</button>
+    </div>
+    <div class="card table-card rise" style="animation-delay:.3s">
+      <table class="holdings-table">
+        <thead><tr id="holdHead">${COLS.map(c=>`<th data-k="${c.key}" scope="col" class="${c.cls||""}">${c.nosort?`<span class="plain">${c.label}</span>`:`<button>${c.label}<span class="ar">▼</span></button>`}</th>`).join("")}</tr></thead>
+        <tbody id="holdBody"></tbody>
+        <tfoot><tr>
+          <td><div class="tkcell"><span class="tkbadge" style="background:var(--brass)"></span><div class="tkname"><b>Portfolio</b><div>${esc(P.modeLabel)}</div></div></div></td>
+          <td class="num"><span class="yield-strong">${fmt.pct(P.yield.value,2)}</span></td>
+          <td class="num">${fmt.pct(P.mer.value,2)}</td>
+          <td class="num col-md">${fmt.aum(P.aum.value)}</td>
+          <td class="num">${fmt.pct(P.coverage.value,1)}</td>
+          <td class="num"><span class="tag">${esc(formatMoneyness(P.moneyness.value))}</span></td>
+          <td class="num col-md">${fmt.pct(P.leverage.value,1)}</td>
+          <td class="num col-sm">${portfolioSpark()}</td>
+          <td class="num"><span class="share"><b>100%</b><span class="bar" style="visibility:hidden"></span></span></td>
+        </tr></tfoot>
+      </table>
+      <div class="cards-list">
+        <div class="sortbar"><label for="sortSel">Sort by</label>
+          <select id="sortSel">${COLS.filter(c=>!c.nosort).flatMap(c=>[`<option value="${c.key}|-1">${c.label} ↓</option>`,`<option value="${c.key}|1">${c.label} ↑</option>`]).join("")}</select></div>
+        <div id="holdCards"></div>
+      </div>
+    </div>
+  </section>`;
+
+  countUp(document.getElementById("heroFig"), P.annualIncome, heroMoney);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll("#donut .arc").forEach(a=>{ a.style.strokeDasharray = `${a.dataset.len} ${a.dataset.c}`; });
+  }));
+
+  // Stacked history chart (~12 months actual + projected estimates)
+  const series = hist.map(m=>({label:m.month,value:m.total,status:m.status,
+    parts:P.holdings.map(h=>({name:h.fund.ticker,color:colorOf(h.c),value:m.parts[h.fund.ticker]||0}))}));
+  const chartEl = document.getElementById("pChart");
+  observers.push(barChart(chartEl, series, {
+    color:"var(--ink-3)", yfmt:(v,step)=>"$"+v.toFixed(step<1?2:step<10?1:0), label:"Monthly portfolio distributions",
+    tip:s=>`<div style="margin-bottom:4px"><b>${fmt.monthLong(s.label)}</b>${STATUS_LABEL[s.status]}</div>`+
+      s.parts.filter(p=>p.value>0).sort((a,b)=>b.value-a.value).map(p=>`<div class="row"><span><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</span><span class="num">${fmt.money(p.value)}</span></div>`).join("")+
+      `<div class="row" style="border-top:1px solid rgba(127,127,127,.4);margin-top:4px;padding-top:4px"><b>Total</b><b class="num">${fmt.money(s.value)}</b></div>`
+  }));
+
+  // Linked highlighting: donut ⇄ legend ⇄ stacked chart
+  const dn = document.getElementById("donut"), dcT = document.getElementById("dcT"), dcS = document.getElementById("dcS");
+  const lg = document.getElementById("legend"), cl = document.getElementById("chartLegend"), spot = document.getElementById("spot");
+  const spotDefault = `<div class="hint"><b>${fmt.money(P.annualIncome,0)}</b> a year from ${word(P.holdings.length)} holding${P.holdings.length===1?"":"s"}. ${matchMedia("(hover: none)").matches?"Tap":"Hover"} a slice or a name to see that security in detail.</div>`;
+  spot.innerHTML = spotDefault;
+  spot.addEventListener("click",e=>{ const b=e.target.closest("[data-go]"); if(b) go(b.dataset.go); });
+  let clearT = null; // a short grace period lets the pointer travel from a slice to the spotlight's link
+  const enter = t => { clearTimeout(clearT); linkFund(t); };
+  const leave = () => { clearTimeout(clearT); clearT = setTimeout(()=>linkFund(null), 260); };
+  spot.addEventListener("mouseenter",()=>clearTimeout(clearT));
+  spot.addEventListener("mouseleave",()=>{ if(lastPointer!=="touch") leave(); });
+  linkFund = t => {
+    const on = t!=null, h = on ? P.holdings.find(x=>x.fund.ticker===t) : null;
+    dn.classList.toggle("focus", on); lg.classList.toggle("focus", on); cl.classList.toggle("focus", on); chartEl.classList.toggle("hl", on);
+    dn.querySelectorAll(".arc").forEach(a=>a.classList.toggle("on", !!h && +a.dataset.i===h.idx));
+    lg.querySelectorAll("li").forEach(l=>l.classList.toggle("on", l.dataset.t===t));
+    cl.querySelectorAll("span[data-t]").forEach(l=>l.classList.toggle("on", l.dataset.t===t));
+    chartEl.querySelectorAll(".seg").forEach(r=>r.classList.toggle("on", r.dataset.t===t));
+    if(!h){ dcT.textContent = P.holdings.length; dcS.textContent = P.holdings.length===1?"Holding":"Holdings"; spot.innerHTML = spotDefault; }
+    else {
+      dcT.textContent = fmt.pct(h.incomeShare*100); dcS.textContent = `of income · ${h.fund.ticker}`;
+      const f = h.fund;
+      spot.innerHTML = `<div class="spot-top"><i style="background:${colorOf(h.c)}"></i><span class="t">${esc(f.ticker)}</span><span class="nm">${esc(f.name)}</span></div>
+        <div class="spot-grid num"><div><div class="k">Income share</div><div class="v">${fmt.pct(h.incomeShare*100)}</div></div><div><div class="k">Per year</div><div class="v">${fmt.money(h.annualIncome,0)}</div></div><div><div class="k">Yield</div><div class="v yield-strong">${fmt.pct(f.distributionYield)}</div></div><div><div class="k">MER</div><div class="v">${fmt.pct(f.mer,2)}</div></div></div>
+        <button class="spot-cta linkbtn" data-go="${esc(f.ticker)}">View ${esc(f.ticker)} details →</button>`;
+    }
+  };
+  let lastPointer = "mouse", armed = null;
+  const bindLink = (el, t) => {
+    el.addEventListener("pointerdown",e=>{ lastPointer = e.pointerType; });
+    el.addEventListener("mouseenter",()=>{ if(lastPointer!=="touch") enter(t); }); el.addEventListener("mouseleave",()=>{ if(lastPointer!=="touch") leave(); });
+    el.addEventListener("focus",()=>enter(t)); el.addEventListener("blur",()=>{ if(lastPointer!=="touch") leave(); });
+    el.addEventListener("click",()=>{ if(lastPointer==="touch" && armed!==t){ armed=t; linkFund(t); return; } go(t); });
+    el.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); go(t);} });
+  };
+  dn.querySelectorAll(".arc").forEach(a=>bindLink(a, P.holdings[+a.dataset.i].fund.ticker));
+  lg.querySelectorAll("li").forEach(l=>bindLink(l, l.dataset.t));
+  cl.querySelectorAll("span[data-t]").forEach(l=>bindLink(l, l.dataset.t));
+  wireGauge(app);
+
+  renderHoldings();
+  document.querySelectorAll("#holdHead th[data-k] button").forEach(b=>b.addEventListener("click",()=>{
+    const k=b.parentElement.dataset.k;
+    sortState = sortState.key===k ? {key:k,dir:-sortState.dir} : {key:k,dir:k==="ticker"||k==="moneyness"?1:-1};
+    renderHoldings();
+  }));
+  document.getElementById("sortSel").addEventListener("change",e=>{ const [k,d]=e.target.value.split("|"); sortState={key:k,dir:+d}; renderHoldings(); });
+  const open = e => { const t=e.target.closest("[data-t]"); if(t) go(t.dataset.t); };
+  document.getElementById("holdBody").addEventListener("click",open);
+  document.getElementById("holdBody").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); open(e);} });
+  document.getElementById("holdCards").addEventListener("click",open);
+  if(cameFromDetail){ const sec = document.getElementById("holdingsSec"); sec && sec.scrollIntoView({block:"start"}); }
+}
+
+/* ============ DETAIL VIEW ============ */
+function vs(v, pv, d, rule, unit=""){
+  // rule: "higher" | "lower" | "neutral" — which direction is better
+  if(!isNum(pv)) return "Portfolio —";
+  if(!isNum(v)) return `Portfolio ${pv.toFixed(d)}${unit}`;
+  const diff = v - pv, zero = Math.abs(diff) < Math.pow(10,-d)/2;
+  const cls = zero || rule==="neutral" ? "neutral" : ((rule==="higher") === (diff>0) ? "better" : "worse");
+  const txt = zero ? "±0" : (diff>0?"+":"−")+Math.abs(diff).toFixed(d)+unit;
+  return `Portfolio ${pv.toFixed(d)}${unit} · <span class="${cls}">${txt}</span>`;
+}
+function renderDetail(ticker){
+  cleanup();
+  const h = P.holdings.find(x=>x.fund.ticker===ticker);
+  if(!h){ go(null); return; }
+  currentTicker = ticker;
+  const f = h.fund, idx = h.idx, col = colorOf(h.c);
+  const dists = f.distributions, actual = f._actual;
+  const yearAgo = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,10);
+  const ttm = dists.filter(d=>d.status==="paid" && d.payDate>yearAgo).reduce((s,d)=>s+d.amount,0);
+  const latest = actual[0], first = actual[actual.length-1];
+  const growth = latest && first && actual.length>1 ? (latest.amount/first.amount-1)*100 : null;
+  const nextPay = actual.filter(d=>d.status==="declared").map(d=>d.payDate).sort()[0];
+  const ccy = fxOf(f.currency)!==1 ? "USD" : "CAD";
+  const basis = P.mode==="equal" ? `${fmt.money(h.value,0)} allocated` : `${f.shares.toLocaleString()} shares`;
+  const n = P.holdings.length;
+  const prev = P.holdings[(idx-1+n)%n], next = P.holdings[(idx+1)%n];
+  const app = document.getElementById("app");
+  let showAll = false;
+  const host = (()=>{ try{ return new URL(f.website).hostname.replace(/^www\./,""); }catch(e){ return ""; } })();
+  app.innerHTML = `
+  <div class="crumbs"><button class="back" id="back">← Back to holdings</button><span class="kbd"><kbd>Esc</kbd> holdings · <kbd>←</kbd><kbd>→</kbd> previous / next fund</span></div>
+  <section class="dhead rise">
+    <div>
+      <span class="eyebrow">${esc(f.provider)}${f.exchange?" · "+esc(f.exchange):""}</span>
+      <h1 style="margin-top:8px"><span style="display:inline-block;width:10px;height:.7em;border-radius:3px;background:${col};margin-right:14px;vertical-align:.08em"></span>${esc(f.ticker)}</h1>
+      <div class="dname">${esc(f.name)}</div>
+      <div class="dtags">${[f.category, f.strategy, f.frequency?f.frequency+" distributions":"", ccy, f.currencyHedging].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+    </div>
+    <div class="dprice">
+      <div class="k">Unit price · ${ccy}</div>
+      <div class="v num">${isNum(f.price)?fmt.money(f.price):"—"}</div>
+      ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">52-week ${fmt.money(f.wkLow)} – ${fmt.money(f.wkHigh)}</div>`:""}
+      <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on coveredcalldirectory.com ↗</a>
+    </div>
+  </section>
+  <p class="dsummary rise" style="animation-delay:.04s">${fundSentence(h)}</p>
+
+  <section class="card metrics rise" style="animation-delay:.08s" aria-label="${esc(f.ticker)} metrics">
+    <div class="metric"><div class="k">Distribution yield</div><div class="v num">${fmt.pct(f.distributionYield,2)}</div><div class="d num">${vs(f.distributionYield,P.yield.value,2,"higher","%")}</div></div>
+    <div class="metric"><div class="k">MER</div><div class="v num">${fmt.pct(f.mer,2)}</div><div class="d num">${vs(f.mer,P.mer.value,2,"lower","%")}</div></div>
+    <div class="metric"><div class="k">AUM</div><div class="v num">${fmt.aum(f.aum)}${f.aumCurrency==="USD"?"<small>USD</small>":""}</div><div class="d num">${isNum(f.aum)&&P.aum.value?`${fmt.pct(f.aum*fxOf(f.aumCurrency)/P.aum.value*100)} of combined ${fmt.aum(P.aum.value)}`:"Not reported"}</div></div>
+    <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}</div></div>
+    <div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:${String(mnyText(f)).length>10?"20px;white-space:normal":"26px"}">${esc(mnyText(f))}</div><div class="d num">Portfolio ${esc(formatMoneyness(P.moneyness.value))}${isNum(f.moneynessOtmPct)&&isNum(P.moneyness.value)?` · <span class="neutral">${Math.abs(f.moneynessOtmPct-P.moneyness.value)<0.05?"±0":(f.moneynessOtmPct>P.moneyness.value?"+":"−")+Math.abs(f.moneynessOtmPct-P.moneyness.value).toFixed(1)+" pts OTM"}</span>`:""}</div></div>
+    <div class="metric"><div class="k">Leverage</div><div class="v num" style="${String(levText(f)).length>6?"font-size:22px;white-space:normal":""}">${esc(levText(f))}</div><div class="d num">${vs(f.leverage,P.leverage.value,1,"lower","%")}</div></div>
+  </section>
+
+  <section class="section" style="margin-top:40px">
+    <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">${esc(f.ticker)} against the portfolio</h2></div>
+      <div class="legend-key"><span><i class="sq" style="background:${col}"></i>${esc(f.ticker)}</span><span><i class="tri"></i>Portfolio average</span></div></div>
+    ${overlaySection({
+      coverage:f.coverage, color:col, covIsText:!isNum(f.coverage), covLabel:esc(covText(f)),
+      covUnplaced: isNum(f.coverage)?[]:[{ticker:f.ticker,color:col,text:f.coverageText||"Not disclosed"}],
+      vsCov:`<span class="vs">Portfolio ${fmt.pct(P.coverage.value,1)}</span>`,
+      leverage:f.leverage, levIsText:!isNum(f.leverage), levLabel:esc(levText(f)),
+      levUnplaced: isNum(f.leverage)?[]:[{ticker:f.ticker,color:col,text:f.leverageText||"Not disclosed"}],
+      vsLev:`<span class="vs">Portfolio ${fmt.pct(P.leverage.value,1)}</span>`,
+      mnyIsText:true, mnyLabel:esc(mnyText(f)),
+      vsMny:`<span class="vs">Portfolio ${esc(formatMoneyness(P.moneyness.value))}</span>`,
+      marks: isNum(f.moneynessOtmPct)?[{ticker:f.ticker,value:f.moneynessOtmPct,color:col,text:f.moneyness}]:[],
+      mnyUnplaced: isNum(f.moneynessOtmPct)?[]:[{ticker:f.ticker,color:col,text:f.moneyness||"Not disclosed"}],
+      covText: isNum(f.coverage) ? `Calls on ${esc(f.coverageText||fmt.pct(f.coverage,0))} of holdings (plotted at the ${fmt.pct(f.coverage,0)} midpoint)${isNum(P.coverage.value)?`, ${f.coverage>P.coverage.value?"more":"less"} than the portfolio average: ${f.coverage>P.coverage.value?"more premium, less upside":"more upside, less premium"}`:""}.` : `No fixed coverage figure: the manager adjusts it (${esc(f.coverageText||"not disclosed")}).`,
+      mnyText: isNum(f.moneynessOtmPct) ? `Stated range ${esc(f.moneyness)}, plotted at its midpoint, ${moneyText(f.moneynessOtmPct)}.` : `Strikes are not tied to a stated range (${esc(f.moneyness||"not disclosed")}).`,
+      levTextP: isNum(f.leverage) ? (f.leverage ? `Borrows ${esc(f.leverageText && !/^\d/.test(f.leverageText) ? f.leverageText.toLowerCase() : "about "+fmt.pct(f.leverage,0))} (${(1+f.leverage/100).toFixed(2)}×) to amplify exposure, adding to both income and drawdowns.` : `Unlevered: exposure is one-for-one with the underlying holdings.`) : `Leverage structure: ${esc(f.leverageText||"not disclosed")}.`,
+      delay:".12s"})}
+  </section>
+
+  <section class="dgrid">
+    <div class="card chart-card rise" style="animation-delay:.16s">
+      <div class="chart-head">
+        <div>
+          <span class="eyebrow">Distribution history</span>
+          <h2 style="margin-top:6px">Per unit, by pay date</h2>
+          <div class="lab" style="margin-top:4px">In ${ccy}. Actual payments, then the site’s projected estimates.</div>
+        </div>
+        <div style="text-align:right">
+          <div class="big num">${latest?fmt.money(latest.amount,4):"—"}</div>
+          <div class="lab">${latest?`latest${growth!=null?` · <span class="${growth>=0?"chg-up":"chg-down"}">${growth>=0?"+":""}${growth.toFixed(1)}%</span> over ${actual.length} payments`:""}`:"no payments published"}</div>
+        </div>
+      </div>
+      <div class="chart" id="fChart"></div>
+      <div class="chart-legend"><span class="static"><i style="background:${col}"></i>Paid</span>${dists.some(d=>d.status==="declared")?`<span class="static"><i style="background:transparent;border:1px dashed ${col}"></i>Declared, not yet paid</span>`:""}${dists.some(d=>d.status==="est")?`<span class="static"><i style="background:transparent;border:1px dotted ${col}"></i>Estimated</span>`:""}</div>
+    </div>
+    <div class="card facts rise" style="animation-delay:.22s">
+      <span class="eyebrow">In this portfolio</span>
+      <dl class="num">
+        <dt>Weight</dt><dd>${fmt.pct(h.weight*100)}</dd>
+        <dt>Share of projected income</dt><dd>${fmt.pct(h.incomeShare*100)}</dd>
+        <dt>Projected annual income</dt><dd>${fmt.money(h.annualIncome)} CAD</dd>
+        <dt>Basis</dt><dd>${basis}</dd>
+        <dt>Annualized per unit</dt><dd>${h.annualPerUnit?fmt.money(h.annualPerUnit,4)+(ccy==="USD"?" USD":""):"—"}</dd>
+        <dt>Trailing 12 months paid, per unit</dt><dd>${ttm?fmt.money(ttm,4):"—"}</dd>
+        <dt>Next pay date</dt><dd>${nextPay?fmt.date(nextPay):"—"}</dd>
+        <dt>Inception</dt><dd>${f.inception?fmt.date(f.inception):"—"}</dd>
+        <dt>Underlying holdings</dt><dd>${isNum(f.holdingsCount)?f.holdingsCount:"—"}</dd>
+        <dt>Provider site</dt><dd>${host?`<a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>`:"—"}</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><div><span class="eyebrow">Distribution record</span><h2 style="margin-top:6px">${actual.length} distribution${actual.length===1?"":"s"}${dists.length>actual.length?` <span style="font-size:.6em;color:var(--ink-3);font-weight:500">+ ${dists.length-actual.length} estimated</span>`:""}</h2></div></div>
+    <div class="card table-card">
+      ${dists.length?`<table class="dtable">
+        <thead><tr><th scope="col"><span class="plain">Ex-date</span></th><th scope="col"><span class="plain">Pay date</span></th><th scope="col"><span class="plain">Amount</span></th><th scope="col"><span class="plain">Change</span></th></tr></thead>
+        <tbody id="dBody"></tbody>
+      </table>
+      ${dists.length>12?`<button class="more" id="more">Show all ${dists.length} rows</button>`:""}`:`<div class="nodata" style="height:120px;border:0">No distributions published for this fund</div>`}
+    </div>
+  </section>
+
+  ${n>1?`<nav class="pager" aria-label="Other holdings">
+    <a class="card prev" href="#/fund/${encodeURIComponent(prev.fund.ticker)}"><span class="dir">← Previous</span><span class="t"><i style="background:${colorOf(prev.c)}"></i>${esc(prev.fund.ticker)}</span><span class="n">${esc(prev.fund.name)}</span></a>
+    <a class="card next" href="#/fund/${encodeURIComponent(next.fund.ticker)}"><span class="dir">Next →</span><span class="t">${esc(next.fund.ticker)}<i style="background:${colorOf(next.c)}"></i></span><span class="n">${esc(next.fund.name)}</span></a>
+  </nav>`:""}`;
+
+  const body = document.getElementById("dBody");
+  if(body){
+    const rowsHtml = k => dists.slice(0,k).map((d,i)=>{
+      const pv = dists[i+1]; const ch = pv ? (d.amount/pv.amount-1)*100 : null;
+      const cls = ch==null?"chg-flat":ch>0.005?"chg-up":ch<-0.005?"chg-down":"chg-flat";
+      const txt = ch==null?"—":Math.abs(ch)<0.005?"0.0%":(ch>0?"▲ ":"▼ ")+Math.abs(ch).toFixed(1)+"%";
+      const tag = d.status==="declared"?'<span class="declared">Declared</span>':d.status==="est"?'<span class="estimated">Estimated</span>':"";
+      return `<tr style="cursor:default;${d.status==="est"?"color:var(--ink-3)":""}"><td class="num">${fmt.date(d.exDate||d.payDate)}${tag}</td><td class="num">${fmt.date(d.payDate)}</td><td class="num"><b>${fmt.money(d.amount,4)}</b></td><td class="num ${cls}">${txt}</td></tr>`;
+    }).join("");
+    body.innerHTML = rowsHtml(12);
+    const more = document.getElementById("more");
+    if(more) more.addEventListener("click",()=>{ showAll=!showAll; body.innerHTML = rowsHtml(showAll?dists.length:12); more.textContent = showAll?"Show fewer":`Show all ${dists.length} rows`; });
+  }
+  const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount,status:d.status,date:d}));
+  observers.push(barChart(document.getElementById("fChart"), series, {
+    color:col, yw:58, yfmt:(v,step)=>"$"+v.toFixed(step<0.01?3:2), label:`${f.ticker} distribution history`,
+    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit${ccy==="USD"?" (USD)":""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?"<br>Estimated by coveredcalldirectory.com":""}`
+  }));
+  wireGauge(app);
+  document.getElementById("back").addEventListener("click",()=>go(null));
+  if(!quiet) window.scrollTo({top:0,behavior:"auto"});
+}
+
+/* ============ HOLDINGS EDITOR ============ */
+const drawer = document.getElementById("drawer"), scrim = document.getElementById("scrim");
+const drQ = document.getElementById("drQ"), drRes = document.getElementById("drRes"), drList = document.getElementById("drList");
+const SHARES_ENABLED = false; // v2: set true to let people type share counts (already wired through to computePortfolio)
+let lastFocus = null, activeRes = -1, resItems = [];
+const toastEl = document.getElementById("toast"); let toastT;
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove("show"), 2400); }
+const editorOpen = () => drawer.classList.contains("open");
+function openEditor(){
+  if(editorOpen()) return;
+  lastFocus = document.activeElement;
+  renderEditor();
+  drawer.classList.add("open"); scrim.classList.add("open");
+  drawer.setAttribute("aria-hidden","false");
+  document.querySelector(".wrap").inert = true;
+  setTimeout(()=>drQ.focus(), 60);
+}
+function closeEditor(){
+  drawer.classList.remove("open"); scrim.classList.remove("open");
+  drawer.setAttribute("aria-hidden","true");
+  document.querySelector(".wrap").inert = false;
+  drQ.value = ""; renderResults();
+  const back = lastFocus && document.contains(lastFocus) ? lastFocus : document.getElementById("editBtn");
+  back && back.focus();
+}
+function commit(msg){
+  HOLDINGS = normalizeHoldings(HOLDINGS);
+  saveHoldings(); rebuild();
+  quiet = true; route(); quiet = false;
+  renderEditor();
+  if(msg) toast(msg);
+}
+function addFund(t){
+  t = String(t).toUpperCase();
+  if(HOLDINGS.some(h=>h.ticker===t)){ toast(`${t} is already in the portfolio`); return; }
+  HOLDINGS.push({ticker:t, shares:null, c:freeSlot(HOLDINGS) ?? (HOLDINGS.length % NSLOTS)});
+  drQ.value = "";
+  commit(`Added ${t}`);
+  renderResults(); drQ.focus();
+}
+function removeFund(t){ HOLDINGS = HOLDINGS.filter(h=>h.ticker!==t); commit(`Removed ${t}`); }
+function moveFund(t, d){
+  const i = HOLDINGS.findIndex(h=>h.ticker===t), j = i+d;
+  if(i<0 || j<0 || j>=HOLDINGS.length) return;
+  [HOLDINGS[i],HOLDINGS[j]] = [HOLDINGS[j],HOLDINGS[i]];
+  commit();
+  const b = drList.querySelector(`[data-mv="${d}"][data-t="${CSS.escape(t)}"]`) || drList.querySelector(`[data-mv="${-d}"][data-t="${CSS.escape(t)}"]`);
+  b && b.focus();
+}
+function searchCatalog(q){
+  q = q.trim().toLowerCase(); if(!q) return {items:[], total:0};
+  const scored = [];
+  for(const f of CATALOG){
+    const s = f._lcT===q?100 : f._lcT.startsWith(q)?80 : f._lcT.includes(q)?60 : (f._lcN.startsWith(q)||f._lcN.includes(" "+q))?45 : f._lcN.includes(q)?35 : f._lcP.includes(q)?25 : 0;
+    if(s) scored.push([s,f]);
+  }
+  scored.sort((a,b)=>b[0]-a[0] || (b[1].aum||0)-(a[1].aum||0));
+  return {items:scored.slice(0,8).map(x=>x[1]), total:scored.length};
+}
+const mark = (text, q) => { const t=String(text||""), i=t.toLowerCase().indexOf(q.toLowerCase()); return !q||i<0?esc(t):esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length)); };
+function renderResults(){
+  const q = drQ.value.trim();
+  const r = searchCatalog(q); resItems = r.items; activeRes = resItems.length ? 0 : -1;
+  if(!q){ drRes.innerHTML = ""; drQ.setAttribute("aria-expanded","false"); drQ.removeAttribute("aria-activedescendant"); return; }
+  drQ.setAttribute("aria-expanded","true");
+  drRes.innerHTML = resItems.length ? resItems.map((f,i)=>{
+    const held = HOLDINGS.some(h=>h.ticker===String(f.ticker).toUpperCase());
+    return `<li><button class="res ${i===activeRes?"active":""}" role="option" id="res-${i}" data-add="${esc(f.ticker)}" aria-disabled="${held}" aria-selected="${i===activeRes}" tabindex="-1">
+      <span class="t">${mark(f.ticker,q)}${ccyTag(f)}</span><span class="nm">${mark(f.name,q)}</span>
+      <span class="y num">${held?`<small>In portfolio</small>`:`${fmt.pct(f.distributionYield)}<small>yield</small>`}</span>
+      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category?` · ${esc(f.category)}`:""}</span></button></li>`; }).join("")
+      + (r.total>resItems.length?`<li class="res-more">${r.total-resItems.length} more match${r.total-resItems.length===1?"":"es"}; keep typing to narrow</li>`:"")
+    : `<li class="res-empty">No funds match “${esc(q)}”.</li>`;
+  if(activeRes>=0) drQ.setAttribute("aria-activedescendant","res-0"); else drQ.removeAttribute("aria-activedescendant");
+}
+function setActive(i){
+  if(!resItems.length) return;
+  activeRes = (i + resItems.length) % resItems.length;
+  drRes.querySelectorAll(".res").forEach((b,k)=>{ b.classList.toggle("active",k===activeRes); b.setAttribute("aria-selected", k===activeRes); });
+  drQ.setAttribute("aria-activedescendant","res-"+activeRes);
+  const el = document.getElementById("res-"+activeRes); el && el.scrollIntoView({block:"nearest"});
+}
+function renderEditor(){
+  const n = HOLDINGS.length;
+  document.getElementById("drSub").textContent = `${FUNDS.length} of ${CATALOG.length} catalogued funds in your portfolio`;
+  document.getElementById("drListHead").textContent = `Your holdings · ${n}`;
+  const ico = {up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>', rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  const svg = k => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ico[k]}</svg>`;
+  drList.innerHTML = n ? HOLDINGS.map((h,i)=>{
+    const f = byTicker.get(h.ticker);
+    return `<li class="hrow ${f?"":"missing"}">
+      <span class="sw" style="background:${f?colorOf(h.c):"var(--rule-strong)"}"></span>
+      <div style="min-width:0"><div class="t">${esc(h.ticker)}${f?ccyTag(f):`<span class="flag">Data unavailable</span>`}</div><div class="nm">${f?esc(f.name):"Not in the current catalog; excluded from figures"}</div></div>
+      <input type="number" min="0" step="1" inputmode="numeric" data-shares="${esc(h.ticker)}" value="${h.shares??""}" placeholder="${SHARES_ENABLED?"0":"v2"}" ${SHARES_ENABLED?"":"disabled"} aria-label="Shares of ${esc(h.ticker)}" title="${SHARES_ENABLED?"Number of shares":"Share counts arrive in the next version"}">
+      <div class="acts">
+        <button class="ibtn" data-mv="-1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} up" ${i===0?"disabled":""}>${svg("up")}</button>
+        <button class="ibtn" data-mv="1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} down" ${i===n-1?"disabled":""}>${svg("down")}</button>
+        <button class="ibtn rm" data-rm="${esc(h.ticker)}" aria-label="Remove ${esc(h.ticker)}">${svg("rm")}</button>
+      </div></li>`; }).join("")
+    : `<li class="hl-empty">No holdings yet. Search above to add your first fund.</li>`;
+}
+drQ.addEventListener("input", renderResults);
+drQ.addEventListener("keydown", e=>{
+  if(e.key==="ArrowDown"){ e.preventDefault(); setActive(activeRes+1); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); setActive(activeRes-1); }
+  else if(e.key==="Enter" && activeRes>=0){ e.preventDefault(); const f=resItems[activeRes]; if(f && !HOLDINGS.some(h=>h.ticker===String(f.ticker).toUpperCase())) addFund(f.ticker); }
+});
+drRes.addEventListener("mousedown", e=>e.preventDefault()); // keep focus in the search box
+drRes.addEventListener("click", e=>{ const b=e.target.closest("[data-add]"); if(b && b.getAttribute("aria-disabled")!=="true") addFund(b.dataset.add); });
+drList.addEventListener("click", e=>{
+  const rm = e.target.closest("[data-rm]"); if(rm){ removeFund(rm.dataset.rm); (drList.querySelector(".rm")||drQ).focus(); return; }
+  const mv = e.target.closest("[data-mv]"); if(mv) moveFund(mv.dataset.t, +mv.dataset.mv);
+});
+drList.addEventListener("change", e=>{ // wired for v2 share counts
+  const inp = e.target.closest("[data-shares]"); if(!inp) return;
+  const h = HOLDINGS.find(x=>x.ticker===inp.dataset.shares); if(!h) return;
+  const v = parseFloat(inp.value); h.shares = isFinite(v) && v>0 ? v : null; commit();
+});
+document.getElementById("drClose").addEventListener("click", closeEditor);
+scrim.addEventListener("click", closeEditor);
+document.addEventListener("click", e=>{ if(e.target.closest("[data-edit]")) openEditor(); });
+document.getElementById("drReset").addEventListener("click", ()=>{
+  if(!confirm("Replace your holdings with the default list?")) return;
+  HOLDINGS = normalizeHoldings(PORTFOLIO); commit("Holdings reset to default");
+});
+document.getElementById("drExport").addEventListener("click", ()=>{
+  const payload = {app:"covered-call-portfolio", version:1, exported:new Date().toISOString(), holdings:HOLDINGS};
+  const url = URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
+  const a = Object.assign(document.createElement("a"),{href:url, download:"covered-call-holdings.json"});
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 1000);
+  toast("Holdings exported");
+});
+const drFile = document.getElementById("drFile");
+document.getElementById("drImport").addEventListener("click", ()=>drFile.click());
+drFile.addEventListener("change", async ()=>{
+  const file = drFile.files && drFile.files[0]; drFile.value = ""; if(!file) return;
+  try{
+    const j = JSON.parse(await file.text());
+    const list = normalizeHoldings(Array.isArray(j) ? j : j && j.holdings);
+    if(!list.length) throw new Error("empty");
+    HOLDINGS = list; commit(`Imported ${list.length} holding${list.length===1?"":"s"}`);
+  }catch(err){ toast("That file doesn’t look like an exported holdings list"); }
+});
+drawer.addEventListener("keydown", e=>{ // keep Tab inside the open drawer
+  if(e.key!=="Tab") return;
+  const f = [...drawer.querySelectorAll("button:not([disabled]),input:not([disabled]):not([type=file])")].filter(x=>x.offsetParent!==null && x.tabIndex!==-1);
+  if(!f.length) return;
+  if(e.shiftKey && document.activeElement===f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+  else if(!e.shiftKey && document.activeElement===f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+});
+
+/* ============ routing & keys ============ */
+function go(t){ location.hash = t ? "#/fund/"+encodeURIComponent(t) : "#/"; }
+function route(){
+  reduceMotion = prefersReduced || quiet;
+  document.body.classList.toggle("quiet", quiet);
+  const m = /^#\/fund\/([^/]+)/.exec(location.hash);
+  if(m) renderDetail(decodeURIComponent(m[1])); else renderSummary();
+}
+addEventListener("hashchange", route);
+addEventListener("keydown", e=>{
+  if(editorOpen()){ if(e.key==="Escape"){ e.preventDefault(); closeEditor(); } return; }
+  if(!currentTicker || e.metaKey || e.ctrlKey || e.altKey) return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) return;
+  if(e.key==="Escape"){ go(null); }
+  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
+    const n=P.holdings.length, i=P.holdings.findIndex(h=>h.fund.ticker===currentTicker);
+    if(n>1) go(P.holdings[(i+(e.key==="ArrowRight"?1:-1)+n)%n].fund.ticker);
+  }
+});
+(function theme(){
+  const root=document.documentElement;
+  try{ const s=localStorage.getItem("ccp-theme"); if(s==="light"||s==="dark") root.dataset.theme=s; }catch(e){}
+  document.getElementById("themeBtn").addEventListener("click",()=>{
+    const dark = root.dataset.theme ? root.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try{ localStorage.setItem("ccp-theme", root.dataset.theme); }catch(e){}
+  });
+})();
+rebuild();
+route();
+</script>
+</body>
+</html>
