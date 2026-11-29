@@ -6,7 +6,7 @@
 <title>Covered Call Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Libre+Franklin:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
 <style>
 /* ---------- Tokens ----------
    Fund palette --c1..--c12: muted, statement-grade hues ordered so that
@@ -27,7 +27,7 @@
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  :root:not([data-theme]){
     --bg:#101417; --bg-deep:#0B0E10; --card:#171C20;
     --ink:#EFE8DA; --ink-2:#BDB5A6; --ink-3:#8F8A80;
     --rule:#262D32; --rule-strong:#343C42;
@@ -52,6 +52,96 @@
   --c7:#E89A6E; --c8:#CFC6A8; --c9:#A9A951; --c10:#E3AFB8; --c11:#4FA3B5; --c12:#A68A70;
   color-scheme:dark;
 }
+
+/* ---------- Skins ----------
+   Chosen from the palette menu in the dateline and saved in this browser.
+   "light" (Ivory) and "dark" (Midnight) are the original pair; with no
+   choice saved the page follows the system light/dark setting. */
+:root[data-theme="ledger"]{
+  --bg:#F3EEE3; --bg-deep:#E9E2D3; --card:#F8F4EA;
+  --ink:#191714; --ink-2:#47423B; --ink-3:#77706A;
+  --rule:#DCD3C2; --rule-strong:#B9AE99;
+  --brass:#8E2C22; --brass-soft:#C27A6E;
+  --green:#2E4A3A; --green-soft:#E4E6DA;
+  --up:#2E5E45; --down:#9C2E22;
+  --shadow:none;
+  --c1:#8E2C22; --c2:#1F3A5F; --c3:#B88A2C; --c4:#5E7A5A; --c5:#6E4A6E; --c6:#8C8070;
+  --c7:#C5683E; --c8:#3E5C76; --c9:#9A9A55; --c10:#C2949A; --c11:#2E6E6A; --c12:#5B4636;
+  --radius:3px; color-scheme:light;
+}
+:root[data-theme="swiss"]{
+  --bg:#F4F4F1; --bg-deep:#E9E9E5; --card:#FFFFFF;
+  --ink:#111111; --ink-2:#3C3C3C; --ink-3:#767676;
+  --rule:#E0E0DC; --rule-strong:#BDBDB8;
+  --brass:#D42A1C; --brass-soft:#EC8B82;
+  --green:#111111; --green-soft:#EDEDEA;
+  --up:#1E7A45; --down:#D42A1C;
+  --shadow:none;
+  --c1:#111111; --c2:#D42A1C; --c3:#8A8A8A; --c4:#2A4FA3; --c5:#C9C9C4; --c6:#E3A21A;
+  --c7:#4D4D4D; --c8:#7FA0D9; --c9:#A52016; --c10:#B5B5AE; --c11:#1D6E5A; --c12:#6B5B3E;
+  --serif:"Inter","Helvetica Neue",Arial,sans-serif; --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+  --radius:0px; color-scheme:light;
+}
+:root[data-theme="slate"]{
+  --bg:#EDF0F3; --bg-deep:#E1E6EB; --card:#FBFCFD;
+  --ink:#18212C; --ink-2:#3F4B59; --ink-3:#6B7684;
+  --rule:#D9DFE6; --rule-strong:#BCC5D0;
+  --brass:#2F5E8C; --brass-soft:#86A6C6;
+  --green:#245A4A; --green-soft:#DDE9E6;
+  --up:#2A6E55; --down:#A8453A;
+  --shadow:0 1px 2px rgba(20,35,55,.05),0 10px 30px -14px rgba(20,35,55,.22);
+  --c1:#2F5E8C; --c2:#C08A3E; --c3:#3E8A7A; --c4:#A8453A; --c5:#8AA6C8; --c6:#6E5A8C;
+  --c7:#D09A6A; --c8:#1E3550; --c9:#8A9A4A; --c10:#C79AA6; --c11:#4C8FA6; --c12:#7A8494;
+  color-scheme:light;
+}
+:root[data-theme="emerald"]{
+  --bg:#0E2620; --bg-deep:#0A1E19; --card:#133229;
+  --ink:#F2EBDC; --ink-2:#CFC6B2; --ink-3:#9DA89A;
+  --rule:#21463B; --rule-strong:#2F5A4C;
+  --brass:#D8B36A; --brass-soft:#A98B4E;
+  --green:#9ED3B5; --green-soft:#1B3F34;
+  --up:#9ED3B5; --down:#E79A88;
+  --shadow:0 1px 2px rgba(0,0,0,.25),0 12px 32px -16px rgba(0,0,0,.6);
+  --c1:#D8B36A; --c2:#7FC2A2; --c3:#E7A58C; --c4:#9DB8E0; --c5:#C9D98A; --c6:#C59AC7;
+  --c7:#F0CF9A; --c8:#5FA8A0; --c9:#E0E0C0; --c10:#B87A5E; --c11:#86C8D9; --c12:#A7A089;
+  --serif:"Cormorant Garamond","Newsreader",Georgia,serif;
+  color-scheme:dark;
+}
+:root[data-theme="terminal"]{
+  --bg:#0A0E16; --bg-deep:#070A10; --card:#111725;
+  --ink:#E7ECF5; --ink-2:#AEB7C7; --ink-3:#7D879A;
+  --rule:#1D2536; --rule-strong:#2B3549;
+  --brass:#7DA2FF; --brass-soft:#4E6BB5;
+  --green:#3DDC97; --green-soft:#11302A;
+  --up:#3DDC97; --down:#FF6E6E;
+  --shadow:0 0 0 1px rgba(125,162,255,.04),0 12px 30px -16px rgba(0,0,0,.7);
+  --c1:#7DA2FF; --c2:#3DDC97; --c3:#FFB547; --c4:#FF6E9A; --c5:#A98BFF; --c6:#40C8E0;
+  --c7:#FF8A5B; --c8:#D3E26A; --c9:#5E7BFF; --c10:#F4A6D7; --c11:#2FB5A0; --c12:#B0B8C8;
+  --serif:"Inter","Helvetica Neue",Arial,sans-serif; --sans:"Inter","Helvetica Neue",Arial,sans-serif;
+  --radius:10px; color-scheme:dark;
+}
+:root[data-theme="swiss"] .title em,:root[data-theme="terminal"] .title em{font-style:normal;font-weight:700}
+:root[data-theme="swiss"] .title,:root[data-theme="terminal"] .title{letter-spacing:-.035em;font-weight:700}
+:root[data-theme="swiss"] .lede-text,:root[data-theme="terminal"] .lede-text,:root[data-theme="swiss"] .hero-figure,:root[data-theme="terminal"] .hero-figure{letter-spacing:-.03em;font-weight:500}
+:root[data-theme="swiss"] .tkname div,:root[data-theme="terminal"] .tkname div,:root[data-theme="swiss"] .dhead .dname,:root[data-theme="terminal"] .dhead .dname{font-style:normal}
+:root[data-theme="terminal"] body,:root[data-theme="swiss"] body{background-image:none}
+:root[data-theme="ledger"] body{background-image:none}
+:root[data-theme="ledger"] .card{border-color:var(--rule-strong)}
+:root[data-theme="ledger"] .eyebrow{letter-spacing:.24em}
+:root[data-theme="emerald"] .title,:root[data-theme="emerald"] h1,:root[data-theme="emerald"] h2,:root[data-theme="emerald"] .lede-text{font-weight:500}
+
+/* skin menu */
+.skin-wrap{position:relative}
+.skin-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:25;background:var(--card);border:1px solid var(--rule-strong);border-radius:12px;box-shadow:0 18px 50px -20px rgba(0,0,0,.45);padding:8px;min-width:240px;display:none;text-transform:none;letter-spacing:0;text-align:left;white-space:normal}
+.skin-menu.open{display:block}
+.skin-menu .hd{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:6px 10px 8px}
+.skin-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--ink)}
+.skin-opt:hover,.skin-opt:focus-visible{background:color-mix(in srgb,var(--brass) 10%,transparent)}
+.skin-opt .sw{width:34px;height:22px;border-radius:6px;flex:none;display:flex;overflow:hidden;border:1px solid rgba(127,127,127,.35)}
+.skin-opt .sw i{flex:1}
+.skin-opt .nm{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.skin-opt .nm small{font-size:11px;color:var(--ink-3)}
+.skin-opt[aria-checked="true"]::after{content:"✓";color:var(--brass);font-weight:700}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{
@@ -85,7 +175,7 @@ h2{font-size:26px;line-height:1.15}
 .section{margin-top:56px}
 .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
 .section-head p{margin:4px 0 0;color:var(--ink-3);font-size:13px}
-.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;box-shadow:var(--shadow)}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:var(--radius,14px);box-shadow:var(--shadow)}
 
 /* Lede (generated plain-English summary) */
 .lede{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px 48px;align-items:end;margin-top:36px}
@@ -606,7 +696,7 @@ body.quiet .rise{animation:none}
       <span class="right">
         <label class="pf-switch" title="Switch portfolio"><span class="sr">Portfolio</span><select id="pfQuick" aria-label="Switch portfolio"></select><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
         <button class="btn edit-btn" id="editBtn" data-edit aria-haspopup="dialog" aria-label="Edit portfolio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit portfolio</span></button>
-        <button class="theme-btn" id="themeBtn" aria-label="Toggle light or dark theme" title="Toggle theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <span class="skin-wrap"><button class="theme-btn" id="themeBtn" aria-label="Choose a look" title="Choose a look" aria-haspopup="menu" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.8-1.2-3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10" cy="7" r="1.1" fill="currentColor"/><circle cx="15" cy="7" r="1.1" fill="currentColor"/></svg></button><div class="skin-menu" id="skinMenu" role="menu" aria-label="Look"></div></span>
       </span>
     </div>
     <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
@@ -1910,14 +2000,38 @@ addEventListener("keydown", e=>{
     if(n>1) go(P.holdings[(i+(e.key==="ArrowRight"?1:-1)+n)%n].fund.ticker);
   }
 });
-(function theme(){
-  const root=document.documentElement;
-  try{ const s=localStorage.getItem("ccp-theme"); if(s==="light"||s==="dark") root.dataset.theme=s; }catch(e){}
-  document.getElementById("themeBtn").addEventListener("click",()=>{
-    const dark = root.dataset.theme ? root.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    try{ localStorage.setItem("ccp-theme", root.dataset.theme); }catch(e){}
+(function skins(){
+  const SKINS = [
+    {id:"",        name:"Automatic",  note:"Ivory by day, Midnight at night", sw:["#F5F0E6","#946F2E","#101417"]},
+    {id:"light",   name:"Ivory",      note:"Private statement",  sw:["#F5F0E6","#FFFDF8","#946F2E"]},
+    {id:"dark",    name:"Midnight",   note:"Ivory after dark",    sw:["#101417","#171C20","#D2B074"]},
+    {id:"ledger",  name:"Ledger",     note:"Newsprint & oxblood", sw:["#F3EEE3","#191714","#8E2C22"]},
+    {id:"swiss",   name:"Swiss",      note:"Grid, black & red",   sw:["#FFFFFF","#111111","#D42A1C"]},
+    {id:"slate",   name:"Slate",      note:"Cool blue-grey",      sw:["#EDF0F3","#18212C","#2F5E8C"]},
+    {id:"emerald", name:"Emerald",    note:"Deep green & gold",   sw:["#0E2620","#133229","#D8B36A"]},
+    {id:"terminal",name:"Terminal",   note:"Dark fintech",        sw:["#0A0E16","#111725","#7DA2FF"]},
+  ];
+  const root = document.documentElement, btn = document.getElementById("themeBtn"), menu = document.getElementById("skinMenu");
+  const KEY = "ccp-theme";
+  const apply = id => { if(id) root.dataset.theme = id; else delete root.dataset.theme; };
+  let cur = ""; try{ const s = localStorage.getItem(KEY); if(SKINS.some(k=>k.id===s)) cur = s; }catch(e){}
+  apply(cur);
+  const draw = () => { menu.innerHTML = `<div class="hd">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join(""); };
+  const open = v => { menu.classList.toggle("open", v); btn.setAttribute("aria-expanded", v); if(v){ draw(); (menu.querySelector('[aria-checked="true"]')||menu.querySelector(".skin-opt")).focus(); } };
+  btn.addEventListener("click", e=>{ e.stopPropagation(); open(!menu.classList.contains("open")); });
+  menu.addEventListener("click", e=>{ const o = e.target.closest("[data-skin]"); if(!o) return; e.stopPropagation();
+    cur = o.dataset.skin; apply(cur); try{ cur ? localStorage.setItem(KEY, cur) : localStorage.removeItem(KEY); }catch(err){}
+    draw(); menu.querySelector(`[data-skin="${cur}"]`).focus();
+    // charts read colours from CSS variables at draw time: redraw the current view
+    quiet = true; route(); quiet = false;
   });
+  menu.addEventListener("keydown", e=>{
+    const items = [...menu.querySelectorAll(".skin-opt")], i = items.indexOf(document.activeElement);
+    if(e.key==="ArrowDown"){ e.preventDefault(); items[(i+1)%items.length].focus(); }
+    else if(e.key==="ArrowUp"){ e.preventDefault(); items[(i-1+items.length)%items.length].focus(); }
+    else if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); open(false); btn.focus(); }
+  });
+  document.addEventListener("click", e=>{ if(!e.target.closest(".skin-wrap")) open(false); });
 })();
 rebuild();
 route();
