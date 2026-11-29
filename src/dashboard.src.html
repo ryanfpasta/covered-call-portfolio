@@ -762,6 +762,8 @@ body.quiet .rise{animation:none}
 .scr-table .tkname div{max-width:190px}
 .scr-table td,.scr-table th .plain{padding-left:9px;padding-right:9px}
 .scr-table td:first-child{padding-left:20px}
+.scr-table th:first-child button{padding-left:20px}
+.scr-table th button{padding-left:9px;padding-right:9px}
 .scr-table td:last-child{padding-right:20px}
 .scr-table .rk{display:inline-block;width:22px;font-size:11px;color:var(--ink-3);text-align:right;margin-right:4px;flex:none}
 .score{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
@@ -2271,9 +2273,11 @@ const SCR_PRESETS = [
 ];
 const SCR_KEY = "ccp-screener-v1";
 const SCR_SORTS = [
+  {k:"ticker", l:"Fund (A–Z)", get:r=>String(r.f.ticker), dir:1},
   {k:"score", l:"Steadiness score", get:r=>r.sc ? r.sc.total : -1, dir:-1},
   {k:"yield", l:"Yield", get:r=>r.f.distributionYield ?? -1, dir:-1},
   {k:"trend", l:"12-month payout change", get:r=>r.s.trend ?? -999, dir:-1},
+  {k:"cuts", l:"Fewest cuts", get:r=>r.sc ? r.sc.cuts : 99, dir:1},
   {k:"high", l:"Closest to 52-week high", get:r=>r.s.offHigh ?? 999, dir:1},
   {k:"swing", l:"Smallest price swing", get:r=>r.s.swing ?? 999, dir:1},
   {k:"mer", l:"Lowest MER", get:r=>r.f.mer ?? 99, dir:1},
@@ -2283,7 +2287,7 @@ const SCR_CATS = [...new Set(CATALOG.map(f=>f.category).filter(Boolean))].sort()
 let SCR = (()=>{
   let j = null; try{ j = JSON.parse(localStorage.getItem(SCR_KEY)||"null"); }catch(e){}
   const presetF = id => ({...SCR_DEFAULT, ...(SCR_PRESETS.find(p=>p.id===id)||SCR_PRESETS[0]).f});
-  return j && j.f ? {f:{...SCR_DEFAULT, ...j.f}, preset:j.preset||"", sort:j.sort||"score", target:j.target||""}
+  return j && j.f ? {f:{...SCR_DEFAULT, ...j.f}, preset:j.preset||"", sort:j.sort||"score", dir:j.dir===1||j.dir===-1?j.dir:null, target:j.target||""}
                   : {f:presetF("steady"), preset:"steady", sort:"score", target:""};
 })();
 const saveScr = () => { try{ localStorage.setItem(SCR_KEY, JSON.stringify(SCR)); }catch(e){} };
@@ -2316,8 +2320,10 @@ function scrRun(){
     const s = screenStats(f), sc = steadiness(s, tol);
     if(scrPasses(f, s, sc, F, held)) rows.push({f, s, sc, tol, held: held.has(String(f.ticker).toUpperCase())});
   }
-  const so = SCR_SORTS.find(x=>x.k===SCR.sort) || SCR_SORTS[0];
-  rows.sort((a,b)=> (so.get(a)-so.get(b))*so.dir || (b.sc?b.sc.total:-1)-(a.sc?a.sc.total:-1) || (b.f.aum||0)-(a.f.aum||0));
+  const so = SCR_SORTS.find(x=>x.k===SCR.sort) || SCR_SORTS[1];
+  const dir = SCR.dir===1||SCR.dir===-1 ? SCR.dir : so.dir;
+  const cmp = (x,y) => typeof x==="string" ? x.localeCompare(y) : x-y;
+  rows.sort((a,b)=> cmp(so.get(a),so.get(b))*dir || (b.sc?b.sc.total:-1)-(a.sc?a.sc.total:-1) || (b.f.aum||0)-(a.f.aum||0));
   return rows;
 }
 
@@ -2465,6 +2471,12 @@ function renderScreener(){
   wireScreener();
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
+function scrTh(k, label, cls=""){
+  const so = SCR_SORTS.find(x=>x.k===SCR.sort) || SCR_SORTS[1];
+  const on = so.k===k, dir = SCR.dir===1||SCR.dir===-1 ? SCR.dir : so.dir;
+  const def = SCR_SORTS.find(x=>x.k===k);
+  return `<th scope="col" class="${cls}" data-sk="${k}" ${on?`aria-sort="${dir>0?"ascending":"descending"}"`:""}><button title="Sort by ${esc(def.l.toLowerCase())}">${label}<span class="ar">${on?(dir>0?"▲":"▼"):"▼"}</span></button></th>`;
+}
 function renderScrResults(){
   const rows = scrRun(), host = document.getElementById("scrResults"); if(!host) return;
   const tgt = scrTarget();
@@ -2474,9 +2486,7 @@ function renderScrResults(){
   if(!rows.length){ host.innerHTML = `<div class="scr-empty">No fund passes every filter. Loosen one of them, or start from another preset.</div>`; return; }
   const list = rows.slice(0, scrShown);
   host.innerHTML = `<table class="scr-table">
-    <thead><tr><th scope="col"><span class="plain" style="padding-left:24px">Fund</span></th><th scope="col"><span class="plain">Score</span></th><th scope="col"><span class="plain">Yield</span></th>
-      <th scope="col" class="scr-hide-sm"><span class="plain">12-mo payouts</span></th><th scope="col" class="scr-hide-md"><span class="plain">Cuts</span></th>
-      <th scope="col" class="scr-hide-xs"><span class="plain">52-wk range</span></th><th scope="col" class="scr-hide-md"><span class="plain">MER</span></th><th scope="col" class="scr-hide-md"><span class="plain">AUM</span></th><th scope="col"><span class="plain" style="padding-right:24px"><span class="sr">Add</span></span></th></tr></thead>
+    <thead><tr id="scrHead">${scrTh("ticker","Fund")}${scrTh("score","Score")}${scrTh("yield","Yield")}${scrTh("trend","12-mo payouts","scr-hide-sm")}${scrTh("cuts","Cuts","scr-hide-md")}${scrTh("high","52-wk range","scr-hide-xs")}${scrTh("mer","MER","scr-hide-md")}${scrTh("aum","AUM","scr-hide-md")}<th scope="col"><span class="plain" style="padding-right:24px"><span class="sr">Add</span></span></th></tr></thead>
     <tbody>${list.map((r,i)=>{
       const f = r.f, s = r.s, t = esc(f.ticker), open = scrOpen===f.ticker;
       const nc = r.sc ? r.sc.cuts : null;
@@ -2546,13 +2556,19 @@ function wireScreener(){
       toast(ex ? `Updated preset “${name}”` : `Saved preset “${name}”`);
     }
   });
-  document.getElementById("scrSort").addEventListener("change", e=>{ SCR.sort = e.target.value; saveScr(); renderScrResults(); });
+  document.getElementById("scrSort").addEventListener("change", e=>{ SCR.sort = e.target.value; SCR.dir = null; saveScr(); renderScrResults(); });
   document.getElementById("scrTarget").addEventListener("change", e=>{
     SCR.target = e.target.value; saveScr();
     document.getElementById("scrFilters").innerHTML = scrFiltersHtml(); renderScrResults();
   });
   const res = document.getElementById("scrResults");
   res.addEventListener("click", e=>{
+    const th = e.target.closest("th[data-sk]");
+    if(th){ const k = th.dataset.sk, def = SCR_SORTS.find(x=>x.k===k);
+      const cur = SCR.dir===1||SCR.dir===-1 ? SCR.dir : (SCR_SORTS.find(x=>x.k===SCR.sort)||def).dir;
+      if(SCR.sort===k) SCR.dir = -cur; else { SCR.sort = k; SCR.dir = def.dir; }
+      saveScr(); document.getElementById("scrSort").value = k; renderScrResults();
+      const b = document.querySelector(`#scrHead th[data-sk="${k}"] button`); b && b.focus(); return; }
     const add = e.target.closest("[data-addc]");
     if(add){ e.stopPropagation(); const t = add.dataset.addc; addToPortfolio(scrTarget().id, t); renderScrResults(); const r = document.querySelector(`[data-row="${CSS.escape(t)}"]`); r && r.focus(); return; }
     const op = e.target.closest("[data-openpf]");
