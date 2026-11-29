@@ -1381,7 +1381,7 @@ function mountPriceChart(f){
   const sc = document.createElement("script");
   sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"; sc.async = true;
   sc.textContent = JSON.stringify({autosize:true, symbol:tvSym(f), interval:"D", range:"12M", timezone:"America/Toronto",
-    theme: dark?"dark":"light", style:"3", locale:"en", backgroundColor:bg, gridColor:"rgba(127,127,127,0.12)",
+    theme: dark?"dark":"light", style:"1", locale:"en", backgroundColor:bg, gridColor:"rgba(127,127,127,0.12)",
     hide_top_toolbar:false, hide_legend:false, hide_side_toolbar:true, allow_symbol_change:false, save_image:false,
     calendar:false, withdateranges:true, support_host:"https://www.tradingview.com"});
   sc.onerror = () => { host.innerHTML = `<div class="tv-wait">The chart couldn’t load here. Use the links above to see it on Yahoo Finance or TradingView.</div>`; };
