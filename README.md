@@ -8,7 +8,7 @@ Use **Edit portfolio** to:
 
 - create, rename, duplicate, switch between and delete portfolios
 - add or remove funds
-- enter the share count and total book cost for each holding
+- enter the share count and either the cost per share or the total book cost for each holding (book cost = shares × cost per share)
 
 Shares switch the portfolio to market-value weighting and add a **Positions** section with market value, book cost, unrealized gain/loss and yield on cost. You can enter each fund's distribution **tax breakdown** on its detail page; the summary then splits projected income into eligible dividends, capital gains, return of capital and other categories.
 

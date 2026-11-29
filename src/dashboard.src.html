@@ -662,10 +662,13 @@ body.quiet .rise{animation:none}
 .pf-bar select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:999px;padding:6px 10px;max-width:170px}
 .btn.sm{padding:6px 11px;font-size:12px}
 .btn.danger:hover{border-color:var(--down);color:var(--down)}
-.hl-head{display:grid !important;grid-template-columns:minmax(0,1fr) 72px 92px 86px;gap:10px}
-.hl-head span:nth-child(2),.hl-head span:nth-child(3){text-align:right}
-.drawer{width:min(540px,100vw)}
-.hrow{grid-template-columns:6px minmax(0,1fr) 72px 92px auto}
+.hl-head{display:grid !important;grid-template-columns:minmax(0,1fr) 70px 82px 92px 86px;gap:10px}
+.hl-head span:nth-child(2),.hl-head span:nth-child(3),.hl-head span:nth-child(4){text-align:right}
+.drawer{width:min(620px,100vw)}
+.hrow{grid-template-columns:6px minmax(0,1fr) 70px 82px 92px auto}
+.hrow input.derived{color:var(--ink-3)}
+.hl-head .shrt{display:none}
+@media (max-width:760px){ .hl-head .lg{display:none} .hl-head .shrt{display:inline} }
 /* positions & tax */
 .pos-strip{display:grid;grid-template-columns:repeat(5,1fr);margin-top:0}
 .gain-up{color:var(--green)} .gain-down{color:var(--down)}
@@ -704,9 +707,9 @@ body.quiet .rise{animation:none}
   .dr-head{padding:20px 16px 14px}
   .dr-body{padding:16px 16px 8px}
   .dr-foot{padding:12px 16px 18px}
-  .hrow{grid-template-columns:6px minmax(0,1fr) 66px 78px auto;gap:6px}
+  .hrow{grid-template-columns:6px minmax(0,1fr) 54px 64px 74px auto;gap:5px}
   .hrow input{padding:6px 5px;font-size:12px}
-  .hl-head{grid-template-columns:minmax(0,1fr) 66px 78px 28px;gap:6px}
+  .hl-head{grid-template-columns:minmax(0,1fr) 54px 64px 74px 26px;gap:5px}
   .hl-head span{white-space:nowrap;letter-spacing:.08em}
   .postable td small{display:none}
   .postable th,.postable td{padding-left:4px;padding-right:4px}
@@ -879,9 +882,9 @@ body.quiet .rise{animation:none}
       <input id="drQ" type="search" placeholder="Ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="drRes" aria-autocomplete="list">
     </div>
     <ul class="results" id="drRes" role="listbox" aria-label="Matching funds"></ul>
-    <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span>Book cost</span></div>
+    <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span><span class="lg">Cost/share</span><span class="shrt">Per sh.</span></span><span><span class="lg">Book cost</span><span class="shrt">Book</span></span></div>
     <ol class="hl-list" id="drList"></ol>
-    <p class="dr-note">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser. Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). Book cost is the total you paid, in CAD, as on your brokerage statement; it drives gain/loss and yield on cost.</p>
+    <p class="dr-note">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser. Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</p>
   </div>
   <div class="dr-foot">
     <button class="btn" id="drExport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
@@ -941,10 +944,11 @@ const byTicker = new Map(CATALOG.map(f=>[String(f.ticker).toUpperCase(), f]));
 /* ==================================================================
    STATE (v2) — saved in this browser's localStorage under STORE_KEY.
    { version:2, active:<portfolio id>,
-     portfolios:[{id, name, holdings:[{ticker, shares, bookCost, c}]}],
+     portfolios:[{id, name, holdings:[{ticker, shares, bookCost, cps, c}]}],
      tax:{ TICKER:{year, elig, nonElig, capGain, roc, foreign, other} } }
    - holdings select funds from the catalog. `shares` = units owned,
-     `bookCost` = total book cost (adjusted cost base) in CAD, `c` = a
+     `bookCost` = total book cost (adjusted cost base) in CAD, `cps` = the
+     cost per share when the user typed one (book cost = shares × cps), `c` = a
      colour slot (0–11) kept for the life of the holding.
    - tax holds each FUND's distribution tax breakdown in % (from the
      provider's annual tax notice). It belongs to the fund, so it is
@@ -972,7 +976,7 @@ function normalizeHoldings(list){
     if(!t || t.length>16 || seen.has(t)) return;
     seen.add(t);
     const c = x && Number.isInteger(x.c) && x.c>=0 && x.c<NSLOTS ? x.c : null;
-    out.push({ticker:t, shares:posNum(x && x.shares), bookCost:posNum(x && x.bookCost), c});
+    out.push({ticker:t, shares:posNum(x && x.shares), bookCost:posNum(x && x.bookCost), cps:posNum(x && x.cps), c});
   });
   const used = new Set();
   out.forEach(h=>{ if(h.c!=null){ if(used.has(h.c)) h.c=null; else used.add(h.c); } });
@@ -2093,6 +2097,7 @@ function renderEditor(){
       <span class="sw" style="background:${f?colorOf(h.c):"var(--rule-strong)"}"></span>
       <div style="min-width:0"><div class="t">${esc(h.ticker)}${f?ccyTag(f):`<span class="flag">Data unavailable</span>`}</div><div class="nm">${f?esc(f.name):"Not in the current catalog; excluded from figures"}</div></div>
       <input type="number" min="0" step="any" inputmode="decimal" data-shares="${esc(h.ticker)}" value="${h.shares??""}" placeholder="0" aria-label="Shares of ${esc(h.ticker)}" title="Number of shares (units) you own">
+      <input type="text" inputmode="decimal" data-cps="${esc(h.ticker)}" value="${cpsText(h)}" class="${h.cps==null&&h.bookCost!=null&&h.shares?"derived":""}" placeholder="—" aria-label="Cost per share of ${esc(h.ticker)} in CAD" title="Average cost per share in CAD. Book cost is filled in as shares × cost per share">
       <input type="text" inputmode="decimal" data-cost="${esc(h.ticker)}" value="${h.bookCost!=null?h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}):""}" placeholder="—" aria-label="Total book cost of ${esc(h.ticker)} in CAD" title="Total book cost (adjusted cost base) in CAD, as shown on your brokerage statement">
       <div class="acts">
         <button class="ibtn" data-mv="-1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} up" ${i===0?"disabled":""}>${svg("up")}</button>
@@ -2113,12 +2118,25 @@ drList.addEventListener("click", e=>{
   const rm = e.target.closest("[data-rm]"); if(rm){ removeFund(rm.dataset.rm); (drList.querySelector(".rm")||drQ).focus(); return; }
   const mv = e.target.closest("[data-mv]"); if(mv) moveFund(mv.dataset.t, +mv.dataset.mv);
 });
+const cents = v => Math.round(v*100)/100;
+function cpsText(h){
+  const v = h.cps!=null ? h.cps : h.bookCost!=null && h.shares ? h.bookCost/h.shares : null;
+  return v==null ? "" : v.toLocaleString("en-CA",{minimumFractionDigits:2, maximumFractionDigits:4});
+}
 drList.addEventListener("change", e=>{
-  const sh = e.target.closest("[data-shares]"), bc = e.target.closest("[data-cost]");
-  if(!sh && !bc) return;
-  const t = (sh||bc).dataset.shares || (sh||bc).dataset.cost;
+  const el = e.target.closest("[data-shares],[data-cps],[data-cost]"); if(!el) return;
+  const t = el.dataset.shares || el.dataset.cps || el.dataset.cost;
   const h = HOLDINGS.find(x=>x.ticker===t); if(!h) return;
-  if(sh) h.shares = posNum(sh.value); else { h.bookCost = posNum(bc.value); if(h.bookCost!=null) bc.value = h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}); }
+  const v = posNum(el.value);
+  if("shares" in el.dataset){ h.shares = v; if(h.cps!=null && h.shares) h.bookCost = cents(h.shares*h.cps); }
+  else if("cps" in el.dataset){ h.cps = v; if(v!=null && h.shares) h.bookCost = cents(h.shares*v); }
+  else { h.bookCost = v; h.cps = null; }  // a typed book cost wins; cost per share is then derived from it
+  // refresh the row's three inputs in place (the drawer is not redrawn, so Tab moves on naturally)
+  const row = el.closest(".hrow"), q = k => row.querySelector(`[data-${k}="${CSS.escape(t)}"]`);
+  const cpsEl = q("cps"), bcEl = q("cost");
+  if(cpsEl && cpsEl!==document.activeElement){ cpsEl.value = cpsText(h); }
+  if(cpsEl){ cpsEl.classList.toggle("derived", h.cps==null && h.bookCost!=null && !!h.shares); if(el===cpsEl) cpsEl.value = cpsText(h); }
+  if(bcEl) bcEl.value = h.bookCost!=null ? h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}) : "";
   commit(null, {keepEditor:true}); // the drawer is not redrawn, so Tab moves on naturally
 });
 drList.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input")){ e.preventDefault(); e.target.blur(); } });
