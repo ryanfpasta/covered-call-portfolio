@@ -1,19 +1,34 @@
-"""Build dashboard.html = dashboard.src.html with the fund catalog embedded as `const DATA`.
+"""Build the site: dashboard.src.html + the fund catalog -> ../index.html and ../version.json.
 
 Usage:  python3 build.py [catalog.json]
-Default catalog: ../data/catalog.json (coveredcalldirectory.com export produced by catalog/convert.py).
+Default catalog: ../data/catalog.json (coveredcalldirectory.com export produced by convert.py).
 The catalog is the list of ALL available funds; the user's holdings are chosen inside the dashboard.
+
+Every build gets a build id (UTC time, e.g. 2026-11-29T18:05:00Z) written into the page's
+<meta name="ccp-build"> and into version.json. The Windows desktop app reads version.json
+on start-up and downloads index.html when the website has a newer build.
 """
-import json, os, sys
+import datetime, hashlib, json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
+root = os.path.join(here, '..')
 src_path = os.path.join(here, 'dashboard.src.html')
-data_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'data', 'catalog.json')
-data = json.load(open(data_path))
+data_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'data', 'catalog.json')
+data = json.load(open(data_path, encoding='utf-8'))
 assert isinstance(data.get('funds'), list) and data['funds'], 'catalog has no funds'
-src = open(src_path).read()
+src = open(src_path, encoding='utf-8').read()
 assert src.count('/*__DATA__*/') == 1, 'data placeholder missing'
+assert src.count('/*__BUILD__*/') == 1, 'build placeholder missing'
+build = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 # compact JSON; escape "</" so no string can close the <script> tag
 payload = json.dumps(data, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
-out = src.replace('/*__DATA__*/', payload)
-open(os.path.join(here, 'dashboard.html'), 'w', encoding='utf-8').write(out)
-print(f"wrote dashboard.html: {len(out)/1024:.0f} KB, {len(data['funds'])} funds, as of {data.get('asOf')}")
+out = src.replace('/*__DATA__*/', payload).replace('/*__BUILD__*/', build)
+raw = out.encode('utf-8')
+open(os.path.join(root, 'index.html'), 'wb').write(raw)
+version = {'build': build, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'asOf': data.get('asOf')}
+# optional: tell installed desktop apps about a newer installer
+pkg = os.path.join(root, 'desktop', 'package.json')
+if os.path.exists(pkg):
+    version['app'] = json.load(open(pkg, encoding='utf-8'))['version']
+    version['appUrl'] = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest'
+json.dump(version, open(os.path.join(root, 'version.json'), 'w', encoding='utf-8'), indent=2)
+print(f"wrote index.html: {len(raw)/1024:.0f} KB, {len(data['funds'])} funds, as of {data.get('asOf')}, build {build}")

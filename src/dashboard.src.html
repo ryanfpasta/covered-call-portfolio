@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
+<meta name="ccp-build" content="/*__BUILD__*/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&family=Libre+Franklin:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
@@ -637,6 +638,11 @@ body.quiet .rise{animation:none}
 .dr-note{font-size:11.5px;color:var(--ink-3);margin:14px 0 0;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.app-welcome{position:fixed;right:20px;bottom:20px;z-index:25;max-width:380px;background:var(--card);color:var(--ink);border:1px solid var(--rule-strong);border-radius:10px;box-shadow:var(--shadow);padding:16px 18px;font-size:13px;line-height:1.5}
+.app-welcome h3{margin:0 0 6px;font-size:15px}
+.app-welcome p{margin:0 0 10px;color:var(--ink-2)}
+.app-welcome .row{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:520px){.app-welcome{left:16px;right:16px;max-width:none}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pf-switch{position:relative;display:inline-flex;align-items:center;border:1px solid var(--rule-strong);border-radius:999px;color:var(--ink-2);max-width:220px}
 .pf-switch:hover{border-color:var(--brass);color:var(--brass)}
@@ -856,6 +862,7 @@ body.quiet .rise{animation:none}
   <main id="app"></main>
   <footer>
     <div id="footSrc"></div>
+    <div id="footApp"></div>
     <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital.</div>
   </footer>
 </div>
@@ -884,12 +891,13 @@ body.quiet .rise{animation:none}
     <ul class="results" id="drRes" role="listbox" aria-label="Matching funds"></ul>
     <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span><span class="lg">Cost/share</span><span class="shrt">Per sh.</span></span><span><span class="lg">Book cost</span><span class="shrt">Book</span></span></div>
     <ol class="hl-list" id="drList"></ol>
-    <p class="dr-note">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser. Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</p>
+    <p class="dr-note"><span id="drWhere">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser.</span> Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</p>
   </div>
   <div class="dr-foot">
     <button class="btn" id="drExport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
     <button class="btn" id="drImport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Import</button>
     <input type="file" id="drFile" accept="application/json,.json" hidden>
+    <button class="btn" id="drShowFile" hidden>Show data file</button>
     <span class="sp"></span>
     <button class="btn" id="drReset">Reset to sample</button>
   </div>
@@ -957,6 +965,12 @@ const byTicker = new Map(CATALOG.map(f=>[String(f.ticker).toUpperCase(), f]));
    Export / Import move everything between browsers.
    ================================================================== */
 const STORE_KEY = "ccp-state-v2", V1_KEY = "ccp-holdings-v1";
+/* Desktop app: the Windows app's preload script provides window.ccpDesktop.
+   There, STATE is kept in "My Portfolios.json" in the user's Documents folder
+   (clearing a browser can't touch it). On the website it stays in localStorage. */
+const DESKTOP = (window.ccpDesktop && typeof window.ccpDesktop.load==="function") ? window.ccpDesktop : null;
+const WHERE = DESKTOP ? "on this computer" : "in this browser";
+let FIRST_DESKTOP_RUN = false;
 const NSLOTS = 12;
 const TAX_CATS = [
   {k:"elig",    label:"Eligible dividends",     short:"Eligible div.",  color:"var(--c1)"},
@@ -1006,6 +1020,10 @@ function normalizeState(j){
   return {version:2, active, portfolios:ports, tax:normalizeTax(j && j.tax), screens};
 }
 function loadState(){
+  if(DESKTOP){
+    try{ const raw = DESKTOP.load(); if(raw) return normalizeState(JSON.parse(raw)); }catch(e){}
+    FIRST_DESKTOP_RUN = true; // no data file yet: fall through (and pick up anything this app's own storage holds)
+  }
   try{ const raw = localStorage.getItem(STORE_KEY); if(raw) return normalizeState(JSON.parse(raw)); }catch(e){}
   try{ // migrate version 1: one holdings list becomes "My portfolio"
     const raw = localStorage.getItem(V1_KEY);
@@ -1013,7 +1031,15 @@ function loadState(){
   }catch(e){}
   return normalizeState(null);
 }
-function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){} }
+let saveWarned = false;
+function saveState(){
+  if(DESKTOP){
+    let ok = false; try{ ok = DESKTOP.save(JSON.stringify(STATE, null, 2)) !== false; }catch(e){}
+    if(!ok && !saveWarned){ saveWarned = true; toast("Couldn’t save to My Portfolios.json. Check that the Documents folder is writable"); }
+    return;
+  }
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){}
+}
 let STATE = loadState();
 const activePortfolio = () => STATE.portfolios.find(p=>p.id===STATE.active) || STATE.portfolios[0];
 const taxOf = t => STATE.tax[String(t).toUpperCase()] || null;
@@ -1525,7 +1551,7 @@ function renderPortfolios(){
   const app = document.getElementById("app");
   app.innerHTML = `${breadcrumb([{label:"Portfolios"}])}
   <section class="section" style="margin-top:18px">
-    <div class="section-head"><div><span class="eyebrow">Saved in this browser</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions.</p></div></div>
     <div class="pf-grid">${STATE.portfolios.map(p=>{
       const fs = portfolioFunds(p), Q = computePortfolio(fs);
       return `<button class="pf-card rise ${p.id===STATE.active?"cur":""}" data-open="${esc(p.id)}">
@@ -2028,7 +2054,7 @@ function commit(msg, opts={}){
   activePortfolio().holdings = HOLDINGS;
   saveState(); rebuild();
   quiet = true; route(); quiet = false;
-  if(!opts.keepEditor) renderEditor(); else document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved in this browser`;
+  if(!opts.keepEditor) renderEditor(); else document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved ${WHERE}`;
   if(msg) toast(msg);
 }
 function addFund(t){
@@ -2087,7 +2113,7 @@ function renderEditor(){
   const pn = document.getElementById("pfName"); if(document.activeElement!==pn) pn.value = ap.name;
   document.getElementById("pfSel").innerHTML = STATE.portfolios.map(p=>`<option value="${esc(p.id)}" ${p.id===ap.id?"selected":""}>${esc(p.name)}</option>`).join("");
   document.getElementById("pfDel").disabled = STATE.portfolios.length<2;
-  document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved in this browser`;
+  document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved ${WHERE}`;
   document.getElementById("drListHead").textContent = `Your holdings · ${n}`;
   const ico = {up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>', rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
   const svg = k => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ico[k]}</svg>`;
@@ -2164,7 +2190,7 @@ document.getElementById("pfDup").addEventListener("click", ()=>{
 document.getElementById("pfDel").addEventListener("click", ()=>{
   if(STATE.portfolios.length<2) return;
   const ap = activePortfolio();
-  if(!confirm(`Delete the portfolio “${ap.name}”? Its holdings, shares and book costs will be removed from this browser.`)) return;
+  if(!confirm(`Delete the portfolio “${ap.name}”? Its holdings, shares and book costs will be removed from this ${DESKTOP?"computer":"browser"}.`)) return;
   STATE.portfolios = STATE.portfolios.filter(p=>p.id!==ap.id);
   switchPortfolio(STATE.portfolios[0].id, `Deleted ${ap.name}`);
 });
@@ -2199,6 +2225,7 @@ drFile.addEventListener("change", async ()=>{
   const file = drFile.files && drFile.files[0]; drFile.value = ""; if(!file) return;
   try{
     const j = JSON.parse(await file.text());
+    dropUntouchedSample(j);
     if(j && Array.isArray(j.portfolios)){ // version 2 backup: add its portfolios, merge tax breakdowns
       const inc = normalizeState(j);
       inc.portfolios.forEach(p=>{ p.id = newId(); p.name = uniqueName(p.name); STATE.portfolios.push(p); });
@@ -2213,6 +2240,46 @@ drFile.addEventListener("change", async ()=>{
     STATE.portfolios.push(p); switchPortfolio(p.id, `Imported ${list.length} holding${list.length===1?"":"s"} as ${p.name}`);
   }catch(err){ toast("That file doesn’t look like an exported portfolio file"); }
 });
+/* An import into a fresh app or browser replaces the untouched sample portfolio instead of sitting beside it. */
+function dropUntouchedSample(j){
+  const ok = j && (Array.isArray(j.portfolios) ? j.portfolios.length : normalizeHoldings(Array.isArray(j) ? j : j.holdings).length);
+  if(!ok || STATE.portfolios.length!==1) return;
+  const p = STATE.portfolios[0], sample = normalizeHoldings(PORTFOLIO).map(h=>h.ticker).join(",");
+  if(p.name==="Sample portfolio" && p.holdings.map(h=>h.ticker).join(",")===sample && p.holdings.every(h=>h.shares==null && h.bookCost==null)){
+    STATE.portfolios = []; // switchPortfolio() runs right after with the imported portfolio
+  }
+}
+
+/* ---- Desktop app vs website ---- */
+(function(){
+  const where = document.getElementById("drWhere"), foot = document.getElementById("footApp");
+  const APP_URL = "https://github.com/ryanfpasta/covered-call-portfolio/releases/latest";
+  const build = (document.querySelector('meta[name="ccp-build"]')||{}).content || "";
+  const buildTxt = /^\d{4}-\d\d-\d\d/.test(build) ? `dashboard version ${build.slice(0,16).replace("T"," ")} UTC` : "";
+  if(!DESKTOP){
+    foot.innerHTML = `Your portfolios are saved in this browser. For a copy that clearing the browser can’t erase, get the <a href="${APP_URL}" target="_blank" rel="noopener">Windows desktop app</a>.`;
+    return;
+  }
+  let info = {}; try{ info = DESKTOP.info() || {}; }catch(e){}
+  where.textContent = `Saved automatically to “${info.fileName||"My Portfolios.json"}” in your Documents folder, so clearing a browser can’t erase it. A dated backup is kept each day. Export saves a copy of everything to a file; Import adds portfolios from a file exported from the website or another computer.`;
+  const sf = document.getElementById("drShowFile"); sf.hidden = false;
+  sf.addEventListener("click", ()=>{ try{ DESKTOP.reveal(); }catch(e){} });
+  foot.textContent = [`Desktop app ${info.appVersion?"v"+info.appVersion:""}`.trim(), buildTxt, info.filePath ? `data file: ${info.filePath}` : ""].filter(Boolean).join(" · ");
+  if(FIRST_DESKTOP_RUN){
+    saveState(); // create the data file now, so it exists from the first launch
+    const box = document.createElement("div"); box.className = "app-welcome"; box.setAttribute("role","dialog"); box.setAttribute("aria-label","Welcome");
+    box.innerHTML = `<h3>Welcome to the desktop app</h3>
+      <p>Your portfolios are now kept in <b>${esc(info.fileName||"My Portfolios.json")}</b> in your Documents folder.</p>
+      <p>Already using the website? There, open <b>Edit portfolio</b> and press <b>Export</b>. Then press <b>Import</b> here and pick that file.</p>
+      <div class="row"><button class="btn" data-w="import">Import a file</button><button class="btn" data-w="close">Got it</button></div>`;
+    document.body.appendChild(box);
+    box.addEventListener("click", e=>{
+      const w = e.target.closest("[data-w]"); if(!w) return;
+      box.remove(); if(w.dataset.w==="import") drFile.click();
+    });
+  }
+})();
+
 drawer.addEventListener("keydown", e=>{ // keep Tab inside the open drawer
   if(e.key!=="Tab") return;
   const f = [...drawer.querySelectorAll("button:not([disabled]),input:not([disabled]):not([type=file]),select")].filter(x=>x.offsetParent!==null && x.tabIndex!==-1);
@@ -2457,7 +2524,7 @@ function scrPresetsHtml(){
   const pre = p => `<button class="preset ${SCR.preset===p.id?"on":""}" data-preset="${esc(p.id)}" aria-pressed="${SCR.preset===p.id}"><b>${esc(p.name)}</b><span>${esc(p.note)}</span></button>`;
   const saved = STATE.screens || [];
   return `${SCR_PRESETS.map(pre).join("")}
-    ${saved.length?`<div style="flex-basis:100%"><div class="preset-lab">Your saved presets</div></div>${saved.map(p=>`<span class="preset-wrap">${pre({...p, note:"Saved in this browser"})}<button class="preset-del" data-delpreset="${esc(p.id)}" aria-label="Delete preset ${esc(p.name)}">×</button></span>`).join("")}`:""}`;
+    ${saved.length?`<div style="flex-basis:100%"><div class="preset-lab">Your saved presets</div></div>${saved.map(p=>`<span class="preset-wrap">${pre({...p, note:"Saved "+WHERE})}<button class="preset-del" data-delpreset="${esc(p.id)}" aria-label="Delete preset ${esc(p.name)}">×</button></span>`).join("")}`:""}`;
 }
 
 /* ---- view ---- */

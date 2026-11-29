@@ -1,0 +1,63 @@
+# Builds the Windows installer and publishes it as a GitHub Release.
+# Runs when the desktop app or this workflow changes on main, or by hand
+# (Actions > Build Windows app > Run workflow). Bump "version" in
+# desktop/package.json for a new release; rebuilding the same version
+# replaces that release's installer.
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build installer
+        working-directory: desktop
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Read version
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-v${{ steps.v.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: Covered Call Portfolio for Windows ${{ steps.v.outputs.version }}
+          make_latest: true
+          body: |
+            **Download `Covered-Call-Portfolio-Setup.exe` below and run it.** It installs for your Windows user only (no admin rights needed) and adds Start menu and desktop shortcuts.
+
+            - Your portfolios are saved to `Documents\Covered Call Portfolio\My Portfolios.json`, with a dated backup each day in the `Backups` folder next to it. Clearing your browser can't erase them.
+            - Each time the app starts it checks the website for a newer dashboard and switches to it automatically. Offline, it uses the copy it already has.
+            - Coming from the website? There, open **Edit portfolio** and press **Export**. In the app, press **Import** and pick that file.
+
+            The installer isn't code-signed yet, so Windows may show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**.
+          files: desktop/dist/Covered-Call-Portfolio-Setup.exe

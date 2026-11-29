@@ -14,13 +14,26 @@ Shares switch the portfolio to market-value weighting and add a **Positions** se
 
 The **Screener** page searches all 484 funds for candidates. One-click presets (such as *Steady or growing income* and *Rock solid*) set plain-English filters for distribution cuts, 12-month payout change, yield, distance from the 52-week high, 52-week price swing, fund age, MER, AUM, leverage and category. Matches are ranked by a steadiness score out of 100 and can be added to any portfolio in one click. Your own filter sets can be saved as presets. The snapshot has no daily price history, so price stability is judged from the 52-week high and low.
 
-Everything is saved in your browser's local storage. **Export** writes every portfolio and tax breakdown to a JSON file, and **Import** adds them back in this or another browser.
+On the website, everything is saved in your browser's local storage. **Export** writes every portfolio and tax breakdown to a JSON file, and **Import** adds them back in this or another browser.
+
+## Windows desktop app
+
+Download **Covered-Call-Portfolio-Setup.exe** from the [latest release](https://github.com/ryanfpasta/covered-call-portfolio/releases/latest) and run it. The app shows the same dashboard, but:
+
+- portfolios are saved to `Documents\Covered Call Portfolio\My Portfolios.json` (with a dated copy in `Backups` each day), so clearing a browser can't erase them;
+- on start-up it reads the website's `version.json` and, when the site has a newer build, downloads `index.html` and uses it. Offline, it uses the newest copy it already has.
+
+To move portfolios from the website into the app, Export on the website and Import in the app. The installer is not code-signed, so Windows SmartScreen asks once: **More info → Run anyway**.
+
+The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml` builds the installer on Windows and publishes it as a GitHub Release whenever `desktop/` changes on `main`, or when run by hand. Bump `version` in `desktop/package.json` for a new installer; dashboard changes alone don't need one.
 
 ## Files
 
 - `index.html` — the built, self-contained page served by GitHub Pages
 - `src/dashboard.src.html` — page source with a data placeholder
-- `src/build.py` — embeds `data/catalog.json` into the page: `cd src && python3 build.py && cp dashboard.html ../index.html`
+- `version.json` — the build id and checksum of `index.html`; the desktop app reads it to know when to update
+- `src/build.py` — embeds `data/catalog.json` into the page and writes `index.html` and `version.json`: `cd src && python3 build.py`
+- `desktop/` — the Windows app (`main.js`, `preload.js`); `npm install && npm start` runs it from source
 - `src/convert.py` — turns a raw directory snapshot into `data/catalog.json`
 - `data/catalog.json` — fund catalog snapshot (484 funds)
 
