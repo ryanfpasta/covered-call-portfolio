@@ -15,6 +15,9 @@ const crypto = require('crypto');
 const SITE = process.env.CCP_SITE || 'https://ryanfpasta.github.io/covered-call-portfolio/'; // CCP_SITE: tests only
 const RELEASES = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest';
 const FILE_NAME = 'My Portfolios.json';
+// Microsoft Store copy: the Store updates the app itself, so it never offers an installer.
+// (The dashboard page still updates from the website, as in the installer copy.)
+const STORE = !!process.windowsStore;
 
 let DATA_DIR, DATA_FILE, BACKUP_DIR, CACHE_DIR, CACHE_FILE, SETTINGS_FILE, BUNDLED;
 let win = null;
@@ -93,6 +96,10 @@ function semverGt(a, b) {
   return false;
 }
 async function maybeOfferAppUpdate(info, manual) {
+  if (STORE) {
+    if (manual) dialog.showMessageBox(win, { type: 'info', message: 'You have the latest dashboard.', detail: `App updates come from the Microsoft Store.\nDesktop app v${app.getVersion()} · dashboard ${currentBuild || 'unknown'}` });
+    return;
+  }
   if (!info || !info.app || !semverGt(info.app, app.getVersion())) {
     if (manual) dialog.showMessageBox(win, { type: 'info', message: 'You have the latest version.', detail: `Desktop app v${app.getVersion()} · dashboard ${currentBuild || 'unknown'}` });
     return;
@@ -152,7 +159,7 @@ ipcMain.on('ccp:save', (e, text) => {
 });
 
 ipcMain.on('ccp:info', e => {
-  e.returnValue = { appVersion: app.getVersion(), filePath: DATA_FILE, fileName: FILE_NAME, dataDir: DATA_DIR, build: currentBuild };
+  e.returnValue = { appVersion: app.getVersion(), store: STORE, filePath: DATA_FILE, fileName: FILE_NAME, dataDir: DATA_DIR, build: currentBuild };
 });
 ipcMain.on('ccp:reveal', e => {
   if (!fromOurPage(e)) return;
@@ -194,10 +201,10 @@ function buildMenu() {
     { label: 'Help', submenu: [
       { label: 'Check for updates', click: () => checkNow(true) },
       { label: 'Open the website', click: () => shell.openExternal(SITE) },
-      { label: 'Download page for the app', click: () => shell.openExternal(RELEASES) },
+      ...(STORE ? [] : [{ label: 'Download page for the app', click: () => shell.openExternal(RELEASES) }]),
       { type: 'separator' },
       { label: 'About', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Covered Call Portfolio',
-        detail: `Desktop app v${app.getVersion()}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\n\nData from coveredcalldirectory.com. Figures are indicative and for information only. Not investment advice.` }) },
+        detail: `Desktop app v${app.getVersion()}${STORE ? ' (Microsoft Store)' : ''}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\n\nData from coveredcalldirectory.com. Figures are indicative and for information only. Not investment advice.` }) },
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));

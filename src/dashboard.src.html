@@ -638,6 +638,7 @@ body.quiet .rise{animation:none}
 .dr-note{font-size:11.5px;color:var(--ink-3);margin:14px 0 0;line-height:1.5}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none !important}
 .app-welcome{position:fixed;right:20px;bottom:20px;z-index:25;max-width:380px;background:var(--card);color:var(--ink);border:1px solid var(--rule-strong);border-radius:10px;box-shadow:var(--shadow);padding:16px 18px;font-size:13px;line-height:1.5}
 .app-welcome h3{margin:0 0 6px;font-size:15px}
 .app-welcome p{margin:0 0 10px;color:var(--ink-2)}
@@ -863,7 +864,7 @@ body.quiet .rise{animation:none}
   <footer>
     <div id="footSrc"></div>
     <div id="footApp"></div>
-    <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital.</div>
+    <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital. <a href="https://ryanfpasta.github.io/covered-call-portfolio/privacy.html" target="_blank" rel="noopener">Privacy</a></div>
   </footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -2264,7 +2265,7 @@ function dropUntouchedSample(j){
   where.textContent = `Saved automatically to “${info.fileName||"My Portfolios.json"}” in your Documents folder, so clearing a browser can’t erase it. A dated backup is kept each day. Export saves a copy of everything to a file; Import adds portfolios from a file exported from the website or another computer.`;
   const sf = document.getElementById("drShowFile"); sf.hidden = false;
   sf.addEventListener("click", ()=>{ try{ DESKTOP.reveal(); }catch(e){} });
-  foot.textContent = [`Desktop app ${info.appVersion?"v"+info.appVersion:""}`.trim(), buildTxt, info.filePath ? `data file: ${info.filePath}` : ""].filter(Boolean).join(" · ");
+  foot.textContent = [(`Desktop app ${info.appVersion?"v"+info.appVersion:""}`.trim() + (info.store ? " (Microsoft Store)" : "")), buildTxt, info.filePath ? `data file: ${info.filePath}` : ""].filter(Boolean).join(" · ");
   if(FIRST_DESKTOP_RUN){
     saveState(); // create the data file now, so it exists from the first launch
     const box = document.createElement("div"); box.className = "app-welcome"; box.setAttribute("role","dialog"); box.setAttribute("aria-label","Welcome");

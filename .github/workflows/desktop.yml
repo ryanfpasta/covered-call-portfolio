@@ -61,3 +61,30 @@ jobs:
 
             The installer isn't code-signed yet, so Windows may show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**.
           files: desktop/dist/Covered-Call-Portfolio-Setup.exe
+
+  # Microsoft Store package. Uses the identity in desktop/store-identity.json.
+  # Download it from this run's "Artifacts" section and upload it in Partner Center.
+  store:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Install
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build Store package
+        working-directory: desktop
+        run: node build-store.js
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store-package
+          path: desktop/dist/*.appx
+          if-no-files-found: error

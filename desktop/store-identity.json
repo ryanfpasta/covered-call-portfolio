@@ -1,0 +1,7 @@
+{
+  "_readme": "Values from Partner Center > your app > Product management > Product identity. Until they are filled in, the Store package is a test build that Partner Center will not accept.",
+  "identityName": "PLACEHOLDER.CoveredCallPortfolio",
+  "publisher": "CN=00000000-0000-0000-0000-000000000000",
+  "publisherDisplayName": "PLACEHOLDER",
+  "displayName": "Covered Call Portfolio"
+}
