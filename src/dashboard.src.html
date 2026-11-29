@@ -357,6 +357,13 @@ tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
 .back:hover{color:var(--brass)}
 .back:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:4px}
 .kbd{font-size:11px;color:var(--ink-3)}
+.dprice .src{display:flex;width:fit-content;margin-left:auto}
+.qlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.qlinks a{text-decoration:none}
+.tv-card{padding:8px;overflow:hidden}
+.tv-host{height:460px;border-radius:calc(var(--radius,14px) - 6px);overflow:hidden}
+.tv-wait{height:100%;display:grid;place-items:center;color:var(--ink-3);font-size:13px;text-align:center;padding:20px}
+@media (max-width:760px){ .tv-host{height:360px} }
 .bc{margin:22px 0 0}
 .bc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;color:var(--ink-3)}
 .bc li{display:inline-flex;align-items:center;min-width:0}
@@ -1345,6 +1352,43 @@ function wireTaxCard(f, h){
   show();
 }
 
+/* ============ price chart (TradingView widget) & quote links ============ */
+// Yahoo Finance: TSX listings end in .TO, Cboe Canada in .NE; a class suffix like HBF.U becomes HBF-U
+const yahooSym = f => String(f.ticker).replace(/\./g,"-") + (f.exchange==="CBOE" ? ".NE" : ".TO");
+const tvSym = f => (f.exchange==="CBOE" ? "NEO:" : "TSX:") + String(f.ticker);
+const quoteLinks = f => [
+  {label:"Yahoo Finance", href:`https://finance.yahoo.com/quote/${encodeURIComponent(yahooSym(f))}/`},
+  {label:"TradingView", href:`https://www.tradingview.com/symbols/${encodeURIComponent(tvSym(f).replace(":","-"))}/`},
+  {label:"Google Finance", href:`https://www.google.com/finance/quote/${encodeURIComponent(String(f.ticker).replace(/\./g,"-"))+":"+(f.exchange==="CBOE"?"NEO":"TSE")}`},
+];
+function priceChartSection(f){
+  return `<section class="section">
+    <div class="section-head"><div><span class="eyebrow">Price</span><h2 style="margin-top:6px">${esc(f.ticker)} price chart</h2>
+      <p>Interactive chart from TradingView (market data may be delayed). Open the fund on:</p>
+      <div class="qlinks">${quoteLinks(f).map(l=>`<a class="btn sm" href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>`).join("")}</div></div></div>
+    <div class="card tv-card rise"><div class="tv-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
+  </section>`;
+}
+function mountPriceChart(f){
+  const host = document.getElementById("tvHost"); if(!host) return;
+  const css = getComputedStyle(document.documentElement);
+  const dark = css.colorScheme.trim()==="dark";
+  const bg = css.getPropertyValue("--card").trim() || (dark?"#171C20":"#FFFFFF");
+  const line = css.getPropertyValue("--brass").trim() || "#946F2E";
+  const box = document.createElement("div"); box.className = "tradingview-widget-container"; box.style.height = "100%";
+  const inner = document.createElement("div"); inner.className = "tradingview-widget-container__widget"; inner.style.height = "100%";
+  box.appendChild(inner);
+  const sc = document.createElement("script");
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"; sc.async = true;
+  sc.textContent = JSON.stringify({autosize:true, symbol:tvSym(f), interval:"D", range:"12M", timezone:"America/Toronto",
+    theme: dark?"dark":"light", style:"3", locale:"en", backgroundColor:bg, gridColor:"rgba(127,127,127,0.12)",
+    hide_top_toolbar:false, hide_legend:false, hide_side_toolbar:true, allow_symbol_change:false, save_image:false,
+    calendar:false, withdateranges:true, support_host:"https://www.tradingview.com"});
+  sc.onerror = () => { host.innerHTML = `<div class="tv-wait">The chart couldn’t load here. Use the links above to see it on Yahoo Finance or TradingView.</div>`; };
+  box.appendChild(sc);
+  host.innerHTML = ""; host.appendChild(box);
+}
+
 /* ============ breadcrumbs & portfolios overview ============ */
 function breadcrumb(items, extra=""){
   // items: [{label, href}] ; the last one is the current page
@@ -1713,6 +1757,7 @@ function renderDetail(ticker){
       <div class="v num">${isNum(f.price)?fmt.money(f.price):"—"}</div>
       ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">52-week ${fmt.money(f.wkLow)} – ${fmt.money(f.wkHigh)}</div>`:""}
       <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on coveredcalldirectory.com ↗</a>
+      <a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>
     </div>
   </section>
   <p class="dsummary rise" style="animation-delay:.04s">${fundSentence(h)}</p>
@@ -1745,6 +1790,8 @@ function renderDetail(ticker){
       levTextP: isNum(f.leverage) ? (f.leverage ? `Borrows ${esc(f.leverageText && !/^\d/.test(f.leverageText) ? f.leverageText.toLowerCase() : "about "+fmt.pct(f.leverage,0))} (${(1+f.leverage/100).toFixed(2)}×) to amplify exposure, adding to both income and drawdowns.` : `Unlevered: exposure is one-for-one with the underlying holdings.`) : `Leverage structure: ${esc(f.leverageText||"not disclosed")}.`,
       delay:".12s"})}
   </section>
+
+  ${priceChartSection(f)}
 
   <section class="dgrid">
     <div class="card chart-card rise" style="animation-delay:.16s">
@@ -1822,6 +1869,7 @@ function renderDetail(ticker){
   }));
   wireGauge(app);
   wireTaxCard(f, h);
+  mountPriceChart(f);
 
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
