@@ -525,9 +525,20 @@ body.quiet .rise{animation:none}
 .pf-switch select:focus-visible{outline:2px solid var(--brass);outline-offset:2px;border-radius:999px}
 .pf-switch svg{position:absolute;right:10px;pointer-events:none}
 .pf-switch option{color:var(--ink);background:var(--card)}
+.pf-headline{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:26px 0 -6px}
+.pf-title{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;font-family:var(--serif);font-size:clamp(24px,3vw,32px);font-weight:500;color:var(--ink);border-bottom:1px dashed var(--rule-strong);padding-bottom:2px}
+.pf-title svg{color:var(--brass);width:16px;height:16px}
+.pf-title em{font-family:var(--sans,inherit);font-style:normal;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);font-weight:600}
+.pf-title:hover{border-bottom-color:var(--brass)}
+.pf-title:focus-visible{outline:2px solid var(--brass);outline-offset:4px;border-radius:4px}
+.pf-count{font-size:12px;color:var(--ink-3)}
+.pf-name-wrap{display:block;margin-top:8px}
+.pf-name-lab{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.pf-name-row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--rule-strong)}
+.pf-name-row:focus-within{border-bottom-color:var(--brass)}
+.pf-name-row svg{color:var(--brass);flex:none}
 .pf-name{all:unset;box-sizing:border-box;width:100%;font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.15;margin-top:4px;padding:2px 0;border-bottom:1px dashed transparent;color:var(--ink)}
-.pf-name:hover{border-bottom-color:var(--rule-strong)}
-.pf-name:focus{border-bottom-color:var(--brass)}
+.pf-name{border-bottom:0 !important}
 .pf-bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;align-items:center}
 .pf-bar select{font:inherit;font-size:12.5px;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:999px;padding:6px 10px;max-width:170px}
 .btn.sm{padding:6px 11px;font-size:12px}
@@ -613,7 +624,7 @@ body.quiet .rise{animation:none}
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitle" aria-hidden="true">
   <div class="dr-head">
     <div style="min-width:0;flex:1"><span class="eyebrow">Edit portfolio</span><h2 id="drTitle" class="sr">Edit portfolio</h2>
-      <input id="pfName" class="pf-name" type="text" maxlength="60" aria-label="Portfolio name" spellcheck="false">
+      <label class="pf-name-wrap"><span class="pf-name-lab">Portfolio name</span><span class="pf-name-row"><input id="pfName" class="pf-name" type="text" maxlength="60" aria-label="Portfolio name" spellcheck="false" placeholder="Name this portfolio"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span></label>
       <p id="drSub"></p>
       <div class="pf-bar">
         <select id="pfSel" aria-label="Choose portfolio"></select>
@@ -1304,6 +1315,7 @@ function missingNote(){
 }
 function renderEmpty(app){
   app.innerHTML = `${missingNote()}
+  <div class="pf-headline rise" style="margin-bottom:18px"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button></div>
   <section class="card empty rise">
     <div class="mono" aria-hidden="true">cc</div>
     <span class="eyebrow">Your portfolio is empty</span>
@@ -1332,8 +1344,9 @@ function renderSummary(){
   const mixTxt = P.moneynessMix.map(([k,w])=>`${Math.round(w*100)}% ${k==="Active"?"active":k==="Undisclosed"?"n/a":k}`).join(" · ");
   app.innerHTML = `
   ${missingNote()}
+  <div class="pf-headline rise"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button>${STATE.portfolios.length>1?`<span class="pf-count">${STATE.portfolios.length} portfolios · switch at the top</span>`:""}</div>
   <section class="lede rise">
-    <div><span class="eyebrow">${esc(activePortfolio().name)} · ${fmt.date(DATA.asOf)}</span><p class="lede-text">${S.head}</p></div>
+    <div><span class="eyebrow">Statement summary · ${fmt.date(DATA.asOf)}</span><p class="lede-text">${S.head}</p></div>
     <p class="lede-deck">${S.deck}</p>
   </section>
 
@@ -1811,8 +1824,8 @@ document.getElementById("pfSel").addEventListener("change", e=>switchPortfolio(e
 document.getElementById("pfQuick").addEventListener("change", e=>switchPortfolio(e.target.value, `Showing ${activePortfolio().name}`));
 document.getElementById("pfNew").addEventListener("click", ()=>{
   const p = {id:newId(), name:uniqueName("New portfolio"), holdings:[]};
-  STATE.portfolios.push(p); switchPortfolio(p.id, "New portfolio created");
-  const pn = document.getElementById("pfName"); pn.focus(); pn.select();
+  STATE.portfolios.push(p); switchPortfolio(p.id, "New portfolio created. Give it a name");
+  setTimeout(()=>{ const pn = document.getElementById("pfName"); pn.focus(); pn.select(); }, 80);
 });
 document.getElementById("pfDup").addEventListener("click", ()=>{
   const ap = activePortfolio();
@@ -1836,7 +1849,10 @@ function renderSwitcher(){
 }
 document.getElementById("drClose").addEventListener("click", closeEditor);
 scrim.addEventListener("click", closeEditor);
-document.addEventListener("click", e=>{ if(e.target.closest("[data-edit]")) openEditor(); });
+document.addEventListener("click", e=>{
+  if(e.target.closest("[data-rename]")){ openEditor(); setTimeout(()=>{ const pn=document.getElementById("pfName"); pn.focus(); pn.select(); }, 80); return; }
+  if(e.target.closest("[data-edit]")) openEditor();
+});
 document.getElementById("drReset").addEventListener("click", ()=>{
   if(!confirm(`Replace the holdings in “${activePortfolio().name}” with the six sample funds? Shares and book costs in this portfolio will be cleared.`)) return;
   HOLDINGS = normalizeHoldings(PORTFOLIO); commit("Holdings reset to the sample list");
