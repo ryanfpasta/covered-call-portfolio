@@ -1,0 +1,90 @@
+{
+ "bmo.json": {
+  "bytes": 55909,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "BMO",
+  "sha256": "4caa251b2ee55d41bf876961187d127de47f711d5f06c0417b5f9670dc666132",
+  "url": "https://bmogam.com/ca-en/products/exchange-traded-funds/find-an-etf/?tab=distribution",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "brompton.json": {
+  "bytes": 30432,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Brompton",
+  "sha256": "84eddc5c286a39ae4a178603d26e03c1f5c4b1d6326fba1d0045f5972011e7f2",
+  "url": "https://www.bromptongroup.com/",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "ci.json": {
+  "bytes": 31793,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "CI Financial",
+  "sha256": "79b6668e05a6e64b2233d05c202c37441b592dab46434748366eba981ccb6b97",
+  "url": "https://funds.cifinancial.com/en/funds/ETFS",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "evolve.pdf": {
+  "bytes": 462743,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Evolve",
+  "sha256": "f2e2ffe0b3bced902f896e236dd9d2a4d466185af8a26bea4c36767f684f03bc",
+  "url": "https://evolveetfs.com/wp-content/uploads/2026/03/EvolveTaxFactorBreakdown-2025.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "globalx.pdf": {
+  "bytes": 698741,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Global X",
+  "sha256": "cae2b9cf75148205b1793514f7356acd613e63fb24e635250b74181bf34c7c28",
+  "url": "https://www.globalx.ca/wp-content/uploads/2026/03/2025_Distributions_ENG.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "hamilton.json": {
+  "bytes": 10159,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Hamilton",
+  "sha256": "f74b4bfdd3a7f92866239288d585622bacf0fedfce4bc58400aa7f8c298811d5",
+  "url": "https://hamiltonetfs.com/tax-information/",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "harvest-high-income-shares.pdf": {
+  "bytes": 505274,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Harvest",
+  "sha256": "ad0c006d16e55a3aeb7fce9c22c10356bd638f9ec70b7a69de77bfc0fc471ea1",
+  "url": "https://harvestportfolios.com/wp-content/uploads/monthly_perf/distribution/2025_HHIS_Annual_Distributions.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "harvest.pdf": {
+  "bytes": 254339,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Harvest",
+  "sha256": "1c29fa7d35f3ec7f7237363234aa4b04be9e256b7d0a372a8a2d7ee92d35af21",
+  "url": "https://harvestportfolios.com/wp-content/uploads/monthly_perf/distribution/2025_Annual_Distributions.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "ishares.pdf": {
+  "bytes": 889780,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "iShares",
+  "sha256": "48bfbd0666a332e807fcf6f41f248b993e16108bd3496fbbe94d3a48d5de5d55",
+  "url": "https://www.blackrock.com/ca/investors/en/literature/tax-information/distribution-characteristics-2025-q4-en-ca.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "ninepoint.pdf": {
+  "bytes": 316119,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Ninepoint",
+  "sha256": "fe555f6d76968c17e1885a9b1d20bda7f97e0eab3550a04b627693e495789224",
+  "url": "https://www.ninepoint.com/media/sxcc3y4j/2025-distribution-summary.pdf",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ },
+ "purpose.json": {
+  "bytes": 48988,
+  "fetched": "2026-11-30T00:15:00Z",
+  "provider": "Purpose",
+  "sha256": "5becbf48ff3dd521c50ef93ad8622025fbc9a2612e1e150d4ce9aa32ed63ffa7",
+  "url": "https://www.purposeinvest.com/funds",
+  "via": "Claude's browser on Ryan's PC (first run)"
+ }
+}

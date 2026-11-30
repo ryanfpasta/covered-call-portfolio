@@ -1,0 +1,2135 @@
+{
+ "pages": [
+  {
+   "corp": true,
+   "name": "Purpose Anthropic (ANT) Yield Shares ETF",
+   "p": "/funds/ANTY-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "ANTY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {},
+   "url": "https://www.purposeinvest.com/funds/ANTY-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Micron (MU) Yield Shares ETF",
+   "p": "/funds/MUY-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "MUY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {},
+   "url": "https://www.purposeinvest.com/funds/MUY-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Alphabet (GOOGL) Yield Shares Purpose ETF",
+   "p": "/funds/alphabet-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YGOG",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "2.6288",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0762",
+      "total_cash_dist": "2.4000",
+      "total_dist": "2.7050",
+      "total_notional_cap_gain_dist": "0.3050"
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": 0,
+      "cnd_dividend": 0,
+      "foreign_income": "0.3940",
+      "foreign_taxes": "-0.0281",
+      "other_income": "0.1141",
+      "return_capital": 0,
+      "total_cash_dist": "0.4800",
+      "total_dist": "0.4800",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/alphabet-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Amazon (AMZN) Yield Shares Purpose ETF",
+   "p": "/funds/amazon-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YAMZ",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "3.4876",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.3124",
+      "total_cash_dist": "3.8000",
+      "total_dist": "3.8000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "6.2935",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0005",
+      "total_cash_dist": "5.0500",
+      "total_dist": "6.2940",
+      "total_notional_cap_gain_dist": "1.2440"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/amazon-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "AMD (AMD) Yield Shares Purpose ETF",
+   "p": "/funds/amd-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YAMD",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "0.0521",
+      "cnd_dividend": "0.0559",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.1080",
+      "total_dist": "0.1080",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "3.2000",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "3.2000",
+      "total_dist": "3.2000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/amd-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Apple (AAPL) Yield Shares Purpose ETF",
+   "p": "/funds/apple-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "APLY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "0.6636",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "1.3368",
+      "total_cash_dist": "2.0004",
+      "total_dist": "2.0004",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "2.4215",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0019",
+      "total_cash_dist": "2.0004",
+      "total_dist": "2.4234",
+      "total_notional_cap_gain_dist": "0.4230"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/apple-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Berkshire Hathaway (BRK) Yield Shares Purpose ETF",
+   "p": "/funds/berkshire-hathaway-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "BRKY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "1.6252",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0948",
+      "total_cash_dist": "1.2000",
+      "total_dist": "1.7200",
+      "total_notional_cap_gain_dist": "0.5200"
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "1.3544",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.1856",
+      "total_cash_dist": "1.5400",
+      "total_dist": "1.5400",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/berkshire-hathaway-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Broadcom (AVGO) Yield Shares Purpose ETF",
+   "p": "/funds/broadcom-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YAVG",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "2.5100",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.5100",
+      "total_dist": "2.5100",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/broadcom-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Coinbase (COIN) Yield Shares Purpose ETF",
+   "p": "/funds/coinbase-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YCON",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "3.9000",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "3.9000",
+      "total_dist": "3.9000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/coinbase-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Costco (COST) Yield Shares Purpose ETF",
+   "p": "/funds/costco-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YCST",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "1.5200",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.5200",
+      "total_dist": "1.5200",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/costco-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Yield Shares (JPYS) Purpose ETF",
+   "p": "/funds/jpys-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "JPYS",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {},
+   "url": "https://www.purposeinvest.com/funds/jpys-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Meta (META) Yield Shares Purpose ETF",
+   "p": "/funds/meta-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YMET",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "0.0521",
+      "cnd_dividend": "0.0559",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.1080",
+      "total_dist": "0.1080",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "2.8800",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.8800",
+      "total_dist": "2.8800",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/meta-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Microsoft (MSFT) Yield Shares Purpose ETF",
+   "p": "/funds/microsoft-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "MSFY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": 0,
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "1.2000",
+      "total_cash_dist": "1.2000",
+      "total_dist": "1.2000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "2.0614",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0016",
+      "total_cash_dist": "1.6350",
+      "total_dist": "2.0630",
+      "total_notional_cap_gain_dist": "0.4280"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/microsoft-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Netflix (NFLX) Yield Shares Purpose ETF",
+   "p": "/funds/netflix-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YNET",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "2.0900",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.0900",
+      "total_dist": "2.0900",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/netflix-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "NVIDIA (NVDA) Yield Shares Purpose ETF",
+   "p": "/funds/nvidia-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YNVD",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "6.0441",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.4259",
+      "total_cash_dist": "6.4700",
+      "total_dist": "6.4700",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "10.4847",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0003",
+      "total_cash_dist": "9.0000",
+      "total_dist": "10.4850",
+      "total_notional_cap_gain_dist": "1.4850"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/nvidia-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Palantir (PLTR) Yield Shares Purpose ETF",
+   "p": "/funds/palantir-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YPLT",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "4.0500",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "4.0500",
+      "total_dist": "4.0500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/palantir-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Purpose Bitcoin Yield ETF",
+   "p": "/funds/purpose-bitcoin-yield-etf",
+   "series": {
+    "A": {
+     "code": "PFC6900",
+     "currency": "CAD",
+     "name": "A (FX Hedged)",
+     "type": "series"
+    },
+    "A B": {
+     "code": "PFC6970",
+     "currency": "CAD",
+     "name": "A (Non-FX Hedged)",
+     "type": "series"
+    },
+    "A USD": {
+     "code": "PFC6980",
+     "currency": "USD",
+     "name": "A (USD)",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "BTCY",
+     "currency": "CAD",
+     "name": "ETF (FX Hedged)",
+     "type": "etf"
+    },
+    "ETF B": {
+     "code": "BTCY.B",
+     "currency": "CAD",
+     "name": "ETF (Non-FX Hedged)",
+     "type": "etf"
+    },
+    "ETF USD": {
+     "code": "BTCY.U",
+     "currency": "USD",
+     "name": "ETF (USD)",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC6901",
+     "currency": "CAD",
+     "name": "F (FX Hedged)",
+     "type": "series"
+    },
+    "F B": {
+     "code": "PFC6971",
+     "currency": "CAD",
+     "name": "F (Non-FX Hedged)",
+     "type": "series"
+    },
+    "F USD": {
+     "code": "PFC6981",
+     "currency": "USD",
+     "name": "F (USD)",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "A": [
+     {
+      "Series": "A (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.3347",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0203",
+      "total_cash_dist": "0.6650",
+      "total_dist": "1.3550",
+      "total_notional_cap_gain_dist": "0.6900"
+     },
+     {
+      "Series": "A (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "1.9693",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.9840",
+      "total_dist": "1.9694",
+      "total_notional_cap_gain_dist": "0.9854"
+     }
+    ],
+    "A B": [
+     {
+      "Series": "A (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.5465",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0236",
+      "total_cash_dist": "0.7500",
+      "total_dist": "1.5700",
+      "total_notional_cap_gain_dist": "0.8200"
+     },
+     {
+      "Series": "A (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "2.2734",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.1400",
+      "total_dist": "2.2735",
+      "total_notional_cap_gain_dist": "1.1335"
+     }
+    ],
+    "A USD": [
+     {
+      "Series": "A (USD)",
+      "Year": "2024",
+      "capital_gains": "1.3347",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0203",
+      "total_cash_dist": "0.6650",
+      "total_dist": "1.3550",
+      "total_notional_cap_gain_dist": "0.6900"
+     },
+     {
+      "Series": "A (USD)",
+      "Year": "2025",
+      "capital_gains": "1.9693",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.9840",
+      "total_dist": "1.9694",
+      "total_notional_cap_gain_dist": "0.9854"
+     }
+    ],
+    "ETF": [
+     {
+      "Series": "ETF (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.3781",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0219",
+      "total_cash_dist": "0.6850",
+      "total_dist": "1.4000",
+      "total_notional_cap_gain_dist": "0.7150"
+     },
+     {
+      "Series": "ETF (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "2.0526",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.0200",
+      "total_dist": "2.0527",
+      "total_notional_cap_gain_dist": "1.0327"
+     }
+    ],
+    "ETF B": [
+     {
+      "Series": "ETF (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.6424",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0256",
+      "total_cash_dist": "0.7880",
+      "total_dist": "1.6680",
+      "total_notional_cap_gain_dist": "0.8800"
+     },
+     {
+      "Series": "ETF (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "2.4001",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.1640",
+      "total_dist": "2.4002",
+      "total_notional_cap_gain_dist": "1.2362"
+     }
+    ],
+    "ETF USD": [
+     {
+      "Series": "ETF (USD)",
+      "Year": "2024",
+      "capital_gains": "1.3359",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0201",
+      "total_cash_dist": "0.6610",
+      "total_dist": "1.3560",
+      "total_notional_cap_gain_dist": "0.6950"
+     },
+     {
+      "Series": "ETF (USD)",
+      "Year": "2025",
+      "capital_gains": "2.0045",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.9780",
+      "total_dist": "2.0046",
+      "total_notional_cap_gain_dist": "1.0266"
+     }
+    ],
+    "F": [
+     {
+      "Series": "F (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.3741",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0209",
+      "total_cash_dist": "0.6850",
+      "total_dist": "1.3950",
+      "total_notional_cap_gain_dist": "0.7100"
+     },
+     {
+      "Series": "F (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "2.0514",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.0200",
+      "total_dist": "2.0515",
+      "total_notional_cap_gain_dist": "1.0315"
+     }
+    ],
+    "F B": [
+     {
+      "Series": "F (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.5908",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0242",
+      "total_cash_dist": "0.7650",
+      "total_dist": "1.6150",
+      "total_notional_cap_gain_dist": "0.8500"
+     },
+     {
+      "Series": "F (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "2.3573",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.1700",
+      "total_dist": "2.3574",
+      "total_notional_cap_gain_dist": "1.1874"
+     }
+    ],
+    "F USD": [
+     {
+      "Series": "F (USD)",
+      "Year": "2024",
+      "capital_gains": "1.3741",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0209",
+      "total_cash_dist": "0.6850",
+      "total_dist": "1.3950",
+      "total_notional_cap_gain_dist": "0.7100"
+     },
+     {
+      "Series": "F (USD)",
+      "Year": "2025",
+      "capital_gains": "2.0514",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "1.0200",
+      "total_dist": "2.0515",
+      "total_notional_cap_gain_dist": "1.0315"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-bitcoin-yield-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Brookfield (BN) Yield Shares ETF",
+   "p": "/funds/purpose-brookfield-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "BNY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.3182",
+      "cnd_dividend": "0.0368",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.3550",
+      "total_dist": "0.3550",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-brookfield-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Canadian Financial Income Fund",
+   "p": "/funds/purpose-canadian-financial-income-fund",
+   "series": {
+    "A": {
+     "code": "PFC2400",
+     "currency": "CAD",
+     "name": "A",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "BNC",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC2401",
+     "currency": "CAD",
+     "name": "F",
+     "type": "series"
+    },
+    "XF": {
+     "code": "PFC2411",
+     "currency": "CAD",
+     "name": "XF",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "A": [
+     {
+      "Series": "A",
+      "Year": "2024",
+      "capital_gains": "0.1694",
+      "cnd_dividend": "1.1926",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.3620",
+      "total_dist": "1.3620",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "A",
+      "Year": "2025",
+      "capital_gains": "1.3672",
+      "cnd_dividend": "1.0948",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.4620",
+      "total_dist": "2.4620",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "0.1828",
+      "cnd_dividend": "1.2872",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.4700",
+      "total_dist": "1.4700",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "1.4827",
+      "cnd_dividend": "1.1873",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.6700",
+      "total_dist": "2.6700",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "F": [
+     {
+      "Series": "F",
+      "Year": "2024",
+      "capital_gains": "0.1843",
+      "cnd_dividend": "1.2977",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.4820",
+      "total_dist": "1.4820",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "F",
+      "Year": "2025",
+      "capital_gains": "1.4949",
+      "cnd_dividend": "1.1971",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.6920",
+      "total_dist": "2.6920",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "XF": [
+     {
+      "Series": "XF",
+      "Year": "2024",
+      "capital_gains": "0.1574",
+      "cnd_dividend": "1.1086",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.2660",
+      "total_dist": "1.2660",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "XF",
+      "Year": "2025",
+      "capital_gains": "1.2750",
+      "cnd_dividend": "1.0210",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "2.2960",
+      "total_dist": "2.2960",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-canadian-financial-income-fund/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Canadian Natural Resources (CNQ) Yield Shares ETF",
+   "p": "/funds/purpose-canadian-natural-resources-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "CNQY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.6032",
+      "cnd_dividend": "0.0968",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.7000",
+      "total_dist": "0.7000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-canadian-natural-resources-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Couche-Tard (ATD) Yield Shares ETF",
+   "p": "/funds/purpose-couche-tard-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "ATDY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.2627",
+      "cnd_dividend": "0.0623",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.3250",
+      "total_dist": "0.3250",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-couche-tard-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Dollarama (DOL) Yield Shares ETF",
+   "p": "/funds/purpose-dollarama-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "DOLY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.2897",
+      "cnd_dividend": "0.0053",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.2950",
+      "total_dist": "0.2950",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-dollarama-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Enbridge (ENB) Yield Shares ETF",
+   "p": "/funds/purpose-enbridge-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "ENBY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.3999",
+      "cnd_dividend": "0.1501",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.5500",
+      "total_dist": "0.5500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-enbridge-yield-shares-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Purpose Ether Yield ETF",
+   "p": "/funds/purpose-ether-yield-etf",
+   "series": {
+    "A": {
+     "code": "PFC7000",
+     "currency": "CAD",
+     "name": "A (FX Hedged)",
+     "type": "series"
+    },
+    "A B": {
+     "code": "PFC7070",
+     "currency": "CAD",
+     "name": "A (Non-FX Hedged)",
+     "type": "series"
+    },
+    "A USD": {
+     "code": "PFC7080",
+     "currency": "USD",
+     "name": "A (USD)",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "ETHY",
+     "currency": "CAD",
+     "name": "ETF (FX Hedged)",
+     "type": "etf"
+    },
+    "ETF B": {
+     "code": "ETHY.B",
+     "currency": "CAD",
+     "name": "ETF (Non-FX Hedged)",
+     "type": "etf"
+    },
+    "ETF USD": {
+     "code": "ETHY.U",
+     "currency": "USD",
+     "name": "ETF (USD)",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC7001",
+     "currency": "CAD",
+     "name": "F (FX Hedged)",
+     "type": "series"
+    },
+    "F B": {
+     "code": "PFC7071",
+     "currency": "CAD",
+     "name": "F (Non-FX Hedged)",
+     "type": "series"
+    },
+    "F USD": {
+     "code": "PFC7081",
+     "currency": "USD",
+     "name": "F (USD)",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "A": [
+     {
+      "Series": "A (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "0.8031",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0129",
+      "total_cash_dist": "0.4460",
+      "total_dist": "0.8160",
+      "total_notional_cap_gain_dist": "0.3700"
+     },
+     {
+      "Series": "A (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.5836",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5135",
+      "total_dist": "0.5836",
+      "total_notional_cap_gain_dist": "0.0701"
+     }
+    ],
+    "A B": [
+     {
+      "Series": "A (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "0.9264",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0100",
+      "total_cash_dist": "0.4964",
+      "total_dist": "0.9364",
+      "total_notional_cap_gain_dist": "0.4400"
+     },
+     {
+      "Series": "A (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.6645",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.5840",
+      "total_dist": "0.6646",
+      "total_notional_cap_gain_dist": "0.0806"
+     }
+    ],
+    "A USD": [
+     {
+      "Series": "A (USD)",
+      "Year": "2024",
+      "capital_gains": "0.8031",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0129",
+      "total_cash_dist": "0.4460",
+      "total_dist": "0.8160",
+      "total_notional_cap_gain_dist": "0.3700"
+     },
+     {
+      "Series": "A (USD)",
+      "Year": "2025",
+      "capital_gains": "0.5836",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5135",
+      "total_dist": "0.5836",
+      "total_notional_cap_gain_dist": "0.0701"
+     }
+    ],
+    "ETF": [
+     {
+      "Series": "ETF (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "0.8146",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0094",
+      "total_cash_dist": "0.4510",
+      "total_dist": "0.8240",
+      "total_notional_cap_gain_dist": "0.3730"
+     },
+     {
+      "Series": "ETF (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.5922",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5200",
+      "total_dist": "0.5922",
+      "total_notional_cap_gain_dist": "0.0722"
+     }
+    ],
+    "ETF B": [
+     {
+      "Series": "ETF (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "1.0426",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0114",
+      "total_cash_dist": "0.5590",
+      "total_dist": "1.0540",
+      "total_notional_cap_gain_dist": "0.4950"
+     },
+     {
+      "Series": "ETF (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.7361",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.6420",
+      "total_dist": "0.7362",
+      "total_notional_cap_gain_dist": "0.0942"
+     }
+    ],
+    "ETF USD": [
+     {
+      "Series": "ETF (USD)",
+      "Year": "2024",
+      "capital_gains": "0.7959",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0081",
+      "total_cash_dist": "0.4390",
+      "total_dist": "0.8040",
+      "total_notional_cap_gain_dist": "0.3650"
+     },
+     {
+      "Series": "ETF (USD)",
+      "Year": "2025",
+      "capital_gains": "0.5795",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5070",
+      "total_dist": "0.5795",
+      "total_notional_cap_gain_dist": "0.0725"
+     }
+    ],
+    "F": [
+     {
+      "Series": "F (FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "0.8247",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0137",
+      "total_cash_dist": "0.4584",
+      "total_dist": "0.8384",
+      "total_notional_cap_gain_dist": "0.3800"
+     },
+     {
+      "Series": "F (FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.6064",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5325",
+      "total_dist": "0.6064",
+      "total_notional_cap_gain_dist": "0.0739"
+     }
+    ],
+    "F B": [
+     {
+      "Series": "F (Non-FX Hedged)",
+      "Year": "2024",
+      "capital_gains": "0.9506",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0104",
+      "total_cash_dist": "0.5110",
+      "total_dist": "0.9610",
+      "total_notional_cap_gain_dist": "0.4500"
+     },
+     {
+      "Series": "F (Non-FX Hedged)",
+      "Year": "2025",
+      "capital_gains": "0.6943",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0001",
+      "total_cash_dist": "0.6095",
+      "total_dist": "0.6944",
+      "total_notional_cap_gain_dist": "0.0849"
+     }
+    ],
+    "F USD": [
+     {
+      "Series": "F (USD)",
+      "Year": "2024",
+      "capital_gains": "0.8247",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0137",
+      "total_cash_dist": "0.4584",
+      "total_dist": "0.8384",
+      "total_notional_cap_gain_dist": "0.3800"
+     },
+     {
+      "Series": "F (USD)",
+      "Year": "2025",
+      "capital_gains": "0.6064",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0000",
+      "total_cash_dist": "0.5325",
+      "total_dist": "0.6064",
+      "total_notional_cap_gain_dist": "0.0739"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-ether-yield-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose International Enhanced Equity Income Fund (formerly, Purpose International Tactical Hedged Equity Fund)",
+   "p": "/funds/purpose-international-enhanced-equity-income-fund",
+   "series": {
+    "A": {
+     "code": "PFC1600",
+     "currency": "CAD",
+     "name": "A",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "PHW",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC1601",
+     "currency": "CAD",
+     "name": "F",
+     "type": "series"
+    },
+    "XA": {
+     "code": "PFC1610",
+     "currency": "CAD",
+     "name": "XA",
+     "type": "series"
+    },
+    "XF": {
+     "code": "PFC1611",
+     "currency": "CAD",
+     "name": "XF",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "A": [
+     {
+      "Series": "A",
+      "Year": "2024",
+      "capital_gains": "0.2892",
+      "cnd_dividend": "0.3108",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.6000",
+      "total_dist": "0.6000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "A",
+      "Year": "2025",
+      "capital_gains": "0.6567",
+      "cnd_dividend": "0.2533",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9100",
+      "total_dist": "0.9100",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": "0.2892",
+      "cnd_dividend": "0.3108",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.6000",
+      "total_dist": "0.6000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.6856",
+      "cnd_dividend": "0.2644",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9500",
+      "total_dist": "0.9500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "F": [
+     {
+      "Series": "F",
+      "Year": "2024",
+      "capital_gains": "0.2892",
+      "cnd_dividend": "0.3108",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.6000",
+      "total_dist": "0.6000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "F",
+      "Year": "2025",
+      "capital_gains": "0.6856",
+      "cnd_dividend": "0.2644",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9500",
+      "total_dist": "0.9500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "XA": [
+     {
+      "Series": "XA",
+      "Year": "2024",
+      "capital_gains": "0.2892",
+      "cnd_dividend": "0.3108",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.6000",
+      "total_dist": "0.6000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "XA",
+      "Year": "2025",
+      "capital_gains": "0.6567",
+      "cnd_dividend": "0.2533",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9100",
+      "total_dist": "0.9100",
+      "total_notional_cap_gain_dist": 0
+     }
+    ],
+    "XF": [
+     {
+      "Series": "XF",
+      "Year": "2024",
+      "capital_gains": "0.2892",
+      "cnd_dividend": "0.3108",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.6000",
+      "total_dist": "0.6000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "XF",
+      "Year": "2025",
+      "capital_gains": "0.6567",
+      "cnd_dividend": "0.2533",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9100",
+      "total_dist": "0.9100",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-international-enhanced-equity-income-fund/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Shopify (SHOP) Yield Shares ETF",
+   "p": "/funds/purpose-shopify-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "SHPY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.9800",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.9800",
+      "total_dist": "0.9800",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-shopify-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose Telus (T) Yield Shares ETF",
+   "p": "/funds/purpose-telus-yield-shares-etf",
+   "series": {
+    "ETF": {
+     "code": "TY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "0.5976",
+      "cnd_dividend": "0.1024",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.7000",
+      "total_dist": "0.7000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-telus-yield-shares-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Purpose SpaceX (SPCX) Yield Shares ETF",
+   "p": "/funds/spxy-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "SPXY",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {},
+   "url": "https://www.purposeinvest.com/funds/spxy-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "Tech Innovators Yield Shares Purpose ETF",
+   "p": "/funds/tech-innovators-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YMAG",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    },
+    "XF": {
+     "code": "PFC911",
+     "currency": "CAD",
+     "name": "XF",
+     "type": "series"
+    },
+    "XUF": {
+     "code": "PFC921",
+     "currency": "CAD",
+     "name": "XUF",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "1.5707",
+      "cnd_dividend": "0.0775",
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.6517",
+      "total_cash_dist": "2.3000",
+      "total_dist": "2.3000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/tech-innovators-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Tesla (TSLA) Yield Shares Purpose ETF",
+   "p": "/funds/tesla-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YTSL",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2024",
+      "capital_gains": 0,
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "3.8000",
+      "total_cash_dist": "3.8000",
+      "total_dist": "3.8000",
+      "total_notional_cap_gain_dist": 0
+     },
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "9.1672",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": "0.0008",
+      "total_cash_dist": "6.8500",
+      "total_dist": "9.1680",
+      "total_notional_cap_gain_dist": "2.3180"
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/tesla-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": true,
+   "name": "UnitedHealth Group (UNH) Yield Shares Purpose ETF",
+   "p": "/funds/unitedhealth-yield-shares-purpose-etf",
+   "series": {
+    "ETF": {
+     "code": "YUNH",
+     "currency": "CAD",
+     "name": "ETF",
+     "type": "etf"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "capital_gains": "1.4100",
+      "cnd_dividend": 0,
+      "foreign_income": 0,
+      "foreign_taxes": 0,
+      "other_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "1.4100",
+      "total_dist": "1.4100",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   },
+   "url": "https://www.purposeinvest.com/funds/unitedhealth-yield-shares-purpose-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Purpose Bitcoin ETF",
+   "p": "/funds/purpose-bitcoin-etf",
+   "series": {
+    "A": {
+     "code": "PFC6700",
+     "currency": "CAD",
+     "name": "A (FX Hedged)",
+     "type": "series"
+    },
+    "A B": {
+     "code": "PFC6770",
+     "currency": "CAD",
+     "name": "A (Non-FX Hedged)",
+     "type": "series"
+    },
+    "A B USD": {
+     "code": "PFC6780",
+     "currency": "USD",
+     "name": "A (Non-FX Hedged)",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "BTCC",
+     "currency": "CAD",
+     "name": "ETF (FX Hedged)",
+     "type": "etf"
+    },
+    "ETF B": {
+     "code": "BTCC.B",
+     "currency": "CAD",
+     "name": "ETF (Non-FX Hedged)",
+     "type": "etf"
+    },
+    "ETF J": {
+     "code": "BTCC.J",
+     "currency": "CAD",
+     "name": "ETF (Carbon Offset Non-FX Hgd)",
+     "type": "etf"
+    },
+    "ETF USD": {
+     "code": "BTCC.U",
+     "currency": "USD",
+     "name": "ETF (USD)",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC6701",
+     "currency": "CAD",
+     "name": "F (FX Hedged)",
+     "type": "series"
+    },
+    "F B": {
+     "code": "PFC6771",
+     "currency": "CAD",
+     "name": "F (Non-FX Hedged)",
+     "type": "series"
+    },
+    "F B USD": {
+     "code": "PFC6781",
+     "currency": "USD",
+     "name": "F (Non-FX Hedged)",
+     "type": "series"
+    },
+    "I": {
+     "code": "PFC6702",
+     "currency": "CAD",
+     "name": "I (FX Hedged)",
+     "type": "series"
+    },
+    "I B": {
+     "code": "PFC6772",
+     "currency": "CAD",
+     "name": "I (Non-FX Hedged)",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {},
+   "url": "https://www.purposeinvest.com/funds/purpose-bitcoin-etf/performance"
+  },
+  {
+   "corp": false,
+   "name": "Purpose Gold Bullion Fund",
+   "p": "/funds/purpose-gold-bullion-fund",
+   "series": {
+    "A": {
+     "code": "PFC3700",
+     "currency": "CAD",
+     "name": "A (FX Hedged)",
+     "type": "series"
+    },
+    "A B": {
+     "code": "PFC3770",
+     "currency": "CAD",
+     "name": "A (Non-FX Hedged)",
+     "type": "series"
+    },
+    "ETF": {
+     "code": "KILO",
+     "currency": "CAD",
+     "name": "ETF (FX Hedged)",
+     "type": "etf"
+    },
+    "ETF B": {
+     "code": "KILO.B",
+     "currency": "CAD",
+     "name": "ETF (Non-FX Hedged)",
+     "type": "etf"
+    },
+    "ETF USD": {
+     "code": "KILO.U",
+     "currency": "USD",
+     "name": "ETF (USD)",
+     "type": "etf"
+    },
+    "F": {
+     "code": "PFC3701",
+     "currency": "CAD",
+     "name": "F (FX Hedged)",
+     "type": "series"
+    },
+    "F B": {
+     "code": "PFC3771",
+     "currency": "CAD",
+     "name": "F (Non-FX Hedged)",
+     "type": "series"
+    },
+    "F USD": {
+     "code": "PFC3781",
+     "currency": "USD",
+     "name": "F (USD)",
+     "type": "series"
+    }
+   },
+   "status": 200,
+   "taxFactors": {
+    "A": [],
+    "A B": [],
+    "ETF": [],
+    "ETF B": [],
+    "ETF USD": [],
+    "F B": []
+   },
+   "url": "https://www.purposeinvest.com/funds/purpose-gold-bullion-fund/performance"
+  },
+  {
+   "p": "/funds/tdy-yield-shares-purpose-etf",
+   "status": 200,
+   "url": "https://www.purposeinvest.com/funds/tdy-yield-shares-purpose-etf/performance",
+   "name": "Purpose Yield Shares TD-Linked ETF",
+   "series": {
+    "ETF": {
+     "name": "ETF",
+     "code": "TDY",
+     "type": "etf",
+     "currency": "CAD"
+    }
+   },
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "total_dist": "0.4500",
+      "cnd_dividend": "0.1196",
+      "other_income": 0,
+      "capital_gains": "0.3304",
+      "foreign_taxes": 0,
+      "foreign_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.4500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   }
+  },
+  {
+   "p": "/funds/bnsy-yield-shares-purpose-etf",
+   "status": 200,
+   "url": "https://www.purposeinvest.com/funds/bnsy-yield-shares-purpose-etf/performance",
+   "name": "Purpose Yield Shares BNS-Linked ETF",
+   "series": {
+    "ETF": {
+     "name": "ETF",
+     "code": "BNSY",
+     "type": "etf",
+     "currency": "CAD"
+    }
+   },
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "total_dist": "0.5000",
+      "cnd_dividend": "0.1267",
+      "other_income": 0,
+      "capital_gains": "0.3733",
+      "foreign_taxes": 0,
+      "foreign_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.5000",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   }
+  },
+  {
+   "p": "/funds/ryy-yield-shares-purpose-etf",
+   "status": 200,
+   "url": "https://www.purposeinvest.com/funds/ryy-yield-shares-purpose-etf/performance",
+   "name": "Purpose Yield Shares RY-Linked ETF",
+   "series": {
+    "ETF": {
+     "name": "ETF",
+     "code": "RYY",
+     "type": "etf",
+     "currency": "CAD"
+    }
+   },
+   "taxFactors": {
+    "ETF": [
+     {
+      "Series": "ETF",
+      "Year": "2025",
+      "total_dist": "0.4500",
+      "cnd_dividend": "0.0894",
+      "other_income": 0,
+      "capital_gains": "0.3606",
+      "foreign_taxes": 0,
+      "foreign_income": 0,
+      "return_capital": 0,
+      "total_cash_dist": "0.4500",
+      "total_notional_cap_gain_dist": 0
+     }
+    ]
+   }
+  }
+ ]
+}

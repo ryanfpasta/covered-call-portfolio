@@ -18,10 +18,15 @@ assert isinstance(data.get('funds'), list) and data['funds'], 'catalog has no fu
 src = open(src_path, encoding='utf-8').read()
 assert src.count('/*__DATA__*/') == 1, 'data placeholder missing'
 assert src.count('/*__BUILD__*/') == 1, 'build placeholder missing'
+assert src.count('/*__TAX__*/') == 1, 'tax placeholder missing'
+# official tax breakdowns (tax/scrape.py); an empty set if they haven't been collected
+tax_path = os.path.join(root, 'data', 'tax.json')
+tax = json.load(open(tax_path, encoding='utf-8')) if os.path.exists(tax_path) else {'funds': {}, 'missing': {}}
+tax_payload = json.dumps(tax, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
 build = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 # compact JSON; escape "</" so no string can close the <script> tag
 payload = json.dumps(data, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
-out = src.replace('/*__DATA__*/', payload).replace('/*__BUILD__*/', build)
+out = src.replace('/*__DATA__*/', payload).replace('/*__BUILD__*/', build).replace('/*__TAX__*/', tax_payload)
 raw = out.encode('utf-8')
 open(os.path.join(root, 'index.html'), 'wb').write(raw)
 version = {'build': build, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'asOf': data.get('asOf')}
@@ -31,4 +36,4 @@ if os.path.exists(pkg):
     version['app'] = json.load(open(pkg, encoding='utf-8'))['version']
     version['appUrl'] = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest'
 json.dump(version, open(os.path.join(root, 'version.json'), 'w', encoding='utf-8'), indent=2)
-print(f"wrote index.html: {len(raw)/1024:.0f} KB, {len(data['funds'])} funds, as of {data.get('asOf')}, build {build}")
+print(f"wrote index.html: {len(raw)/1024:.0f} KB, {len(data['funds'])} funds, {len(tax['funds'])} official tax breakdowns, as of {data.get('asOf')}, build {build}")
