@@ -1,0 +1,63 @@
+# Collects each provider's official distribution tax breakdown (T3 factors) and opens a pull request
+# with the new figures, so they can be checked before they reach the live site.
+# Runs on the 1st and 15th of February to May (providers publish their documents in Feb-Mar for the
+# year before), or by hand: Actions > Tax breakdowns > Run workflow, optionally with a tax year.
+name: Tax breakdowns
+
+on:
+  schedule:
+    - cron: '17 11 1,15 2-5 *'
+  workflow_dispatch:
+    inputs:
+      year:
+        description: 'Tax year (blank = last year)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: tax-breakdowns
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install tools
+        run: |
+          pip install requests beautifulsoup4 pdfplumber playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Download the documents and read them
+        run: |
+          YEAR="${{ github.event.inputs.year }}"
+          if [ -z "$YEAR" ]; then YEAR=$(( $(date -u +%Y) - 1 )); fi
+          echo "YEAR=$YEAR" >> "$GITHUB_ENV"
+          python3 tax/scrape.py --year "$YEAR" --fetch
+          cat tax/REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Rebuild the site
+        run: cd src && python3 build.py
+
+      - name: Open a pull request with the new figures
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: tax-breakdowns/${{ env.YEAR }}
+          commit-message: "Tax breakdowns: ${{ env.YEAR }} tax year from provider documents"
+          title: "Tax breakdowns for the ${{ env.YEAR }} tax year"
+          body-path: tax/REPORT.md
+          add-paths: |
+            data/tax.json
+            tax/REPORT.md
+            tax/docs/**
+            index.html
+            version.json

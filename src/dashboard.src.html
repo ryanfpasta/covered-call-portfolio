@@ -703,6 +703,11 @@ body.quiet .rise{animation:none}
 .taxform label .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:1px}
 .taxform input{font:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;text-align:right;width:100%;box-sizing:border-box}
 .taxform input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 3px color-mix(in srgb,var(--brass) 18%,transparent)}
+.taxoff .lab{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.taxoff.muted .taxofftable{opacity:.55}
+.taxofftable{margin-top:10px} .taxofftable td .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:1px}
+.taxofftable td small{display:block;margin:3px 0 0 16px;font-size:11.5px}
+.taxown{margin-top:20px;border-top:1px solid var(--rule);padding-top:14px} .taxown summary{cursor:pointer;font-size:13px;color:var(--brass);font-weight:600}
 .taxsum{font-size:12.5px;margin-top:12px;color:var(--ink-3)} .taxsum b.ok{color:var(--green)} .taxsum b.bad{color:var(--down)}
 .postable td.col-pos, .postable th.col-pos{white-space:nowrap}
 @media (max-width:1080px){ .pos-strip{grid-template-columns:repeat(3,1fr)} .taxform{grid-template-columns:repeat(2,1fr)} }
@@ -929,6 +934,8 @@ const PORTFOLIO = [
 
 /* Catalog of every fund, embedded by build.py from coveredcalldirectory.com data */
 const DATA = /*__DATA__*/;
+// Official tax breakdowns from each provider's published document (tax/scrape.py -> data/tax.json)
+const TAX = /*__TAX__*/;
 
 /* ============ catalog preparation ============ */
 const FX = (DATA.fx && +DATA.fx.usdCad) || 1;              // CAD per 1 USD
@@ -977,6 +984,7 @@ const NSLOTS = 12;
 const TAX_CATS = [
   {k:"elig",    label:"Eligible dividends",     short:"Eligible div.",  color:"var(--c1)"},
   {k:"nonElig", label:"Non-eligible dividends", short:"Non-elig. div.", color:"var(--c11)"},
+  {k:"cdnDiv",  label:"Canadian dividends (type not stated)", short:"Cdn div.", color:"var(--c5)"},
   {k:"capGain", label:"Capital gains",          short:"Capital gains",  color:"var(--c2)"},
   {k:"roc",     label:"Return of capital",      short:"Return of cap.", color:"var(--c3)"},
   {k:"foreign", label:"Foreign income",         short:"Foreign",        color:"var(--c6)"},
@@ -1044,7 +1052,10 @@ function saveState(){
 }
 let STATE = loadState();
 const activePortfolio = () => STATE.portfolios.find(p=>p.id===STATE.active) || STATE.portfolios[0];
-const taxOf = t => STATE.tax[String(t).toUpperCase()] || null;
+// Your own entries (saved in this browser) win; otherwise the provider's official figures.
+const officialTax = t => { const o = TAX.funds && TAX.funds[String(t).toUpperCase()]; if(!o) return null;
+  const r = {year:String(o.year||""), src:"official", off:o}; TAX_CATS.forEach(c=>{ r[c.k] = Math.max(0, o.pct[c.k]||0); }); return r; };
+const taxOf = t => { const u = STATE.tax[String(t).toUpperCase()]; return u ? {...u, src:"user"} : officialTax(t); };
 
 /* ============================================================
    WEIGHTING & AGGREGATION — the one place funds are combined.
@@ -1442,43 +1453,71 @@ function positionsSection(){
     </div>
   </section>`;
 }
+const TAX_HIDE = new Set(["foreign","other","nonElig","cdnDiv"]);
+const fmtUnit = n => "$"+(+n).toFixed(6).replace(/(\.\d{4}\d*?)0+$/,"$1");
 function taxSection(){
   const per = P.mode==="equal" ? "per $10,000 invested" : "on your holdings";
   const tot = P.annualIncome || 1;
   const segs = TAX_CATS.map(c=>({...c, v:P.taxTotals[c.k]})).filter(c=>c.v>0.005);
   const years = [...new Set(P.holdings.filter(h=>h.tax&&h.tax.year).map(h=>h.tax.year))].sort();
+  const nOff = P.holdings.filter(h=>h.tax&&h.tax.src==="official").length, nUser = P.holdings.filter(h=>h.tax&&h.tax.src==="user").length;
+  const blank = P.holdings.filter(h=>!h.tax).map(h=>h.fund.ticker);
   const head = `<div class="section-head"><div><span class="eyebrow">Tax character</span><h2 style="margin-top:6px">How the distributions are taxed</h2>
-    <p>Projected annual income ${per}, split using each fund’s most recent tax breakdown${years.length?` (tax year${years.length>1?"s":""} ${years.join(", ")})`:""}. Enter a fund’s breakdown on its page; it’s shared by every portfolio.</p></div></div>`;
+    <p>Projected annual income ${per}, split using each fund’s most recent tax breakdown${years.length?` (tax year${years.length>1?"s":""} ${years.join(", ")})`:""}. ${nOff?`${cap(word(nOff))} holding${nOff===1?" uses":"s use"} the provider’s official published figures`:"No holding has official published figures"}${nUser?`, ${word(nUser)} ${nUser===1?"uses figures":"use figures"} you entered`:""}${blank.length?`; no breakdown for <b>${blank.map(esc).join(", ")}</b>`:""}. Open a fund to see its source document or enter your own figures.</p></div></div>`;
   if(!P.taxN) return `<section class="section">${head}
-    <div class="card tax-card rise"><p style="margin:0;color:var(--ink-2);font-size:14px;max-width:640px">No tax breakdowns entered yet. coveredcalldirectory.com doesn’t publish them, so they come from each provider’s annual tax notice (usually released each February or March for the year before). Open a holding below and fill in its <b>Tax breakdown</b> card: eligible dividends, capital gains, return of capital and so on, as percentages of the year’s distributions.</p></div></section>`;
+    <div class="card tax-card rise"><p style="margin:0;color:var(--ink-2);font-size:14px;max-width:640px">None of these holdings has an official tax breakdown for ${esc(TAX.year||"the latest year")}, usually because the fund launched after that year or the provider doesn’t publish one. Open a holding below to see why, or fill in its <b>Tax breakdown</b> card yourself from the provider’s annual tax notice.</p></div></section>`;
   const rows = P.holdings.slice().sort((a,b)=>b.annualIncome-a.annualIncome);
   return `<section class="section">${head}
     <div class="card tax-card rise">
       <div class="chart-head" style="margin:0"><div><div class="lab">Projected annual income</div><div class="big num" style="text-align:left">${fmt.money(P.annualIncome,0)}</div></div>
         <div style="text-align:right"><div class="lab">Breakdown known for</div><div class="big num">${fmt.pct(P.taxKnown/tot*100,0)}</div></div></div>
       <div class="taxbar" role="img" aria-label="Tax character of projected income">${segs.map(c=>`<i style="width:${(c.v/tot*100).toFixed(2)}%;background:${c.color}" title="${esc(c.label)} ${fmt.money(c.v,0)}"></i>`).join("")}${P.taxUnknown>0.5?`<i class="unk" style="width:${(P.taxUnknown/tot*100).toFixed(2)}%" title="Not entered ${fmt.money(P.taxUnknown,0)}"></i>`:""}</div>
-      <ul class="taxlegend">${TAX_CATS.map(c=>`<li><span class="sw" style="background:${c.color}"></span><span class="nm">${c.label}</span><b class="num">${fmt.money(P.taxTotals[c.k],0)}</b><small class="num">${fmt.pct(P.taxTotals[c.k]/tot*100,0)}</small></li>`).join("")}${P.taxUnknown>0.5?`<li><span class="sw unk" style="background:repeating-linear-gradient(45deg,var(--rule-strong) 0 3px,transparent 3px 6px)"></span><span class="nm">Not entered</span><b class="num">${fmt.money(P.taxUnknown,0)}</b><small class="num">${fmt.pct(P.taxUnknown/tot*100,0)}</small></li>`:""}</ul>
+      <ul class="taxlegend">${TAX_CATS.filter(c=>P.taxTotals[c.k]>0.005||c.k!=="cdnDiv").map(c=>`<li><span class="sw" style="background:${c.color}"></span><span class="nm">${c.label}</span><b class="num">${fmt.money(P.taxTotals[c.k],0)}</b><small class="num">${fmt.pct(P.taxTotals[c.k]/tot*100,0)}</small></li>`).join("")}${P.taxUnknown>0.5?`<li><span class="sw unk" style="background:repeating-linear-gradient(45deg,var(--rule-strong) 0 3px,transparent 3px 6px)"></span><span class="nm">Not entered</span><b class="num">${fmt.money(P.taxUnknown,0)}</b><small class="num">${fmt.pct(P.taxUnknown/tot*100,0)}</small></li>`:""}</ul>
       <div style="overflow-x:auto"><table class="taxtable">
-        <thead><tr><th>Holding</th>${TAX_CATS.map(c=>`<th class="${c.k==="foreign"||c.k==="other"||c.k==="nonElig"?"col-hide":""}">${c.short}</th>`).join("")}<th>Year</th></tr></thead>
-        <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td><b>${esc(h.fund.ticker)}</b></td>${TAX_CATS.map(c=>`<td class="num ${c.k==="foreign"||c.k==="other"||c.k==="nonElig"?"col-hide":""}">${h.tax?(h.taxAmt[c.k]>0.005?fmt.money(h.taxAmt[c.k],0):`<span class="dim">—</span>`):`<span class="dim">·</span>`}</td>`).join("")}<td class="num">${h.tax?esc(h.tax.year||"—"):`<span class="dim">Not entered</span>`}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><td>Portfolio</td>${TAX_CATS.map(c=>`<td class="num ${c.k==="foreign"||c.k==="other"||c.k==="nonElig"?"col-hide":""}">${fmt.money(P.taxTotals[c.k],0)}</td>`).join("")}<td></td></tr></tfoot>
+        <thead><tr><th>Holding</th>${TAX_CATS.map(c=>`<th class="${TAX_HIDE.has(c.k)?"col-hide":""}">${c.short}</th>`).join("")}<th>Year</th></tr></thead>
+        <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td><b>${esc(h.fund.ticker)}</b></td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${h.tax?(h.taxAmt[c.k]>0.005?fmt.money(h.taxAmt[c.k],0):`<span class="dim">—</span>`):`<span class="dim">·</span>`}</td>`).join("")}<td class="num">${h.tax?`${esc(h.tax.year||"—")}${h.tax.src==="user"?` <small class="dim">yours</small>`:""}`:`<span class="dim">None</span>`}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>Portfolio</td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${fmt.money(P.taxTotals[c.k],0)}</td>`).join("")}<td></td></tr></tfoot>
       </table></div>
       ${P.taxTotals.roc>0.5?`<p class="note-line">Return of capital isn’t taxed when you receive it, but it lowers your book cost (adjusted cost base), which raises the capital gain when you sell.</p>`:""}
     </div></section>`;
 }
 function taxCard(f){
-  const t = taxOf(f.ticker) || {year:"", ...Object.fromEntries(TAX_CATS.map(c=>[c.k,0]))};
+  const tk = String(f.ticker).toUpperCase(), off = officialTax(tk), user = STATE.tax[tk] || null;
+  const t = user || off || {year:"", ...Object.fromEntries(TAX_CATS.map(c=>[c.k,0]))};
   const host = (()=>{ try{ return new URL(f.website).hostname.replace(/^www\./,""); }catch(e){ return ""; } })();
-  return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Tax breakdown</span><h2 style="margin-top:6px">How ${esc(f.ticker)}’s distributions are taxed</h2>
-      <p>Enter the percentages from ${esc(f.provider||"the provider")}’s annual tax notice${host?` (look for “tax information” on <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>)`:""}. They’re saved in this browser and used by every portfolio holding ${esc(f.ticker)}.</p></div></div>
-    <div class="card tax-card rise">
-      <form class="taxform" id="taxForm" onsubmit="return false">
+  const why = TAX.missing && TAX.missing[tk];
+  let offHtml = "";
+  if(off){
+    const o = off.off, u = o.perUnit, cur = /\.U$/.test(tk) || f.currency==="USD" ? " (US$)" : "";
+    const rows = TAX_CATS.filter(c=>c.k==="foreign" ? (u.foreign||u.foreignTax) : u[c.k]).map(c=>{
+      const unit = c.k==="foreign" ? (u.foreign||0)-(u.foreignTax||0) : u[c.k];
+      const sub = c.k==="foreign" && u.foreignTax ? ` <small class="dim">${fmtUnit(u.foreign||0)} less ${fmtUnit(u.foreignTax)} foreign tax withheld</small>` : "";
+      return `<tr><td><span class="sw" style="background:${c.color}"></span>${c.label}${sub}</td><td class="num">${fmtUnit(unit)}</td><td class="num">${fmt.pct(o.pct[c.k]||0,2)}</td></tr>`; }).join("");
+    const notes = [];
+    if(u.notional) notes.push(`Includes a reinvested (notional) distribution of ${fmtUnit(u.notional)} per unit that wasn’t paid in cash${u.cash?` (cash paid: ${fmtUnit(u.cash)})`:""}. It’s taxable and adds to your book cost.`);
+    if(o.note) notes.push(esc(o.note));
+    offHtml = `<div class="taxoff${user?" muted":""}">
+      <div class="lab">Official ${esc(o.year)} breakdown · ${esc(o.provider)}${user?` · <b>not in use: your own figures below replace it</b>`:""}</div>
+      <table class="taxtable taxofftable"><thead><tr><th>Category</th><th>Per unit${cur}</th><th>Share</th></tr></thead><tbody>${rows}</tbody>
+        <tfoot><tr><td>Total distributions in ${esc(o.year)}</td><td class="num">${fmtUnit(u.total)}</td><td class="num">100%</td></tr></tfoot></table>
+      ${notes.map(n=>`<p class="note-line">${n}</p>`).join("")}
+      <p class="note-line">Source: <a href="${esc(o.source)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(o.doc)} ↗</a>. Figures are as published; shares are each figure divided by the published total.</p>
+    </div>`;
+  }
+  const intro = off ? `Taken from ${esc(off.off.provider)}’s published ${esc(off.year)} tax breakdown. You can replace it with your own figures below; they’re saved in this browser and used by every portfolio holding ${esc(f.ticker)}.`
+    : `${why?`<b>No official breakdown:</b> ${esc(why)} `:""}You can enter the percentages from ${esc(f.provider||"the provider")}’s annual tax notice${host?` (look for “tax information” on <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>)`:""}. They’re saved in this browser and used by every portfolio holding ${esc(f.ticker)}.`;
+  const form = `<form class="taxform" id="taxForm" onsubmit="return false">
         <label>Tax year<input name="year" inputmode="numeric" maxlength="4" placeholder="e.g. 2025" value="${esc(t.year||"")}"></label>
         ${TAX_CATS.map(c=>`<label><span><span class="sw" style="background:${c.color}"></span>${c.label} %</span><input name="${c.k}" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${t[c.k]?+t[c.k].toFixed(4):""}" placeholder="0"></label>`).join("")}
       </form>
       <div class="taxsum" id="taxSum"></div>
-      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="taxClear">Clear breakdown</button></div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="taxClear">${off?"Use official figures":"Clear breakdown"}</button></div>`;
+  return `<section class="section">
+    <div class="section-head"><div><span class="eyebrow">Tax breakdown</span><h2 style="margin-top:6px">How ${esc(f.ticker)}’s distributions are taxed</h2>
+      <p>${intro}</p></div></div>
+    <div class="card tax-card rise">
+      ${offHtml}
+      ${off ? `<details class="taxown"${user?" open":""}><summary>${user?"Your own figures (in use)":"Enter your own figures instead"}</summary>${form}</details>` : form}
     </div>
   </section>`;
 }
@@ -1499,7 +1538,9 @@ function wireTaxCard(f, h){
     saveState(); rebuild(); toast(`Tax breakdown saved for ${f.ticker}`);
   });
   document.getElementById("taxClear").addEventListener("click", ()=>{
-    delete STATE.tax[f.ticker.toUpperCase()]; saveState(); rebuild(); quiet = true; route(); quiet = false; toast(`Cleared ${f.ticker}’s tax breakdown`);
+    const off = officialTax(f.ticker);
+    delete STATE.tax[f.ticker.toUpperCase()]; saveState(); rebuild(); quiet = true; route(); quiet = false;
+    toast(off ? `${f.ticker} now uses the official ${off.year} figures` : `Cleared ${f.ticker}’s tax breakdown`);
   });
   show();
 }
