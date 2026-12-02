@@ -62,7 +62,12 @@ for f in rows():
 updated = d['updated']
 # the market date the prices belong to, in Toronto time (an evening UTC update is still that day in Canada)
 when = datetime.datetime.fromisoformat(updated.replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
-res = dict(asOf=when.date().isoformat(), updated=updated, fx=d['fx'], source='coveredcalldirectory.com', funds=out)
+fx = d.get('fx') if isinstance(d.get('fx'), dict) and d['fx'].get('usdCad') else None
+if not fx:  # the feed had no USD/CAD rate: keep the one already in the catalog
+    try: fx = json.load(open(os.path.join(here, '..', 'data', 'catalog.json'), encoding='utf-8'))['fx']
+    except Exception: fx = {'usdCad': 1.0, 'source': 'none'}
+assert len(out) >= 300, f'only {len(out)} funds in the feed: not replacing the catalog'
+res = dict(asOf=when.date().isoformat(), updated=updated, fx=fx, source='coveredcalldirectory.com', funds=out)
 path = os.path.join(here, '..', 'data', 'catalog.json')
 json.dump(res, open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
-print(f"{len(out)} funds, as of {res['asOf']} (updated {updated}), USD/CAD {d['fx'].get('usdCad')}, {sum(1 for x in out if x['currency']=='USD')} USD funds")
+print(f"{len(out)} funds, as of {res['asOf']} (updated {updated}), USD/CAD {fx.get('usdCad')}, {sum(1 for x in out if x['currency']=='USD')} USD funds")

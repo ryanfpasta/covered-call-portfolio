@@ -1,0 +1,55 @@
+# Refreshes prices and distributions from coveredcalldirectory.com's public catalogue feed once a day,
+# rebuilds index.html and version.json, and pushes to main so the website (and the desktop app,
+# which reads version.json on start-up) pick up the new data. Runs on GitHub, so no PC needs to be on.
+# Can also be run by hand: Actions > Refresh data > Run workflow.
+name: Refresh data
+
+on:
+  schedule:
+    - cron: '40 2 * * 2-6'   # 02:40 UTC Tue-Sat = evening in Toronto, after each trading day's close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Download the public catalogue feed
+        run: |
+          curl -fsSL --retry 3 --retry-delay 20 -m 60 \
+            -H 'Accept: application/json' \
+            -A 'covered-call-portfolio daily refresh (github.com/ryanfpasta/covered-call-portfolio)' \
+            'https://coveredcalldirectory.com/api/data-CA.json?light=1' -o "$RUNNER_TEMP/raw.json"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['funds']), 'funds, updated', d.get('updated'))" "$RUNNER_TEMP/raw.json"
+
+      - name: Convert and rebuild
+        run: |
+          python3 src/convert.py "$RUNNER_TEMP/raw.json"
+          if git diff --quiet -- data/catalog.json; then
+            echo "No new data since the last refresh." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "CHANGED=0" >> "$GITHUB_ENV"
+          else
+            python3 src/build.py | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "CHANGED=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Publish
+        if: env.CHANGED == '1'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/catalog.json index.html version.json
+          git commit -m "Daily data refresh: prices as of $(python3 -c "import json; print(json.load(open('data/catalog.json'))['asOf'])")"
+          git push
