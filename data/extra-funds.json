@@ -1,0 +1,157 @@
+{
+ "about": "Funds that coveredcalldirectory.com doesn't list, added by hand from the provider's own site. convert.py and build.py merge them into data/catalog.json, src/prices.py refreshes their prices with everyone else's, and src/extra_funds.py adds each new monthly distribution. Keep fields in the same shape as convert.py's output.",
+ "funds": [
+  {
+   "fund": {
+    "ticker": "BK",
+    "name": "Canadian Banc Corp. (Class A)",
+    "provider": "Quadravest",
+    "exchange": "TSX",
+    "category": "Financials & Banks",
+    "sectors": [
+     "Financials & Banks"
+    ],
+    "strategy": "Split Share",
+    "currency": "CAD",
+    "currencyHedging": null,
+    "price": 14.15,
+    "prevClose": 14.27,
+    "wkHigh": 17.72,
+    "wkLow": 11.1364,
+    "distributionYield": 15.88,
+    "mer": 1.45,
+    "aum": 1605824125,
+    "aumCurrency": "CAD",
+    "coverage": null,
+    "coverageText": "Flexible",
+    "moneyness": "Active Management",
+    "moneynessOtmPct": null,
+    "leverage": null,
+    "leverageText": "Split Share (Class A)",
+    "frequency": "Monthly",
+    "latestDist": 0.18725,
+    "distStreak": null,
+    "inception": "2005-07-19",
+    "holdingsCount": null,
+    "website": "https://www.quadravest.com/canadian-banc-home",
+    "shares": null,
+    "url": "https://www.quadravest.com/bk-distributions",
+    "sourceName": "quadravest.com",
+    "manual": true,
+    "distributions": [
+     {
+      "exDate": "2027-02-26",
+      "payDate": "2027-03-10",
+      "amount": 0.18725,
+      "projected": true
+     },
+     {
+      "exDate": "2027-01-29",
+      "payDate": "2027-02-10",
+      "amount": 0.18725,
+      "projected": true
+     },
+     {
+      "exDate": "2026-12-31",
+      "payDate": "2027-01-08",
+      "amount": 0.18725,
+      "projected": true
+     },
+     {
+      "exDate": "2026-11-30",
+      "payDate": "2026-12-10",
+      "amount": 0.18725,
+      "projected": false
+     },
+     {
+      "exDate": "2026-10-30",
+      "payDate": "2026-11-10",
+      "amount": 0.20063,
+      "projected": false
+     },
+     {
+      "exDate": "2026-09-30",
+      "payDate": "2026-10-09",
+      "amount": 0.20675,
+      "projected": false
+     },
+     {
+      "exDate": "2026-08-31",
+      "payDate": "2026-09-10",
+      "amount": 0.21563,
+      "projected": false
+     },
+     {
+      "exDate": "2026-07-31",
+      "payDate": "2026-08-10",
+      "amount": 0.2055,
+      "projected": false
+     },
+     {
+      "exDate": "2026-06-30",
+      "payDate": "2026-07-10",
+      "amount": 0.18863,
+      "projected": false
+     },
+     {
+      "exDate": "2026-05-29",
+      "payDate": "2026-06-10",
+      "amount": 0.169,
+      "projected": false
+     },
+     {
+      "exDate": "2026-04-30",
+      "payDate": "2026-05-08",
+      "amount": 0.15227,
+      "projected": false,
+      "asPaid": 0.1675
+     },
+     {
+      "exDate": "2026-03-31",
+      "payDate": "2026-04-10",
+      "amount": 0.16489,
+      "projected": false,
+      "asPaid": 0.18138
+     },
+     {
+      "exDate": "2026-02-27",
+      "payDate": "2026-03-10",
+      "amount": 0.1658,
+      "projected": false,
+      "asPaid": 0.18238
+     },
+     {
+      "exDate": "2026-01-30",
+      "payDate": "2026-02-10",
+      "amount": 0.16739,
+      "projected": false,
+      "asPaid": 0.18413
+     },
+     {
+      "exDate": "2025-12-31",
+      "payDate": "2026-01-09",
+      "amount": 0.14603,
+      "projected": false,
+      "asPaid": 0.16063
+     },
+     {
+      "exDate": "2025-11-28",
+      "payDate": "2025-12-10",
+      "amount": 0.14483,
+      "projected": false,
+      "asPaid": 0.17525
+     }
+    ],
+    "note": "Not listed on coveredcalldirectory.com, so its figures come from Quadravest and Yahoo Finance. These are the Class A shares of a split-share corporation that holds the six big Canadian banks and writes covered calls selectively; they take the leveraged gain or loss above the $10 Preferred shares. Each month's payment is 15% a year of the recent share price, so it varies. Payments before the 10% share splits of Sep 2025, Dec 2025 and May 2026 are scaled to today's shares. AUM counts both share classes."
+   },
+   "sources": {
+    "distributions": "https://www.quadravest.com/bk-distributions (amounts as paid; earlier ones divided by 1.1 for each later 10% Class A share split: Sep 26 2025, Dec 16 2025, May 19 2026, so they compare with today's shares; asPaid keeps the original). Pay dates: the 10th of the next month, or the business day before (Nov 2026 press release: payable Dec 10, 2026). Ex-date = record date (T+1 settlement). Projected rows repeat the latest amount; the real one is set each month at 15% a year of the Class A price.",
+    "price": "Yahoo Finance BK.TO, Dec 1 2026 close (52-week range split-adjusted)",
+    "aum": "Total net asset value $1,605,824,125 at Aug 2026 (Quarterly Portfolio Disclosure, quadravest.com/bk-fund-documents), Class A and Preferred combined",
+    "mer": "1.45%: management expense ratio per unit for the year to Nov 30 2025, incl. one-time offering costs (2026 semi-annual report, Financial Highlights). Per Class A share, which also counts the preferred dividends, it was 7.63%.",
+    "inception": "2005-07-19, first trading day on the TSX (Yahoo Finance)",
+    "strategy": "Six Canadian banks (plus up to 20% other financials), selective covered call writing; Class A gets the leveraged upside over $10 Preferred shares; termination Dec 1 2028 (extendable)"
+   }
+  }
+ ]
+}

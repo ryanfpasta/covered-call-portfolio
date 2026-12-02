@@ -31,6 +31,7 @@ jobs:
       - name: Refresh prices and rebuild
         run: |
           python3 src/prices.py | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 src/extra_funds.py | tee -a "$GITHUB_STEP_SUMMARY"   # funds the directory doesn't list (BK): new distributions
           if git diff --quiet -- data/catalog.json; then
             echo "No new prices since the last refresh." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "CHANGED=0" >> "$GITHUB_ENV"

@@ -67,6 +67,14 @@ if not fx:  # the feed had no USD/CAD rate: keep the one already in the catalog
     try: fx = json.load(open(os.path.join(here, '..', 'data', 'catalog.json'), encoding='utf-8'))['fx']
     except Exception: fx = {'usdCad': 1.0, 'source': 'none'}
 assert len(out) >= 300, f'only {len(out)} funds in the feed: not replacing the catalog'
+# funds the directory doesn't list (data/extra-funds.json): keep the copy already in the catalog, which
+# prices.py and extra_funds.py keep current, or start from the hand-made seed
+try: prev = {f['ticker']: f for f in json.load(open(os.path.join(here, '..', 'data', 'catalog.json'), encoding='utf-8'))['funds'] if f.get('manual')}
+except Exception: prev = {}
+have = {f['ticker'] for f in out}
+for x in json.load(open(os.path.join(here, '..', 'data', 'extra-funds.json'), encoding='utf-8'))['funds']:
+    t = x['fund']['ticker']
+    if t not in have: out.append(prev.get(t) or x['fund'])
 res = dict(asOf=when.date().isoformat(), updated=updated, fx=fx, source='coveredcalldirectory.com', funds=out)
 path = os.path.join(here, '..', 'data', 'catalog.json')
 json.dump(res, open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
