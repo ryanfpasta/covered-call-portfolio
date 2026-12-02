@@ -27,6 +27,12 @@ assert src.count('/*__TAX__*/') == 1, 'tax placeholder missing'
 # official tax breakdowns (tax/scrape.py); an empty set if they haven't been collected
 tax_path = os.path.join(root, 'data', 'tax.json')
 tax = json.load(open(tax_path, encoding='utf-8')) if os.path.exists(tax_path) else {'funds': {}, 'missing': {}}
+# official breakdowns the scraper doesn't collect (data/tax-extra.json, e.g. hand-added funds) win over a blank
+extra_tax = os.path.join(root, 'data', 'tax-extra.json')
+if os.path.exists(extra_tax):
+    for t, v in json.load(open(extra_tax, encoding='utf-8'))['funds'].items():
+        if v.get('year') == tax.get('year', v.get('year')) or t not in tax['funds']:
+            tax['funds'][t] = v; tax.get('missing', {}).pop(t, None)
 tax_payload = json.dumps(tax, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
 build = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 # compact JSON; escape "</" so no string can close the <script> tag
