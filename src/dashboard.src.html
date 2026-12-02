@@ -143,6 +143,7 @@
 .skin-opt .sw i{flex:1}
 .skin-opt .nm{flex:1;display:flex;flex-direction:column;line-height:1.25}
 .skin-opt .nm small{font-size:11px;color:var(--ink-3)}
+.skin-opt .sw.flag{align-items:center;justify-content:center;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--ink-2)}
 .skin-opt[aria-checked="true"]::after{content:"✓";color:var(--brass);font-weight:700}
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -708,6 +709,11 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .taxlegend b{font-weight:700}
 .taxlegend small{color:var(--ink-3);margin-left:6px}
 .tax-card{padding:26px 28px}
+details.cdn-only{padding:0}
+details.cdn-only>summary{cursor:pointer;padding:18px 28px;font-weight:600;font-size:14px;color:var(--brass);list-style-position:inside}
+details.cdn-only[open]>summary{border-bottom:1px solid var(--rule)}
+details.cdn-only .cdn-body{padding:22px 28px 26px}
+.cdn-intro{margin:0 0 16px;color:var(--ink-2);font-size:14px;max-width:720px}
 .taxtable{width:100%;border-collapse:collapse;margin-top:20px;font-size:12.5px}
 .taxtable th{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600;text-align:right;padding:8px 6px;border-bottom:1px solid var(--rule-strong)}
 .taxtable th:first-child,.taxtable td:first-child{text-align:left}
@@ -876,7 +882,7 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
         <span id="ccyHead"></span>
         <label class="pf-switch" title="Switch portfolio"><span class="sr">Portfolio</span><select id="pfQuick" aria-label="Switch portfolio"></select><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
         <button class="btn edit-btn" id="editBtn" data-edit aria-haspopup="dialog" aria-label="Edit portfolio"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit portfolio</span></button>
-        <span class="skin-wrap"><button class="theme-btn" id="themeBtn" aria-label="Choose a look" title="Choose a look" aria-haspopup="menu" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 2-2 0-1.4-1.2-1.8-1.2-3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1" fill="currentColor"/><circle cx="10" cy="7" r="1.1" fill="currentColor"/><circle cx="15" cy="7" r="1.1" fill="currentColor"/></svg></button><div class="skin-menu" id="skinMenu" role="menu" aria-label="Look"></div></span>
+        <span class="skin-wrap"><button class="theme-btn" id="themeBtn" aria-label="Settings: where you invest from, and the look" title="Settings" aria-haspopup="menu" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button><div class="skin-menu" id="skinMenu" role="menu" aria-label="Settings"></div></span>
       </span>
     </div>
     <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
@@ -887,6 +893,7 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
   <main id="app"></main>
   <footer>
     <div id="footSrc"></div>
+    <div id="footRegion"></div>
     <div id="footApp"></div>
     <div id="footVer" class="foot-ver"></div>
     <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital. <a href="https://ryanfpasta.github.io/covered-call-portfolio/privacy.html" target="_blank" rel="noopener">Privacy</a></div>
@@ -915,9 +922,9 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
       <input id="drQ" type="search" placeholder="Ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="drRes" aria-autocomplete="list">
     </div>
     <ul class="results" id="drRes" role="listbox" aria-label="Matching funds"></ul>
-    <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span><span class="lg">Cost/share</span><span class="shrt">Per sh.</span></span><span><span class="lg">Book cost</span><span class="shrt">Book</span></span></div>
+    <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span><span class="lg">Cost/share</span><span class="shrt">Per sh.</span></span><span><span class="lg" id="drCostHead">Book cost</span><span class="shrt" id="drCostShort">Book</span></span></div>
     <ol class="hl-list" id="drList"></ol>
-    <p class="dr-note"><span id="drWhere">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser.</span> Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</p>
+    <p class="dr-note"><span id="drWhere">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser.</span> Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). <span id="drCostNote">Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</span></p>
   </div>
   <div class="dr-foot">
     <button class="btn" id="drExport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
@@ -964,7 +971,23 @@ const fxOf = c => String(c||"").toUpperCase()==="USD" ? FX : 1;
 const CCY_KEY = "ccp-ccy-v1";
 let CCY_PREF = ""; try{ CCY_PREF = localStorage.getItem(CCY_KEY)||""; }catch(e){}
 if(!/^(CAD|USD)$/.test(CCY_PREF)) CCY_PREF = "";
-const DISP = () => CCY_PREF || "CAD";                        // currency of portfolio-level amounts
+/* Where the user invests from: "CA" (Canada) or "US" (United States), chosen in the Settings menu
+   (remembered in this browser). It sets the default currency, the wording (book cost vs cost basis)
+   and whether Canadian tax breakdowns are shown open or folded away as "Canadian investors only".
+   Not chosen yet: a US time zone means US, anything else Canada (the app's original audience). */
+const REGION_KEY = "ccp-region-v1";
+let REGION = "", REGION_GUESSED = false; try{ REGION = localStorage.getItem(REGION_KEY)||""; }catch(e){}
+if(!/^(CA|US)$/.test(REGION)){
+  let tz = ""; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){}
+  REGION = /^(America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak|Boise|Detroit|Menominee|Indiana\/.*|Kentucky\/.*|North_Dakota\/.*|Indianapolis|Louisville)|Pacific\/Honolulu|US\/.*)$/.test(tz) ? "US" : "CA";
+  REGION_GUESSED = REGION==="US";
+  if(REGION_GUESSED){ try{ localStorage.setItem(REGION_KEY, REGION); }catch(e){} }
+}
+const US = () => REGION==="US";
+const HOME = () => US() ? "USD" : "CAD";                    // the investor's home currency
+const COST = () => US() ? "Cost basis" : "Book cost";       // what brokers call the amount paid
+const cost = () => COST().toLowerCase();
+const DISP = () => CCY_PREF || HOME();                       // currency of portfolio-level amounts
 const toD = c => { const from = String(c||"").toUpperCase()==="USD" ? "USD" : "CAD", to = DISP();
   return from===to ? 1 : from==="USD" ? FX : 1/FX; };         // multiply an amount in c to get DISP
 // Today's date on this computer (not the data snapshot's date). Paid vs declared is judged against it.
@@ -1035,7 +1058,8 @@ const byTicker = new Map(CATALOG.map(f=>[String(f.ticker).toUpperCase(), f]));
      portfolios:[{id, name, holdings:[{ticker, shares, bookCost, cps, c}]}],
      tax:{ TICKER:{year, elig, nonElig, capGain, roc, foreign, other} } }
    - holdings select funds from the catalog. `shares` = units owned,
-     `bookCost` = total book cost (adjusted cost base) in CAD, `cps` = the
+     `bookCost` = total book cost (adjusted cost base), in CAD unless
+     `costCcy` is "USD" (entered by a US investor), `cps` = the
      cost per share when the user typed one (book cost = shares × cps), `c` = a
      colour slot (0–11) kept for the life of the holding.
    - tax holds each FUND's distribution tax breakdown in % (from the
@@ -1071,7 +1095,9 @@ function normalizeHoldings(list){
     if(!t || t.length>16 || seen.has(t)) return;
     seen.add(t);
     const c = x && Number.isInteger(x.c) && x.c>=0 && x.c<NSLOTS ? x.c : null;
-    out.push({ticker:t, shares:posNum(x && x.shares), bookCost:posNum(x && x.bookCost), cps:posNum(x && x.cps), c});
+    const r = {ticker:t, shares:posNum(x && x.shares), bookCost:posNum(x && x.bookCost), cps:posNum(x && x.cps), c};
+    if(x && x.costCcy==="USD") r.costCcy = "USD";   // book cost / cost per share typed in USD (absent = CAD)
+    out.push(r);
   });
   const used = new Set();
   out.forEach(h=>{ if(h.c!=null){ if(used.has(h.c)) h.c=null; else used.add(h.c); } });
@@ -1160,7 +1186,7 @@ function computePortfolio(funds){
     else if(isNum(f.distributionYield) && f.price){ annualPerUnit = f.distributionYield/100*f.price; incomeBasis = "yield"; }
     const fx = toD(f.currency);
     const annualIncome = annualPerUnit * fx * units[i];
-    const bookCost = useShares && isNum(f.bookCost) && f.shares ? f.bookCost * toD("CAD") : null;   // entered in CAD
+    const bookCost = useShares && isNum(f.bookCost) && f.shares ? f.bookCost * toD(f.costCcy||"CAD") : null;   // entered in CAD, or USD
     const gain = bookCost!=null ? values[i] - bookCost : null;
     const tax = taxOf(f.ticker);
     const taxSum = tax ? TAX_CATS.reduce((s,c)=>s+(tax[c.k]||0),0) : 0;
@@ -1221,7 +1247,7 @@ function computePortfolio(funds){
     leverage: avg(f=>f.leverage),
     aum: {value: aumFunds.reduce((s,f)=>s+f.aum*toD(f.aumCurrency),0), n:aumFunds.length, of:funds.length},
     moneynessMix: Object.entries(mix).filter(([,w])=>w>0).sort((a,b)=>b[1]-a[1]),
-    hasUSD: funds.some(f=>toD(f.currency)!==1 || toD(f.aumCurrency)!==1 || (DISP()==="USD" && isNum(f.bookCost))),   // anything converted
+    hasUSD: funds.some(f=>toD(f.currency)!==1 || toD(f.aumCurrency)!==1 || (isNum(f.bookCost) && (f.costCcy||"CAD")!==DISP())),   // anything converted
   };
 }
 
@@ -1260,18 +1286,19 @@ function rebuild(){
   FUNDS = HOLDINGS.map(h=>{
     const f = byTicker.get(h.ticker);
     if(!f){ MISSING.push(h.ticker); return null; }
-    return {...f, shares:h.shares, bookCost:h.bookCost, _c:h.c};
+    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, _c:h.c};
   }).filter(Boolean);
   P = computePortfolio(FUNDS);
   document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${DISP()}${P.hasUSD?` · USD/CAD ${FX.toFixed(4)}`:""}`;
   renderSwitcher();
   renderDateline();
   document.getElementById("ccyHead").innerHTML = ccyToggle({show:DISP()}, "Show all amounts in");
+  renderRegionFoot();
 }
 function renderDateline(){
   const dt = new Date();
   const stale = DATA_AGE>=2 ? ` <span class="dl-stale" title="Prices and distributions were last refreshed ${esc(pricesAsOf())}">· prices ${DATA_AGE} days old</span>` : "";
-  document.getElementById("dlMid").innerHTML = `<span class="dl-long">${dt.toLocaleDateString("en-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span><span class="dl-short">${dt.toLocaleDateString("en-CA",{day:"numeric",month:"short",year:"numeric"})}</span>${stale}`;
+  document.getElementById("dlMid").innerHTML = `<span class="dl-long">${dt.toLocaleDateString(US()?"en-US":"en-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span><span class="dl-short">${dt.toLocaleDateString(US()?"en-US":"en-CA",{day:"numeric",month:"short",year:"numeric"})}</span>${stale}`;
 }
 // keep the date right if the page is left open past midnight
 setInterval(()=>{ if(isoDay(new Date())!==TODAY) location.reload(); else renderDateline(); }, 60000);
@@ -1289,6 +1316,21 @@ document.addEventListener("click", e=>{
   CCY_PREF = c; try{ localStorage.setItem(CCY_KEY, c); }catch(e2){}
   const y = window.scrollY; rebuild(); quiet = true; route(); quiet = false; window.scrollTo(0,y);
   toast(`Showing amounts in ${c}`);
+});
+
+function setRegion(r){
+  if(!/^(CA|US)$/.test(r) || r===REGION) return;
+  REGION = r; try{ localStorage.setItem(REGION_KEY, r); }catch(e){}
+  CCY_PREF = HOME(); try{ localStorage.setItem(CCY_KEY, CCY_PREF); }catch(e){}   // switch to that country's currency (the CAD/USD switch still works)
+  const y = window.scrollY; rebuild(); if(editorOpen()) renderEditor(); quiet = true; route(); quiet = false; window.scrollTo(0,y);
+  toast(US() ? "Set up for US investors: amounts in USD" : "Set up for Canadian investors: amounts in CAD");
+}
+function renderRegionFoot(){
+  document.getElementById("footRegion").innerHTML = `Set up for investors in ${US()?"the United States":"Canada"} · <a href="#" data-region-open>change</a>${US()?". The funds here are listed in Canada.":""}`;
+}
+document.addEventListener("click", e=>{
+  if(!(e.target.closest && e.target.closest("[data-region-open]"))) return;
+  e.preventDefault(); e.stopPropagation(); window.scrollTo(0,0); document.getElementById("themeBtn").click();
 });
 
 /* ============ tooltip ============ */
@@ -1507,29 +1549,36 @@ function cleanup(){ observers.forEach(o=>o && o.disconnect()); observers=[]; hid
 const gainCls = v => !isNum(v) ? "" : v>=0 ? "gain-up" : "gain-down";
 const signMoney = (v,d=0) => !isNum(v) ? "—" : (v>=0?"+":"−")+fmt.money(Math.abs(v),d);
 const signPct = (v,d=1) => !isNum(v) ? "—" : (v>=0?"+":"−")+Math.abs(v).toFixed(d)+"%";
+// how the entered book cost relates to what's shown
+function costNote(){
+  const ccys = [...new Set(P.holdings.filter(h=>h.bookCost!=null).map(h=>h.fund.costCcy||"CAD"))];
+  if(!ccys.length) return `${COST()} is what you paid, entered for each holding in Edit portfolio.`;
+  const ent = ccys.length>1 ? "in CAD for some holdings and USD for others" : `in ${ccys[0]}`;
+  return `${COST()} is what you entered for each holding, ${ent}${ccys.some(c=>c!==DISP())?`, shown in ${DISP()} at today’s rate`:""}.`;
+}
 function positionsSection(){
   if(P.mode!=="shares") return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Shares and book cost</h2>
-      <p>Enter how many shares you own, and your book cost if you want gain/loss, to switch this portfolio from the $10,000 illustration to your real holdings.</p></div>
+    <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Shares and ${cost()}</h2>
+      <p>Enter how many shares you own, and your ${cost()} if you want gain/loss, to switch this portfolio from the $10,000 illustration to your real holdings.</p></div>
       <button class="btn" data-edit>Enter shares</button></div></section>`;
   const B = P.book, rows = P.holdings.slice().sort((a,b)=>b.value-a.value);
   const missShares = P.needShares.length ? `<p class="note-line"><b>${P.needShares.map(esc).join(", ")}</b> ${P.needShares.length===1?"has":"have"} no share count yet and ${P.needShares.length===1?"is":"are"} counted as zero. <button class="linkbtn" data-edit>Add shares</button></p>` : "";
-  const missCost = B.missing.length ? `<p class="note-line">Book cost not entered for <b>${B.missing.map(esc).join(", ")}</b>; gain/loss covers the ${word(B.n)} holding${B.n===1?"":"s"} that ${B.n===1?"has":"have"} one.</p>` : "";
+  const missCost = B.missing.length ? `<p class="note-line">${COST()} not entered for <b>${B.missing.map(esc).join(", ")}</b>; gain/loss covers the ${word(B.n)} holding${B.n===1?"":"s"} that ${B.n===1?"has":"have"} one.</p>` : "";
   return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Market value and book cost</h2>
-      <p>Prices as of ${esc(pricesAsOf())}, in ${DISP()}${P.hasUSD?` (converted at ${FX.toFixed(4)} CAD per USD)`:""}. Book cost is what you entered for each holding, in CAD${DISP()==="USD"?", shown in USD at today’s rate":""}.</p></div>
-      <button class="btn" data-edit>Edit shares &amp; book cost</button></div>
+    <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Market value and ${cost()}</h2>
+      <p>Prices as of ${esc(pricesAsOf())}, in ${DISP()}${P.hasUSD?` (converted at ${FX.toFixed(4)} CAD per USD)`:""}. ${costNote()}</p></div>
+      <button class="btn" data-edit>Edit shares &amp; ${cost()}</button></div>
     <div class="card metrics pos-strip rise">
       <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(P.totalValue,0)}</div><div class="d">${word(P.holdings.filter(h=>h.shares).length)} position${P.holdings.filter(h=>h.shares).length===1?"":"s"}</div></div>
-      <div class="metric"><div class="k">Book cost</div><div class="v num">${B.n?fmt.money(B.cost,0):"—"}</div><div class="d">${B.n===B.of?"All holdings":B.n?`${word(B.n)} of ${word(B.of)} holdings`:"Not entered"}</div></div>
+      <div class="metric"><div class="k">${COST()}</div><div class="v num">${B.n?fmt.money(B.cost,0):"—"}</div><div class="d">${B.n===B.of?"All holdings":B.n?`${word(B.n)} of ${word(B.of)} holdings`:"Not entered"}</div></div>
       <div class="metric"><div class="k">Unrealized gain/loss</div><div class="v num ${gainCls(B.n?B.gain:null)}">${B.n?signMoney(B.gain):"—"}</div><div class="d ${gainCls(B.gainPct)}">${B.n?signPct(B.gainPct):"Needs book cost"}</div></div>
       <div class="metric"><div class="k">Annual income</div><div class="v num">${fmt.money(P.annualIncome,0)}</div><div class="d">${fmt.money(P.annualIncome/12,0)} a month, projected</div></div>
-      <div class="metric"><div class="k">Yield on cost</div><div class="v num">${fmt.pct(B.yieldOnCost,2)}</div><div class="d">${B.n?"Income ÷ book cost":"Needs book cost"}</div></div>
+      <div class="metric"><div class="k">Yield on cost</div><div class="v num">${fmt.pct(B.yieldOnCost,2)}</div><div class="d">${B.n?`Income ÷ ${cost()}`:`Needs ${cost()}`}</div></div>
     </div>
     ${missShares}${missCost}
     <div class="card table-card rise" style="margin-top:18px;overflow-x:auto">
       <table class="taxtable postable" style="margin:0">
-        <thead><tr><th style="padding-left:20px">Holding</th><th>Shares</th><th class="col-hide">Price</th><th>Market value</th><th class="col-hide">Book cost</th><th class="col-hide">Avg cost</th><th>Gain/loss</th><th class="col-hide">Yield on cost</th><th style="padding-right:20px">Income / yr</th></tr></thead>
+        <thead><tr><th style="padding-left:20px">Holding</th><th>Shares</th><th class="col-hide">Price</th><th>Market value</th><th class="col-hide">${COST()}</th><th class="col-hide">Avg cost</th><th>Gain/loss</th><th class="col-hide">Yield on cost</th><th style="padding-right:20px">Income / yr</th></tr></thead>
         <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td style="padding-left:20px"><span class="tkbadge" style="display:inline-block;width:4px;height:14px;vertical-align:-2px;margin-right:8px;background:${colorOf(h.c)}"></span><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}</td>
           <td class="num">${h.shares?h.shares.toLocaleString("en-CA"):`<span class="dim">—</span>`}</td>
           <td class="num col-hide">${isNum(h.fund.price)?fmt.money(h.fund.price*h.fx):"—"}${h.fx!==1&&isNum(h.fund.price)?` <small title="Trades in ${nativeCcy(h.fund)}; converted at ${FX.toFixed(4)} CAD per USD">${nativeCcy(h.fund)==="USD"?"US":"C"}${fmt.money(h.fund.price)}</small>`:""}</td>
@@ -1544,6 +1593,13 @@ function positionsSection(){
     </div>
   </section>`;
 }
+// For US investors the Canadian tax figures are folded away and explained
+const US_TAX_NOTE = `These figures come from the Canadian tax slips a fund issues (T3 for fund trusts, T5 for corporations: Canada’s counterparts to Form 1099) and use Canadian categories, such as eligible dividends, which earn a Canadian dividend tax credit. They don’t carry over to a US return: a US investor generally reports these payouts as foreign dividends, Canada may withhold tax first (often 15% under the Canada–US tax treaty), and Canadian-listed funds can bring extra US reporting, such as the PFIC rules. US tax treatment isn’t shown here; check with a tax adviser.`;
+const cdnOnly = (eyebrow, title, intro, body) => `<section class="section">
+    <div class="section-head"><div><span class="eyebrow">${eyebrow} · Canadian investors only</span><h2 style="margin-top:6px">${title}</h2>
+      <p>${US_TAX_NOTE}</p></div></div>
+    <details class="card tax-card cdn-only rise"><summary>Show the Canadian tax breakdown</summary><div class="cdn-body">${intro?`<p class="cdn-intro">${intro}</p>`:""}${body}</div></details>
+  </section>`;
 const TAX_HIDE = new Set(["foreign","other","nonElig","cdnDiv"]);
 const fmtUnit = n => "$"+(+n).toFixed(6).replace(/(\.\d{4}\d*?)0+$/,"$1");
 function taxSection(){
@@ -1555,11 +1611,10 @@ function taxSection(){
   const blank = P.holdings.filter(h=>!h.tax).map(h=>h.fund.ticker);
   const head = `<div class="section-head"><div><span class="eyebrow">Tax character</span><h2 style="margin-top:6px">How the distributions are taxed</h2>
     <p>Projected annual income ${per}, split using each fund’s most recent tax breakdown${years.length?` (tax year${years.length>1?"s":""} ${years.join(", ")})`:""}. ${nOff?`${cap(word(nOff))} holding${nOff===1?" uses":"s use"} the provider’s official published figures`:"No holding has official published figures"}${nUser?`, ${word(nUser)} ${nUser===1?"uses figures":"use figures"} you entered`:""}${blank.length?`; no breakdown for <b>${blank.map(esc).join(", ")}</b>`:""}. Open a fund to see its source document or enter your own figures.</p></div></div>`;
-  if(!P.taxN) return `<section class="section">${head}
+  if(!P.taxN) return US() ? "" : `<section class="section">${head}
     <div class="card tax-card rise"><p style="margin:0;color:var(--ink-2);font-size:14px;max-width:640px">None of these holdings has an official tax breakdown for ${esc(TAX.year||"the latest year")}, usually because the fund launched after that year or the provider doesn’t publish one. Open a holding below to see why, or fill in its <b>Tax breakdown</b> card yourself from the provider’s annual tax notice.</p></div></section>`;
   const rows = P.holdings.slice().sort((a,b)=>b.annualIncome-a.annualIncome);
-  return `<section class="section">${head}
-    <div class="card tax-card rise">
+  const body = `
       <div class="chart-head" style="margin:0"><div><div class="lab">Projected annual income</div><div class="big num" style="text-align:left">${fmt.money(P.annualIncome,0)}</div></div>
         <div style="text-align:right"><div class="lab">Breakdown known for</div><div class="big num">${fmt.pct(P.taxKnown/tot*100,0)}</div></div></div>
       <div class="taxbar" role="img" aria-label="Tax character of projected income">${segs.map(c=>`<i style="width:${(c.v/tot*100).toFixed(2)}%;background:${c.color}" title="${esc(c.label)} ${fmt.money(c.v,0)}"></i>`).join("")}${P.taxUnknown>0.5?`<i class="unk" style="width:${(P.taxUnknown/tot*100).toFixed(2)}%" title="Not entered ${fmt.money(P.taxUnknown,0)}"></i>`:""}</div>
@@ -1569,7 +1624,10 @@ function taxSection(){
         <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td><b>${esc(h.fund.ticker)}</b></td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${h.tax?(h.taxAmt[c.k]>0.005?fmt.money(h.taxAmt[c.k],0):`<span class="dim">—</span>`):`<span class="dim">·</span>`}</td>`).join("")}<td class="num">${h.tax?`${esc(h.tax.year||"—")}${h.tax.src==="user"?` <small class="dim">yours</small>`:""}`:`<span class="dim">None</span>`}</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>Portfolio</td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${fmt.money(P.taxTotals[c.k],0)}</td>`).join("")}<td></td></tr></tfoot>
       </table></div>
-      ${P.taxTotals.roc>0.5?`<p class="note-line">Return of capital isn’t taxed when you receive it, but it lowers your book cost (adjusted cost base), which raises the capital gain when you sell.</p>`:""}
+      ${P.taxTotals.roc>0.5&&!US()?`<p class="note-line">Return of capital isn’t taxed when you receive it, but it lowers your book cost (adjusted cost base), which raises the capital gain when you sell.</p>`:""}`;
+  if(US()) return cdnOnly("Tax character", "How the distributions are taxed in Canada", head.replace(/^[\s\S]*?<p>|<\/p>[\s\S]*$/g,""), body);
+  return `<section class="section">${head}
+    <div class="card tax-card rise">${body}
     </div></section>`;
 }
 function taxCard(f){
@@ -1603,6 +1661,8 @@ function taxCard(f){
       </form>
       <div class="taxsum" id="taxSum"></div>
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" id="taxClear">${off?"Use official figures":"Clear breakdown"}</button></div>`;
+  if(US()) return cdnOnly("Tax breakdown", `How ${esc(f.ticker)}’s distributions are taxed in Canada`, intro,
+    off ? `${offHtml}<details class="taxown"${user?" open":""}><summary>${user?"Your own figures (in use)":"Enter your own figures instead"}</summary>${form}</details>` : form);
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Tax breakdown</span><h2 style="margin-top:6px">How ${esc(f.ticker)}’s distributions are taxed</h2>
       <p>${intro}</p></div></div>
@@ -1647,7 +1707,7 @@ const quoteLinks = f => [
 ];
 const nativeCcy = f => fxOf(f.currency)!==1 ? "USD" : "CAD";
 function ccyView(f){
-  const nat = nativeCcy(f), show = CCY_PREF || nat;
+  const nat = nativeCcy(f), show = CCY_PREF || (US() ? "USD" : nat);
   const k = show===nat ? 1 : nat==="USD" ? FX : 1/FX;      // multiply a native per-unit amount by k
   return {nat, show, k, converted: show!==nat,
     note: show===nat ? "" : `Converted from ${nat} at ${FX.toFixed(4)} CAD per USD (today’s rate)`};
@@ -1692,7 +1752,7 @@ function breadcrumb(items, extra=""){
   return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol>${extra}</div></nav>`;
 }
 const BC_ROOT = {label:"Portfolios", href:"#/portfolios"};
-function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, _c:h.c} : null; }).filter(Boolean); }
+function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, _c:h.c} : null; }).filter(Boolean); }
 function renderPortfolios(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
@@ -1803,7 +1863,7 @@ function renderEmpty(app){
     <div class="mono" aria-hidden="true">cc</div>
     <span class="eyebrow">Your portfolio is empty</span>
     <h2>Add the covered-call funds you hold</h2>
-    <p>Search ${CATALOG.length} Canadian covered-call funds by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
+    <p>Search ${CATALOG.length} covered-call funds listed in Canada by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
     <button class="btn primary" data-edit>Add funds</button>
   </section>`;
 }
@@ -2121,7 +2181,7 @@ function renderDetail(ticker){
         <dt>Projected annual income</dt><dd>${fmt.money(h.annualIncome)} ${DISP()}</dd>
         <dt>${P.mode==="equal"?"Basis":"Shares"}</dt><dd>${basis}</dd>
         ${P.mode==="shares"?`<dt>Market value</dt><dd>${h.shares?fmt.money(h.value)+" "+DISP():"—"}</dd>
-        <dt>Book cost</dt><dd>${h.bookCost!=null?fmt.money(h.bookCost)+" "+DISP():`<button class="linkbtn" data-edit>Add</button>`}</dd>
+        <dt>${COST()}</dt><dd>${h.bookCost!=null?fmt.money(h.bookCost)+" "+DISP():`<button class="linkbtn" data-edit>Add</button>`}</dd>
         ${h.bookCost!=null?`<dt>Average cost per share</dt><dd>${fmt.money(h.costPerUnit,4)} ${DISP()}</dd>
         <dt>Unrealized gain/loss</dt><dd class="${gainCls(h.gain)}">${signMoney(h.gain,2)} · ${signPct(h.gainPct)}</dd>
         <dt>Yield on cost</dt><dd>${fmt.pct(h.yieldOnCost,2)}</dd>`:""}`:""}
@@ -2271,16 +2331,20 @@ function renderEditor(){
   document.getElementById("pfDel").disabled = STATE.portfolios.length<2;
   document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved ${WHERE}`;
   document.getElementById("drListHead").textContent = `Your holdings · ${n}`;
+  document.getElementById("drCostHead").textContent = COST();
+  document.getElementById("drCostShort").textContent = US() ? "Basis" : "Book";
+  const odd = HOLDINGS.filter(h=>(h.bookCost!=null||h.cps!=null) && (h.costCcy||"CAD")!==HOME()).map(h=>h.ticker);
+  document.getElementById("drCostNote").textContent = `${COST()} is the total you paid, in ${HOME()}, as on your brokerage statement${odd.length?` (${odd.join(", ")}: entered earlier in ${HOME()==="USD"?"CAD":"USD"}; clear and retype to switch)`:""}. Type a cost per share instead and the ${cost()} is worked out as shares × cost per share; it drives gain/loss and yield on cost.`;
   const ico = {up:'<path d="M6 15l6-6 6 6"/>', down:'<path d="M6 9l6 6 6-6"/>', rm:'<path d="M6 6l12 12M18 6L6 18"/>'};
   const svg = k => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${ico[k]}</svg>`;
   drList.innerHTML = n ? HOLDINGS.map((h,i)=>{
-    const f = byTicker.get(h.ticker);
+    const f = byTicker.get(h.ticker), cc = h.bookCost!=null||h.cps!=null ? (h.costCcy||"CAD") : HOME();
     return `<li class="hrow ${f?"":"missing"}">
       <span class="sw" style="background:${f?colorOf(h.c):"var(--rule-strong)"}"></span>
       <div style="min-width:0"><div class="t">${esc(h.ticker)}${f?ccyTag(f):`<span class="flag">Data unavailable</span>`}</div><div class="nm">${f?esc(f.name):"Not in the current catalog; excluded from figures"}</div></div>
       <input type="number" min="0" step="any" inputmode="decimal" data-shares="${esc(h.ticker)}" value="${h.shares??""}" placeholder="0" aria-label="Shares of ${esc(h.ticker)}" title="Number of shares (units) you own">
-      <input type="text" inputmode="decimal" data-cps="${esc(h.ticker)}" value="${cpsText(h)}" class="${h.cps==null&&h.bookCost!=null&&h.shares?"derived":""}" placeholder="—" aria-label="Cost per share of ${esc(h.ticker)} in CAD" title="Average cost per share in CAD. Book cost is filled in as shares × cost per share">
-      <input type="text" inputmode="decimal" data-cost="${esc(h.ticker)}" value="${h.bookCost!=null?h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}):""}" placeholder="—" aria-label="Total book cost of ${esc(h.ticker)} in CAD" title="Total book cost (adjusted cost base) in CAD, as shown on your brokerage statement">
+      <input type="text" inputmode="decimal" data-cps="${esc(h.ticker)}" value="${cpsText(h)}" class="${h.cps==null&&h.bookCost!=null&&h.shares?"derived":""}" placeholder="—" aria-label="Cost per share of ${esc(h.ticker)} in ${cc}" title="Average cost per share in ${cc}. ${COST()} is filled in as shares × cost per share">
+      <input type="text" inputmode="decimal" data-cost="${esc(h.ticker)}" value="${h.bookCost!=null?h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}):""}" placeholder="—" aria-label="Total ${cost()} of ${esc(h.ticker)} in ${cc}" title="Total ${US()?"cost basis":"book cost (adjusted cost base)"} in ${cc}, as shown on your brokerage statement">
       <div class="acts">
         <button class="ibtn" data-mv="-1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} up" ${i===0?"disabled":""}>${svg("up")}</button>
         <button class="ibtn" data-mv="1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} down" ${i===n-1?"disabled":""}>${svg("down")}</button>
@@ -2310,9 +2374,12 @@ drList.addEventListener("change", e=>{
   const t = el.dataset.shares || el.dataset.cps || el.dataset.cost;
   const h = HOLDINGS.find(x=>x.ticker===t); if(!h) return;
   const v = posNum(el.value);
+  // a first cost is taken in the investor's home currency; an existing one keeps the currency it was typed in
+  if(!("shares" in el.dataset) && h.bookCost==null && h.cps==null){ if(HOME()==="USD") h.costCcy = "USD"; else delete h.costCcy; }
   if("shares" in el.dataset){ h.shares = v; if(h.cps!=null && h.shares) h.bookCost = cents(h.shares*h.cps); }
   else if("cps" in el.dataset){ h.cps = v; if(v!=null && h.shares) h.bookCost = cents(h.shares*v); }
   else { h.bookCost = v; h.cps = null; }  // a typed book cost wins; cost per share is then derived from it
+  if(h.bookCost==null && h.cps==null) delete h.costCcy;
   // refresh the row's three inputs in place (the drawer is not redrawn, so Tab moves on naturally)
   const row = el.closest(".hrow"), q = k => row.querySelector(`[data-${k}="${CSS.escape(t)}"]`);
   const cpsEl = q("cps"), bcEl = q("cost");
@@ -2346,7 +2413,7 @@ document.getElementById("pfDup").addEventListener("click", ()=>{
 document.getElementById("pfDel").addEventListener("click", ()=>{
   if(STATE.portfolios.length<2) return;
   const ap = activePortfolio();
-  if(!confirm(`Delete the portfolio “${ap.name}”? Its holdings, shares and book costs will be removed from this ${DESKTOP?"computer":"browser"}.`)) return;
+  if(!confirm(`Delete the portfolio “${ap.name}”? Its holdings, shares and ${cost()}s will be removed from this ${DESKTOP?"computer":"browser"}.`)) return;
   STATE.portfolios = STATE.portfolios.filter(p=>p.id!==ap.id);
   switchPortfolio(STATE.portfolios[0].id, `Deleted ${ap.name}`);
 });
@@ -2365,7 +2432,7 @@ document.addEventListener("click", e=>{
   if(e.target.closest("[data-edit]")) openEditor();
 });
 document.getElementById("drReset").addEventListener("click", ()=>{
-  if(!confirm(`Replace the holdings in “${activePortfolio().name}” with the six sample funds? Shares and book costs in this portfolio will be cleared.`)) return;
+  if(!confirm(`Replace the holdings in “${activePortfolio().name}” with the six sample funds? Shares and ${cost()}s in this portfolio will be cleared.`)) return;
   HOLDINGS = normalizeHoldings(PORTFOLIO); commit("Holdings reset to the sample list");
 });
 document.getElementById("drExport").addEventListener("click", ()=>{
@@ -2884,10 +2951,14 @@ addEventListener("keydown", e=>{
   const apply = id => { if(id) root.dataset.theme = id; else delete root.dataset.theme; };
   let cur = ""; try{ const s = localStorage.getItem(KEY); if(SKINS.some(k=>k.id===s)) cur = s; }catch(e){}
   apply(cur);
-  const draw = () => { menu.innerHTML = `<div class="hd">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join(""); };
+  const REGIONS = [{id:"CA", name:"Canada", note:"Amounts in CAD, Canadian tax breakdowns"}, {id:"US", name:"United States", note:"Amounts in USD, US wording"}];
+  const draw = () => { menu.innerHTML = `<div class="hd">I invest from</div>` + REGIONS.map(r=>`<button class="skin-opt" role="menuitemradio" aria-checked="${r.id===REGION}" data-region="${r.id}"><span class="sw flag" aria-hidden="true">${r.id}</span><span class="nm">${r.name}<small>${r.note}</small></span></button>`).join("") + `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join(""); };
   const open = v => { menu.classList.toggle("open", v); btn.setAttribute("aria-expanded", v); if(v){ draw(); (menu.querySelector('[aria-checked="true"]')||menu.querySelector(".skin-opt")).focus(); } };
   btn.addEventListener("click", e=>{ e.stopPropagation(); open(!menu.classList.contains("open")); });
-  menu.addEventListener("click", e=>{ const o = e.target.closest("[data-skin]"); if(!o) return; e.stopPropagation();
+  menu.addEventListener("click", e=>{
+    const r = e.target.closest("[data-region]");
+    if(r){ e.stopPropagation(); setRegion(r.dataset.region); draw(); menu.querySelector(`[data-region="${REGION}"]`).focus(); return; }
+    const o = e.target.closest("[data-skin]"); if(!o) return; e.stopPropagation();
     cur = o.dataset.skin; apply(cur); try{ cur ? localStorage.setItem(KEY, cur) : localStorage.removeItem(KEY); }catch(err){}
     draw(); menu.querySelector(`[data-skin="${cur}"]`).focus();
     // charts read colours from CSS variables at draw time: redraw the current view
@@ -2903,6 +2974,7 @@ addEventListener("keydown", e=>{
 })();
 rebuild();
 route();
+if(REGION_GUESSED) setTimeout(()=>toast("Set up for US investors: amounts in USD. Change it in Settings"), 600);
 </script>
 </body>
 </html>

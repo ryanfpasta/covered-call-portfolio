@@ -14,6 +14,8 @@ Shares switch the portfolio to market-value weighting and add a **Positions** se
 
 The **Screener** page searches all 484 funds for candidates. One-click presets (such as *Steady or growing income* and *Rock solid*) set plain-English filters for distribution cuts, 12-month payout change, yield, distance from the 52-week high, 52-week price swing, fund age, MER, AUM, leverage and category. Matches are ranked by a steadiness score out of 100 and can be added to any portfolio in one click. Your own filter sets can be saved as presets. The snapshot has no daily price history, so price stability is judged from the 52-week high and low.
 
+**Settings** (the sliders button at the top right) sets where you invest from. *Canada* shows amounts in CAD and the Canadian tax breakdowns. *United States* shows amounts in USD, calls book cost *cost basis*, and folds the Canadian tax breakdowns away under a note for US investors (T3/T5 slips, withholding, PFIC rules). A first visit from a US time zone starts in the US setting. The CAD/USD switch still works either way.
+
 On the website, everything is saved in your browser's local storage. **Export** writes every portfolio and tax breakdown to a JSON file, and **Import** adds them back in this or another browser.
 
 ## Windows desktop app
