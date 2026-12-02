@@ -363,6 +363,13 @@ tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
 .qlinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .qlinks a{text-decoration:none}
 .tv-card{padding:8px;overflow:hidden}
+.tv-bar{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:4px 6px 10px}
+.tv-bar .lab{font-size:12px;color:var(--ink-3)}
+.ccy-toggle{display:inline-flex;border:1px solid var(--rule-strong);border-radius:999px;padding:2px;gap:2px;vertical-align:middle;margin-left:10px;letter-spacing:.06em}
+.ccy-toggle button{font:inherit;font-size:11px;font-weight:600;border:0;background:transparent;color:var(--ink-3);padding:3px 10px;border-radius:999px;cursor:pointer}
+.ccy-toggle button.on{background:var(--ink);color:var(--card)}
+.ccy-toggle button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+.fx-conv{font-size:11.5px;color:var(--ink-3);margin-top:4px}
 .tv-host{height:460px;border-radius:calc(var(--radius,14px) - 6px);overflow:hidden}
 .tv-wait{height:100%;display:grid;place-items:center;color:var(--ink-3);font-size:13px;text-align:center;padding:20px}
 @media (max-width:760px){ .tv-host{height:360px} }
@@ -539,6 +546,8 @@ tbody tr:hover .cue,tbody tr:focus-visible .cue{opacity:1;transform:none}
 tbody tr td:first-child{box-shadow:inset 0 0 0 transparent;transition:box-shadow .2s}
 tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--brass)}
 .dl-short{display:none}
+.dl-stale{color:var(--brass)}
+.eyebrow .asof{color:var(--ink-3);font-weight:500}
 .hold-hint{font-size:12px;color:var(--ink-3)}
 @media (max-width:760px){
   .dateline > span:first-child{display:none}
@@ -940,11 +949,20 @@ const TAX = /*__TAX__*/;
 /* ============ catalog preparation ============ */
 const FX = (DATA.fx && +DATA.fx.usdCad) || 1;              // CAD per 1 USD
 const fxOf = c => String(c||"").toUpperCase()==="USD" ? FX : 1;
+// Today's date on this computer (not the data snapshot's date). Paid vs declared is judged against it.
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const TODAY = isoDay(new Date());
+// When the prices were taken: the feed's update time, shown in the viewer's own time zone
+const PRICES_AT = DATA.updated && !isNaN(Date.parse(DATA.updated)) ? new Date(DATA.updated) : null;
+const DATA_AGE = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(DATA.asOf))/864e5));   // days
+const pricesAsOf = (short) => PRICES_AT
+  ? PRICES_AT.toLocaleString("en-CA", short ? {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"} : {month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"})
+  : fmt.date(DATA.asOf);
 const PERIODS = {Weekly:52, "Semi-Monthly":24, Monthly:12, Quarterly:4, "Semi-Annual":2, Annual:1};
 const isNum = v => typeof v==="number" && isFinite(v);
 const CATALOG = (DATA.funds||[]).map(f=>{
   const dists = (f.distributions||[]).filter(d=>d && d.payDate && isNum(d.amount));
-  dists.forEach(d=>{ d.status = d.projected ? "est" : d.payDate > DATA.asOf ? "declared" : "paid"; });
+  dists.forEach(d=>{ d.status = d.projected ? "est" : d.payDate > TODAY ? "declared" : "paid"; });
   const actual = dists.filter(d=>!d.projected);
   let ppy = PERIODS[f.frequency];
   if(!ppy){ // infer from spacing of actual payments
@@ -1115,7 +1133,7 @@ function computePortfolio(funds){
     if(rank[d.status] > rank[m.status]) m.status = d.status;
   }));
   const history = [...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month));
-  const yearAgo = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,10);
+  const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   let ttmPaid = 0;
   holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += d.amount*h.fx*h.units; }));
 
@@ -1189,16 +1207,21 @@ function rebuild(){
   P = computePortfolio(FUNDS);
   document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · CAD${P.hasUSD?` · USD at ${FX.toFixed(4)}`:""}`;
   renderSwitcher();
-  const [yy,mm,dd] = DATA.asOf.split("-").map(Number);
-  const dt = new Date(yy,mm-1,dd);
-  document.getElementById("dlMid").innerHTML = `<span class="dl-long">${dt.toLocaleDateString("en-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span><span class="dl-short">${dt.toLocaleDateString("en-CA",{day:"numeric",month:"short",year:"numeric"})}</span>`;
+  renderDateline();
 }
+function renderDateline(){
+  const dt = new Date();
+  const stale = DATA_AGE>=2 ? ` <span class="dl-stale" title="Prices and distributions were last refreshed ${esc(pricesAsOf())}">· prices ${DATA_AGE} days old</span>` : "";
+  document.getElementById("dlMid").innerHTML = `<span class="dl-long">${dt.toLocaleDateString("en-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span><span class="dl-short">${dt.toLocaleDateString("en-CA",{day:"numeric",month:"short",year:"numeric"})}</span>${stale}`;
+}
+// keep the date right if the page is left open past midnight
+setInterval(()=>{ if(isoDay(new Date())!==TODAY) location.reload(); else renderDateline(); }, 60000);
 
 const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let quiet = false;           // true while re-rendering after an edit: skip entrance animations
 let reduceMotion = prefersReduced;
 document.getElementById("footSrc").innerHTML =
-  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>, as of ${fmt.date(DATA.asOf)} · ${CATALOG.length} funds catalogued`;
+  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>, prices as of ${esc(pricesAsOf())} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`;
 
 /* ============ tooltip ============ */
 const tip = document.getElementById("tip");
@@ -1426,7 +1449,7 @@ function positionsSection(){
   const missCost = B.missing.length ? `<p class="note-line">Book cost not entered for <b>${B.missing.map(esc).join(", ")}</b>; gain/loss covers the ${word(B.n)} holding${B.n===1?"":"s"} that ${B.n===1?"has":"have"} one.</p>` : "";
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Market value and book cost</h2>
-      <p>Prices as of ${fmt.date(DATA.asOf)}, in CAD. Book cost is what you entered for each holding.</p></div>
+      <p>Prices as of ${esc(pricesAsOf())}, in CAD${P.hasUSD?` (USD-traded funds converted at ${FX.toFixed(4)})`:""}. Book cost is what you entered for each holding, in CAD.</p></div>
       <button class="btn" data-edit>Edit shares &amp; book cost</button></div>
     <div class="card metrics pos-strip rise">
       <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(P.totalValue,0)}</div><div class="d">${word(P.holdings.filter(h=>h.shares).length)} position${P.holdings.filter(h=>h.shares).length===1?"":"s"}</div></div>
@@ -1441,7 +1464,7 @@ function positionsSection(){
         <thead><tr><th style="padding-left:20px">Holding</th><th>Shares</th><th class="col-hide">Price</th><th>Market value</th><th class="col-hide">Book cost</th><th class="col-hide">Avg cost</th><th>Gain/loss</th><th class="col-hide">Yield on cost</th><th style="padding-right:20px">Income / yr</th></tr></thead>
         <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td style="padding-left:20px"><span class="tkbadge" style="display:inline-block;width:4px;height:14px;vertical-align:-2px;margin-right:8px;background:${colorOf(h.c)}"></span><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}</td>
           <td class="num">${h.shares?h.shares.toLocaleString("en-CA"):`<span class="dim">—</span>`}</td>
-          <td class="num col-hide">${isNum(h.fund.price)?fmt.money(h.fund.price):"—"}${fxOf(h.fund.currency)!==1?" <small>USD</small>":""}</td>
+          <td class="num col-hide">${isNum(h.fund.price)?fmt.money(h.fund.price*h.fx):"—"}${h.fx!==1&&isNum(h.fund.price)?` <small title="Trades in USD; converted at ${FX.toFixed(4)}">US${fmt.money(h.fund.price)}</small>`:""}</td>
           <td class="num">${h.shares?fmt.money(h.value,0):`<span class="dim">—</span>`}</td>
           <td class="num col-hide">${h.bookCost!=null?fmt.money(h.bookCost,0):`<span class="dim">—</span>`}</td>
           <td class="num col-hide">${h.costPerUnit!=null?fmt.money(h.costPerUnit):`<span class="dim">—</span>`}</td>
@@ -1554,12 +1577,26 @@ const quoteLinks = f => [
   {label:"TradingView", href:`https://www.tradingview.com/symbols/${encodeURIComponent(tvSym(f).replace(":","-"))}/`},
   {label:"Google Finance", href:`https://www.google.com/finance/quote/${encodeURIComponent(String(f.ticker).replace(/\./g,"-"))+":"+(f.exchange==="CBOE"?"NEO":"TSE")}`},
 ];
+/* Display currency on fund pages. "" = the fund's own trading currency; "CAD" or "USD" once
+   the viewer picks one with the toggle (remembered in this browser). */
+const CCY_KEY = "ccp-ccy-v1";
+let CCY_PREF = ""; try{ CCY_PREF = localStorage.getItem(CCY_KEY)||""; }catch(e){}
+if(!/^(CAD|USD)$/.test(CCY_PREF)) CCY_PREF = "";
+const nativeCcy = f => fxOf(f.currency)!==1 ? "USD" : "CAD";
+function ccyView(f){
+  const nat = nativeCcy(f), show = CCY_PREF || nat;
+  const k = show===nat ? 1 : nat==="USD" ? FX : 1/FX;      // multiply a native per-unit amount by k
+  return {nat, show, k, converted: show!==nat,
+    note: show===nat ? "" : `Converted from ${nat} at ${FX.toFixed(4)} CAD per USD (today’s rate)`};
+}
+const ccyToggle = v => `<div class="ccy-toggle" role="group" aria-label="Currency">${["CAD","USD"].map(c=>`<button type="button" data-ccy="${c}" aria-pressed="${v.show===c}" class="${v.show===c?"on":""}">${c}</button>`).join("")}</div>`;
 function priceChartSection(f){
+  const v = ccyView(f);
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Price</span><h2 style="margin-top:6px">${esc(f.ticker)} price chart</h2>
-      <p>Interactive chart from TradingView (market data may be delayed). Open the fund on:</p>
+      <p>Interactive chart from TradingView (market data may be delayed), in ${v.show}${v.converted?` (${v.nat} price ${v.nat==="USD"?"×":"÷"} the USD/CAD rate of each day)`:""}. The unit price above is from ${esc(pricesAsOf())}, so it can differ from the chart’s latest point while markets are open. Open the fund on:</p>
       <div class="qlinks">${quoteLinks(f).map(l=>`<a class="btn sm" href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>`).join("")}</div></div></div>
-    <div class="card tv-card rise"><div class="tv-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
+    <div class="card tv-card rise"><div class="tv-bar"><span class="lab">Show prices and distributions in</span>${ccyToggle(v)}</div><div class="tv-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
   </section>`;
 }
 function mountPriceChart(f){
@@ -1573,7 +1610,9 @@ function mountPriceChart(f){
   box.appendChild(inner);
   const sc = document.createElement("script");
   sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"; sc.async = true;
-  sc.textContent = JSON.stringify({autosize:true, symbol:tvSym(f), interval:"D", range:"12M", timezone:"America/Toronto",
+  const v = ccyView(f);
+  const sym = !v.converted ? tvSym(f) : tvSym(f) + (v.nat==="USD" ? "*FX_IDC:USDCAD" : "/FX_IDC:USDCAD");
+  sc.textContent = JSON.stringify({autosize:true, symbol:sym, interval:"D", range:"12M", timezone:"America/Toronto",
     theme: dark?"dark":"light", style:"1", locale:"en", backgroundColor:bg, gridColor:"rgba(127,127,127,0.12)",
     hide_top_toolbar:false, hide_legend:false, hide_side_toolbar:true, allow_symbol_change:false, save_image:false,
     calendar:false, withdateranges:true, support_host:"https://www.tradingview.com"});
@@ -1716,7 +1755,7 @@ function renderSummary(){
   const byShare = P.holdings.slice().sort((a,b)=>b.incomeShare-a.incomeShare);
   const unp = (get, txt) => P.holdings.filter(h=>!isNum(get(h.fund))).map(h=>({ticker:h.fund.ticker, color:colorOf(h.c), text:txt(h.fund)}));
   const fallbackIncome = P.holdings.filter(h=>h.incomeBasis!=="latest").map(h=>h.fund.ticker);
-  const firstMonth = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,7);
+  const firstMonth = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,7);
   const hist = P.history.filter(m=>m.month>=firstMonth);
   const upcoming = P.history.filter(m=>m.status!=="paid").slice(0,4);
   const hasEst = hist.some(m=>m.status==="est"), hasDecl = hist.some(m=>m.status==="declared");
@@ -1726,7 +1765,7 @@ function renderSummary(){
   ${breadcrumb([BC_ROOT,{label:activePortfolio().name}])}
   <div class="pf-headline rise"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button>${STATE.portfolios.length>1?`<span class="pf-count">${STATE.portfolios.length} portfolios · switch at the top</span>`:""}</div>
   <section class="lede rise">
-    <div><span class="eyebrow">Statement summary · ${fmt.date(DATA.asOf)}</span><p class="lede-text">${S.head}</p></div>
+    <div><span class="eyebrow">Statement summary · ${fmt.date(TODAY)} <span class="asof">· prices as of ${esc(pricesAsOf(true))}</span></span><p class="lede-text">${S.head}</p></div>
     <p class="lede-deck">${S.deck}</p>
   </section>
 
@@ -1924,12 +1963,14 @@ function renderDetail(ticker){
   currentTicker = ticker;
   const f = h.fund, idx = h.idx, col = colorOf(h.c);
   const dists = f.distributions, actual = f._actual;
-  const yearAgo = new Date(Date.parse(DATA.asOf) - 365*864e5).toISOString().slice(0,10);
+  const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   const ttm = dists.filter(d=>d.status==="paid" && d.payDate>yearAgo).reduce((s,d)=>s+d.amount,0);
   const latest = actual[0], first = actual[actual.length-1];
   const growth = latest && first && actual.length>1 ? (latest.amount/first.amount-1)*100 : null;
   const nextPay = actual.filter(d=>d.status==="declared").map(d=>d.payDate).sort()[0];
-  const ccy = fxOf(f.currency)!==1 ? "USD" : "CAD";
+  const ccy = nativeCcy(f);              // trading currency
+  const cv = ccyView(f), K = cv.k, show = cv.show;
+  const cvNote = cv.converted ? `<div class="lab fx-conv">${esc(cv.note)}</div>` : "";
   const basis = P.mode==="equal" ? `${fmt.money(h.value,0)} allocated` : h.shares ? `${h.shares.toLocaleString("en-CA")} shares` : "Shares not entered";
   const n = P.holdings.length;
   const prev = P.holdings[(idx-1+n)%n], next = P.holdings[(idx+1)%n];
@@ -1946,9 +1987,11 @@ function renderDetail(ticker){
       <div class="dtags">${[f.category, f.strategy, f.frequency?f.frequency+" distributions":"", ccy, f.currencyHedging].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
     </div>
     <div class="dprice">
-      <div class="k">Unit price · ${ccy}</div>
-      <div class="v num">${isNum(f.price)?fmt.money(f.price):"—"}</div>
-      ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">52-week ${fmt.money(f.wkLow)} – ${fmt.money(f.wkHigh)}</div>`:""}
+      <div class="k">Unit price · ${show}${ccyToggle(cv)}</div>
+      <div class="v num">${isNum(f.price)?fmt.money(f.price*K):"—"}</div>
+      <div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">As of ${esc(pricesAsOf())}${cv.converted&&isNum(f.price)?` · ${fmt.money(f.price)} ${ccy}`:""}</div>
+      ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px">52-week ${fmt.money(f.wkLow*K)} – ${fmt.money(f.wkHigh*K)}</div>`:""}
+      ${cvNote}
       <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on coveredcalldirectory.com ↗</a>
       <a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>
     </div>
@@ -1992,10 +2035,10 @@ function renderDetail(ticker){
         <div>
           <span class="eyebrow">Distribution history</span>
           <h2 style="margin-top:6px">Per unit, by pay date</h2>
-          <div class="lab" style="margin-top:4px">In ${ccy}. Actual payments, then the site’s projected estimates.</div>
+          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. Actual payments, then the site’s projected estimates.</div>
         </div>
         <div style="text-align:right">
-          <div class="big num">${latest?fmt.money(latest.amount,4):"—"}</div>
+          <div class="big num">${latest?fmt.money(latest.amount*K,4):"—"}</div>
           <div class="lab">${latest?`latest${growth!=null?` · <span class="${growth>=0?"chg-up":"chg-down"}">${growth>=0?"+":""}${growth.toFixed(1)}%</span> over ${actual.length} payments`:""}`:"no payments published"}</div>
         </div>
       </div>
@@ -2010,12 +2053,12 @@ function renderDetail(ticker){
         <dt>Projected annual income</dt><dd>${fmt.money(h.annualIncome)} CAD</dd>
         <dt>${P.mode==="equal"?"Basis":"Shares"}</dt><dd>${basis}</dd>
         ${P.mode==="shares"?`<dt>Market value</dt><dd>${h.shares?fmt.money(h.value)+" CAD":"—"}</dd>
-        <dt>Book cost</dt><dd>${h.bookCost!=null?fmt.money(h.bookCost):`<button class="linkbtn" data-edit>Add</button>`}</dd>
-        ${h.bookCost!=null?`<dt>Average cost per share</dt><dd>${fmt.money(h.costPerUnit,4)}</dd>
+        <dt>Book cost</dt><dd>${h.bookCost!=null?fmt.money(h.bookCost)+" CAD":`<button class="linkbtn" data-edit>Add</button>`}</dd>
+        ${h.bookCost!=null?`<dt>Average cost per share</dt><dd>${fmt.money(h.costPerUnit,4)} CAD${ccy==="USD"?` <small class="dim">≈ US${fmt.money(h.costPerUnit/FX,4)}</small>`:""}</dd>
         <dt>Unrealized gain/loss</dt><dd class="${gainCls(h.gain)}">${signMoney(h.gain,2)} · ${signPct(h.gainPct)}</dd>
         <dt>Yield on cost</dt><dd>${fmt.pct(h.yieldOnCost,2)}</dd>`:""}`:""}
-        <dt>Annualized per unit</dt><dd>${h.annualPerUnit?fmt.money(h.annualPerUnit,4)+(ccy==="USD"?" USD":""):"—"}</dd>
-        <dt>Trailing 12 months paid, per unit</dt><dd>${ttm?fmt.money(ttm,4):"—"}</dd>
+        <dt>Annualized per unit</dt><dd>${h.annualPerUnit?fmt.money(h.annualPerUnit*K,4)+" "+show:"—"}</dd>
+        <dt>Trailing 12 months paid, per unit</dt><dd>${ttm?fmt.money(ttm*K,4)+" "+show:"—"}</dd>
         <dt>Next pay date</dt><dd>${nextPay?fmt.date(nextPay):"—"}</dd>
         <dt>Inception</dt><dd>${f.inception?fmt.date(f.inception):"—"}</dd>
         <dt>Underlying holdings</dt><dd>${isNum(f.holdingsCount)?f.holdingsCount:"—"}</dd>
@@ -2028,7 +2071,7 @@ function renderDetail(ticker){
     <div class="section-head"><div><span class="eyebrow">Distribution record</span><h2 style="margin-top:6px">${actual.length} distribution${actual.length===1?"":"s"}${dists.length>actual.length?` <span style="font-size:.6em;color:var(--ink-3);font-weight:500">+ ${dists.length-actual.length} estimated</span>`:""}</h2></div></div>
     <div class="card table-card">
       ${dists.length?`<table class="dtable">
-        <thead><tr><th scope="col"><span class="plain">Ex-date</span></th><th scope="col"><span class="plain">Pay date</span></th><th scope="col"><span class="plain">Amount</span></th><th scope="col"><span class="plain">Change</span></th></tr></thead>
+        <thead><tr><th scope="col"><span class="plain">Ex-date</span></th><th scope="col"><span class="plain">Pay date</span></th><th scope="col"><span class="plain">Amount (${show})</span></th><th scope="col"><span class="plain">Change</span></th></tr></thead>
         <tbody id="dBody"></tbody>
       </table>
       ${dists.length>12?`<button class="more" id="more">Show all ${dists.length} rows</button>`:""}`:`<div class="nodata" style="height:120px;border:0">No distributions published for this fund</div>`}
@@ -2049,20 +2092,25 @@ function renderDetail(ticker){
       const cls = ch==null?"chg-flat":ch>0.005?"chg-up":ch<-0.005?"chg-down":"chg-flat";
       const txt = ch==null?"—":Math.abs(ch)<0.005?"0.0%":(ch>0?"▲ ":"▼ ")+Math.abs(ch).toFixed(1)+"%";
       const tag = d.status==="declared"?'<span class="declared">Declared</span>':d.status==="est"?'<span class="estimated">Estimated</span>':"";
-      return `<tr style="cursor:default;${d.status==="est"?"color:var(--ink-3)":""}"><td class="num">${fmt.date(d.exDate||d.payDate)}${tag}</td><td class="num">${fmt.date(d.payDate)}</td><td class="num"><b>${fmt.money(d.amount,4)}</b></td><td class="num ${cls}">${txt}</td></tr>`;
+      return `<tr style="cursor:default;${d.status==="est"?"color:var(--ink-3)":""}"><td class="num">${fmt.date(d.exDate||d.payDate)}${tag}</td><td class="num">${fmt.date(d.payDate)}</td><td class="num"><b>${fmt.money(d.amount*K,4)}</b></td><td class="num ${cls}">${txt}</td></tr>`;
     }).join("");
     body.innerHTML = rowsHtml(12);
     const more = document.getElementById("more");
     if(more) more.addEventListener("click",()=>{ showAll=!showAll; body.innerHTML = rowsHtml(showAll?dists.length:12); more.textContent = showAll?"Show fewer":`Show all ${dists.length} rows`; });
   }
-  const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount,status:d.status,date:d}));
+  const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount*K,status:d.status,date:d}));
   observers.push(barChart(document.getElementById("fChart"), series, {
     color:col, yw:58, yfmt:(v,step)=>"$"+v.toFixed(step<0.01?3:2), label:`${f.ticker} distribution history`,
-    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit${ccy==="USD"?" (USD)":""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?"<br>Estimated by coveredcalldirectory.com":""}`
+    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?"<br>Estimated by coveredcalldirectory.com":""}`
   }));
   wireGauge(app);
   wireTaxCard(f, h);
   mountPriceChart(f);
+  app.querySelectorAll("[data-ccy]").forEach(b=>b.addEventListener("click",()=>{
+    const c = b.dataset.ccy; if(c===show) return;
+    CCY_PREF = c; try{ localStorage.setItem(CCY_KEY, c); }catch(e){}
+    const y = window.scrollY; quiet = true; route(); quiet = false; window.scrollTo(0,y);
+  }));
 
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }

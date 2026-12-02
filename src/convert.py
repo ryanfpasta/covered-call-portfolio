@@ -1,35 +1,68 @@
-import json,re,sys
-d=json.load(open(sys.argv[1] if len(sys.argv)>1 else 'catalog-raw.json'))
-C=d['cols']
+"""Convert coveredcalldirectory.com's public catalogue feed into ../data/catalog.json.
+
+Usage:  python3 convert.py raw.json
+raw.json is https://coveredcalldirectory.com/api/data-CA.json?light=1 saved as-is
+(an older column-packed export with "cols" is also accepted).
+Then run build.py to rebuild index.html and version.json.
+"""
+import datetime, json, os, re, sys
+from zoneinfo import ZoneInfo
+
+here = os.path.dirname(os.path.abspath(__file__))
+d = json.load(open(sys.argv[1] if len(sys.argv) > 1 else 'catalog-raw.json', encoding='utf-8'))
+
 def rng(s):
-    n=[float(x) for x in re.findall(r'\d+(?:\.\d+)?',s or '')]
-    return round(sum(n)/len(n),1) if n else None
+    n = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', s or '')]
+    return round(sum(n)/len(n), 1) if n else None
 def money(s):
     if not s: return None
-    if s=='At-The-Money': return 0.0
+    if s == 'At-The-Money': return 0.0
     if 'OTM' in s or 'ATM' in s: return rng(s)
     return None
-def lev(on,s):
+def lev(on, s):
     if not on: return 0
-    n=re.findall(r'\d+',s or ''); return float(n[0]) if n else None
-out=[]
-for r in d['funds']:
-    f=dict(zip(C,r))
-    cur='USD' if f['tradedIn']=='$USD' else 'CAD'
-    out.append(dict(ticker=f['ticker'],name=f['name'],provider=f['provider'],exchange=f['exchange'],
-      category=f['sectors'].split('|')[0] if f['sectors'] else '',sectors=[s for s in f['sectors'].split('|') if s],
-      strategy=f['strategyType'],currency=cur,currencyHedging=f['currencyHedging'],
-      price=f['price'],prevClose=f['prevClose'],wkHigh=f['wkHigh'],wkLow=f['wkLow'],
-      distributionYield=f['yield'],mer=f['mer'],aum=round(f['aumM']*1e6) if f['aumM'] is not None else None,aumCurrency=f['aumCurrency'] or 'CAD',
-      coverage=rng(f['callWritePct']) if f['callWritePct'] not in (None,'Flexible','Aggressive') else None,coverageText=f['callWritePct'] or '',
-      moneyness=f['callStyle'] or '',moneynessOtmPct=money(f['callStyle']),
-      leverage=lev(f['leverage'],f['leveragePct']),leverageText=(f['leveragePct'] if f['leverage'] else 'None'),
-      frequency=f['distFreq'],latestDist=f['latestDist'],distStreak=f['distStreak'],inception=f['inception'],holdingsCount=f['holdings'],
-      website=f['website'],shares=None,
-      url='https://coveredcalldirectory.com/ca/etf/'+f['ticker'].lower().replace('.','-'),
-      distributions=sorted([dict(exDate=a,payDate=b,amount=c,projected=bool(p)) for a,b,c,p in f['dist']],key=lambda x:x['exDate'],reverse=True)))
-res=dict(asOf=d['updated'][:10],updated=d['updated'],fx=d['fx'],source='coveredcalldirectory.com',funds=out)
-json.dump(res,open('catalog.json','w'),separators=(',',':'))
-print(len(out), sum(1 for x in out if x['coverage'] is None), sum(1 for x in out if x['moneynessOtmPct'] is None), len(json.dumps(res,separators=(',',':'))))
-for t in ['HMAX','ZWC','HDIF','TSLY','QMAX','ENCC']:
-    x=next((x for x in out if x['ticker']==t),None); print(t, x and {k:x[k] for k in ['price','distributionYield','mer','aum','coverage','coverageText','moneyness','moneynessOtmPct','leverage']})
+    n = re.findall(r'\d+', s or ''); return float(n[0]) if n else None
+
+def rows():
+    if 'cols' in d:   # old column-packed export
+        for r in d['funds']:
+            f = dict(zip(d['cols'], r))
+            f['sectors'] = [s for s in (f.get('sectors') or '').split('|') if s]
+            f['aum'] = f.get('aumM')
+            f['dists'] = [dict(exDate=a, payDate=b, amount=c, projected=bool(p)) for a, b, c, p in f['dist']]
+            yield f
+    else:             # public light feed
+        for f in d['funds']:
+            f = dict(f)
+            f['dists'] = [dict(exDate=x.get('date'), payDate=x.get('payDate') or x.get('date'), amount=x.get('amount'),
+                               projected=bool(x.get('projected') or x.get('estimated')),
+                               **({'special': True} if x.get('special') else {}))
+                          for x in f.get('distHistory') or [] if x.get('amount') is not None]
+            yield f
+
+out = []
+for f in rows():
+    t = f['ticker']
+    cur = 'USD' if f.get('tradedIn') == '$USD' or t.endswith('.U') else 'CAD'
+    cw = f.get('callWritePct')
+    out.append(dict(ticker=t, name=f['name'], provider=f['provider'], exchange=f['exchange'],
+      category=f['sectors'][0] if f['sectors'] else '', sectors=f['sectors'],
+      strategy=f.get('strategyType'), currency=cur, currencyHedging=f.get('currencyHedging'),
+      price=f.get('price'), prevClose=f.get('prevClose'), wkHigh=f.get('wkHigh'), wkLow=f.get('wkLow'),
+      distributionYield=f.get('yield'), mer=f.get('mer'),
+      aum=round(f['aum']*1e6) if f.get('aum') is not None else None, aumCurrency=f.get('aumCurrency') or 'CAD',
+      coverage=rng(cw) if cw not in (None, 'Flexible', 'Aggressive') else None, coverageText=cw or '',
+      moneyness=f.get('callStyle') or '', moneynessOtmPct=money(f.get('callStyle')),
+      leverage=lev(f.get('leverage'), f.get('leveragePct')), leverageText=(f.get('leveragePct') if f.get('leverage') else 'None'),
+      frequency=f.get('distFreq'), latestDist=f.get('latestDist'), distStreak=f.get('distStreak'), inception=f.get('inception'),
+      holdingsCount=f.get('holdings'), website=f.get('website'), shares=None,
+      url='https://coveredcalldirectory.com/ca/etf/'+t.lower().replace('.', '-'),
+      distributions=sorted(f['dists'], key=lambda x: x['exDate'] or '', reverse=True)))
+
+updated = d['updated']
+# the market date the prices belong to, in Toronto time (an evening UTC update is still that day in Canada)
+when = datetime.datetime.fromisoformat(updated.replace('Z', '+00:00')).astimezone(ZoneInfo('America/Toronto'))
+res = dict(asOf=when.date().isoformat(), updated=updated, fx=d['fx'], source='coveredcalldirectory.com', funds=out)
+path = os.path.join(here, '..', 'data', 'catalog.json')
+json.dump(res, open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+print(f"{len(out)} funds, as of {res['asOf']} (updated {updated}), USD/CAD {d['fx'].get('usdCad')}, {sum(1 for x in out if x['currency']=='USD')} USD funds")
