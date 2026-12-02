@@ -35,6 +35,7 @@ The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml` builds t
 - `src/build.py` — embeds `data/catalog.json` into the page and writes `index.html` and `version.json`: `cd src && python3 build.py`
 - `desktop/` — the Windows app (`main.js`, `preload.js`); `npm install && npm start` runs it from source
 - `src/convert.py` — turns a raw directory snapshot into `data/catalog.json`
-- `data/catalog.json` — fund catalog snapshot (484 funds)
+- `data/catalog.json` — fund catalog snapshot (the directory's 484 funds plus any added by hand)
+- `data/extra-funds.json` — funds the directory doesn't list, added by hand from the provider's own site (Canadian Banc Corp., BK). `convert.py` and `build.py` merge them into the catalog, `src/prices.py` refreshes their prices and `src/extra_funds.py` adds each new distribution
 
 Figures are indicative and for information only. They are not investment advice.
