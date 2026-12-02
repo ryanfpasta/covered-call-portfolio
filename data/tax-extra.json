@@ -1,0 +1,21 @@
+{
+ "about": "Official tax breakdowns for funds that tax/scrape.py doesn't collect (usually the hand-added funds in extra-funds.json). build.py lays them over data/tax.json, so the yearly scrape doesn't drop them. Same shape as tax.json's funds; figures exactly as filed. Next year: the issuer's T5/T3 filing on CDS (ctbsext.posttrade.cds.ca, filed by the end of February).",
+ "funds": {
+  "BK": {
+   "year": 2025,
+   "provider": "Quadravest",
+   "source": "https://ctbsext.posttrade.cds.ca/ctbsExt/?lang=en",
+   "doc": "CDS Innovations tax breakdown filing (T5, 2025, Canadian Banc Corp. Class A Shares, CUSIP 13536V107, filed Jan 30 2026)",
+   "perUnit": {
+    "elig": 1.58193,
+    "capGain": 0.25571,
+    "total": 1.83764
+   },
+   "pct": {
+    "elig": 86.0849,
+    "capGain": 13.9151
+   },
+   "note": "Quadravest doesn't post this on its own site. It comes from the filing Quadravest made with CDS Innovations, part of TMX Group (operator of the Toronto Stock Exchange), where Canadian funds and split-share companies are required to publish how each year's payouts are taxed. A T5 is the Canadian tax slip for dividends: Canadian investors see these same figures on the slip from their broker. Amounts are per share as paid in 2025, before the later share splits, so the shares are what matter. Outside Canada these Canadian categories don't carry over: a US investor, for example, generally reports the whole payment as foreign dividends, and Canada may withhold tax first. Check with a tax adviser."
+  }
+ }
+}
