@@ -1280,7 +1280,7 @@ const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let quiet = false;           // true while re-rendering after an edit: skip entrance animations
 let reduceMotion = prefersReduced;
 document.getElementById("footSrc").innerHTML =
-  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>, prices as of ${esc(pricesAsOf())} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`;
+  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>${DATA.pricesSource?`; prices from ${esc(DATA.pricesSource)}`:""}, prices as of ${esc(pricesAsOf())} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`;
 
 // CAD/USD switches (header, fund page, chart): one choice for the whole app
 document.addEventListener("click", e=>{

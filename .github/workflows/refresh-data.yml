@@ -1,6 +1,8 @@
-# Refreshes prices and distributions from coveredcalldirectory.com's public catalogue feed once a day,
+# Refreshes prices, 52-week ranges and USD/CAD from Yahoo Finance once a day (src/prices.py),
 # rebuilds index.html and version.json, and pushes to main so the website (and the desktop app,
 # which reads version.json on start-up) pick up the new data. Runs on GitHub, so no PC needs to be on.
+# Distributions still come from coveredcalldirectory.com (src/convert.py, run by hand): that site
+# doesn't allow downloads from GitHub's servers.
 # Can also be run by hand: Actions > Refresh data > Run workflow.
 name: Refresh data
 
@@ -26,19 +28,11 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Download the public catalogue feed
+      - name: Refresh prices and rebuild
         run: |
-          curl -fsSL --retry 3 --retry-delay 20 -m 60 \
-            -H 'Accept: application/json' \
-            -A 'covered-call-portfolio daily refresh (github.com/ryanfpasta/covered-call-portfolio)' \
-            'https://coveredcalldirectory.com/api/data-CA.json?light=1' -o "$RUNNER_TEMP/raw.json"
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['funds']), 'funds, updated', d.get('updated'))" "$RUNNER_TEMP/raw.json"
-
-      - name: Convert and rebuild
-        run: |
-          python3 src/convert.py "$RUNNER_TEMP/raw.json"
+          python3 src/prices.py | tee -a "$GITHUB_STEP_SUMMARY"
           if git diff --quiet -- data/catalog.json; then
-            echo "No new data since the last refresh." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "No new prices since the last refresh." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "CHANGED=0" >> "$GITHUB_ENV"
           else
             python3 src/build.py | tee -a "$GITHUB_STEP_SUMMARY"
@@ -51,5 +45,5 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add data/catalog.json index.html version.json
-          git commit -m "Daily data refresh: prices as of $(python3 -c "import json; print(json.load(open('data/catalog.json'))['asOf'])")"
+          git commit -m "Daily price refresh: prices as of $(python3 -c "import json; print(json.load(open('data/catalog.json'))['asOf'])")"
           git push
