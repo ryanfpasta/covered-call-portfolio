@@ -2059,7 +2059,7 @@ function renderDetail(ticker){
       <div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">As of ${esc(pricesAsOf())}${cv.converted&&isNum(f.price)?` · ${fmt.money(f.price)} ${ccy}`:""}</div>
       ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px">52-week ${fmt.money(f.wkLow*K)} – ${fmt.money(f.wkHigh*K)}</div>`:""}
       ${cvNote}
-      <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on coveredcalldirectory.com ↗</a>
+      <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>
       <a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>
     </div>
   </section>
@@ -2103,7 +2103,7 @@ function renderDetail(ticker){
         <div>
           <span class="eyebrow">Distribution history</span>
           <h2 style="margin-top:6px">Per unit, by pay date</h2>
-          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. Actual payments, then the site’s projected estimates.</div>
+          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. Actual payments, then ${f.manual?"estimates that repeat the latest payment":"the site’s projected estimates"}.</div>
         </div>
         <div style="text-align:right">
           <div class="big num">${latest?fmt.money(latest.amount*K,4):"—"}</div>
@@ -2131,6 +2131,7 @@ function renderDetail(ticker){
         <dt>Inception</dt><dd>${f.inception?fmt.date(f.inception):"—"}</dd>
         <dt>Underlying holdings</dt><dd>${isNum(f.holdingsCount)?f.holdingsCount:"—"}</dd>
         <dt>Provider site</dt><dd>${host?`<a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>`:"—"}</dd>
+        ${f.note?`<dt>About this listing</dt><dd style="font-size:13px;line-height:1.5">${esc(f.note)}</dd>`:""}
       </dl>
     </div>
   </section>
@@ -2169,7 +2170,7 @@ function renderDetail(ticker){
   const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount*K,status:d.status,date:d}));
   observers.push(barChart(document.getElementById("fChart"), series, {
     color:col, yw:58, yfmt:(v,step)=>"$"+v.toFixed(step<0.01?3:2), label:`${f.ticker} distribution history`,
-    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?"<br>Estimated by coveredcalldirectory.com":""}`
+    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?(f.manual?"<br>Estimated: repeats the latest payment":"<br>Estimated by coveredcalldirectory.com"):""}${isNum(s.date.asPaid)?`<br>${fmt.money(s.date.asPaid,5)} as paid, before later share splits`:""}`
   }));
   wireGauge(app);
   wireTaxCard(f, h);
@@ -2652,7 +2653,7 @@ function scrDetail(r){
       </dl>
       <div class="acts">
         ${r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(f.ticker)}" ${scrTarget().id===STATE.active?"":"data-openpf"}>Open in ${esc(scrTarget().name)}</a>`:`<button class="btn sm primary" data-addc="${esc(f.ticker)}">+ Add to ${esc(scrTarget().name)}</button>`}
-        <a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">coveredcalldirectory.com ↗</a>
+        <a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>
         <a class="btn sm" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener">Yahoo Finance ↗</a>
       </div>
     </div></div>`;

@@ -15,6 +15,11 @@ src_path = os.path.join(here, 'dashboard.src.html')
 data_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'data', 'catalog.json')
 data = json.load(open(data_path, encoding='utf-8'))
 assert isinstance(data.get('funds'), list) and data['funds'], 'catalog has no funds'
+# funds the directory doesn't list (data/extra-funds.json), in case the catalog predates them
+extra_path = os.path.join(root, 'data', 'extra-funds.json')
+if os.path.exists(extra_path):
+    have = {f['ticker'] for f in data['funds']}
+    data['funds'] += [x['fund'] for x in json.load(open(extra_path, encoding='utf-8'))['funds'] if x['fund']['ticker'] not in have]
 src = open(src_path, encoding='utf-8').read()
 assert src.count('/*__DATA__*/') == 1, 'data placeholder missing'
 assert src.count('/*__BUILD__*/') == 1, 'build placeholder missing'
