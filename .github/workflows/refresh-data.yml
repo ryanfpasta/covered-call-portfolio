@@ -8,7 +8,11 @@ name: Refresh data
 
 on:
   schedule:
-    - cron: '40 2 * * 2-6'   # 02:40 UTC Tue-Sat = evening in Toronto, after each trading day's close
+    # Markets close at 4 PM Toronto/New York time (21:00 UTC in winter, 20:00 UTC in summer).
+    # GitHub can start scheduled runs late, so there are three tries; a run with nothing new commits nothing.
+    - cron: '25 21 * * 1-5'  # 21:25 UTC Mon-Fri = 4:25 PM Toronto in winter (5:25 PM in summer)
+    - cron: '30 23 * * 1-5'  # 23:30 UTC Mon-Fri = 6:30 PM Toronto in winter, a second try
+    - cron: '40 2 * * 2-6'   # 02:40 UTC Tue-Sat = 9:40 PM Toronto, a last try for the day
   workflow_dispatch:
 
 permissions:

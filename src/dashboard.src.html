@@ -1023,7 +1023,13 @@ function cleanDists(list){
     seen.add(d.payDate); return true;
   }).sort((a,b)=>(b.exDate||b.payDate).localeCompare(a.exDate||a.payDate));
 }
-const CATALOG = (DATA.funds||[]).map(f=>{
+const CATALOG = (DATA.funds||[]).map(f0=>{
+  /* A few USD units pay their distributions in CAD (Global X's Cboe Canada .U units: same CAD amount as
+     the CAD units). Convert those amounts to the currency the units trade in, so income and yield compare
+     like with like. paidIn/paidAmount keep the declared figure. */
+  const dc = f0.distCurrency ? fxOf(f0.distCurrency)/fxOf(f0.currency) : 1;
+  const f = dc===1 ? f0 : {...f0, latestDist: isNum(f0.latestDist) ? f0.latestDist*dc : f0.latestDist,
+    distributions: (f0.distributions||[]).map(d=>isNum(d.amount) ? {...d, amount:d.amount*dc, paidIn:f0.distCurrency, paidAmount:d.amount} : d)};
   const dists = cleanDists(f.distributions);
   dists.forEach(d=>{ d.status = d.projected ? "est" : d.payDate > TODAY ? "declared" : "paid"; });
   const actual = dists.filter(d=>!d.projected);
@@ -2117,6 +2123,8 @@ function renderDetail(ticker){
       <div class="k">Unit price · ${show}${ccyToggle(cv)}</div>
       <div class="v num">${isNum(f.price)?fmt.money(f.price*K):"—"}</div>
       <div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">As of ${esc(pricesAsOf())}${cv.converted&&isNum(f.price)?` · ${fmt.money(f.price)} ${ccy}`:""}</div>
+      ${f.priceDate && f.priceDate < DATA.asOf ? `<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px" title="No trades since then, so this is the last price it traded at">Last traded ${esc(fmt.date(f.priceDate))}</div>` : ""}
+      ${f.distCurrency && f.distCurrency!==f.currency ? `<div class="lab fx-conv">Distributions are declared in ${esc(f.distCurrency)} and shown here in ${esc(ccy)} at ${FX.toFixed(4)} CAD per USD.</div>` : ""}
       ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px">52-week ${fmt.money(f.wkLow*K)} – ${fmt.money(f.wkHigh*K)}</div>`:""}
       ${cvNote}
       <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>

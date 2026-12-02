@@ -40,6 +40,11 @@ def rows():
                           for x in f.get('distHistory') or [] if x.get('amount') is not None]
             yield f
 
+# USD units whose distributions are declared in CAD (Global X's Cboe Canada .U units pay the CAD units' amount,
+# per Global X's distribution announcements). The directory lists their price in CAD too; prices.py replaces
+# it with the USD trading price, and the page converts these distributions to USD.
+DIST_IN_CAD = {'BCCC.U', 'BCCL.U', 'RSCC.U'}
+
 out = []
 for f in rows():
     t = f['ticker']
@@ -57,7 +62,8 @@ for f in rows():
       frequency=f.get('distFreq'), latestDist=f.get('latestDist'), distStreak=f.get('distStreak'), inception=f.get('inception'),
       holdingsCount=f.get('holdings'), website=f.get('website'), shares=None,
       url='https://coveredcalldirectory.com/ca/etf/'+t.lower().replace('.', '-'),
-      distributions=sorted(f['dists'], key=lambda x: x['exDate'] or '', reverse=True)))
+      distributions=sorted(f['dists'], key=lambda x: x['exDate'] or '', reverse=True),
+      **({'distCurrency': 'CAD'} if t in DIST_IN_CAD else {})))
 
 updated = d['updated']
 # the market date the prices belong to, in Toronto time (an evening UTC update is still that day in Canada)
