@@ -1,7 +1,7 @@
 {
-  "build": "2026-12-03T03:50:44Z",
-  "sha256": "950ff43d49658844812a3fc1caf3075207eb9aa5cb5ba3892ee5483f43bb35b6",
-  "bytes": 1266620,
+  "build": "2026-12-03T04:25:23Z",
+  "sha256": "0d729ae9890cf985f6859cb1a390bb92e6284e83af98c255222bc71389ac2a52",
+  "bytes": 1266485,
   "asOf": "2026-12-02",
   "app": "1.0.3",
   "appUrl": "https://github.com/ryanfpasta/covered-call-portfolio/releases/latest"

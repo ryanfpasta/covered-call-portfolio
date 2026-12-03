@@ -2,6 +2,8 @@
 
 A dashboard for a portfolio of Canadian covered call ETFs, built on data from [coveredcalldirectory.com](https://coveredcalldirectory.com/).
 
+Live at **https://coveredcallportfolio.com/** (GitHub Pages, custom domain set by the `CNAME` file; the old ryanfpasta.github.io address redirects there).
+
 It shows the portfolio's projected income, distribution yield, MER, combined AUM, coverage, moneyness and leverage. It also has a chart of each fund's share of distributions, the monthly distribution history, and a holdings table. Click any holding for its full detail page.
 
 Use **Edit portfolio** to:

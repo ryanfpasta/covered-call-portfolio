@@ -12,7 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 
-const SITE = process.env.CCP_SITE || 'https://ryanfpasta.github.io/covered-call-portfolio/'; // CCP_SITE: tests only
+const SITE = process.env.CCP_SITE || 'https://coveredcallportfolio.com/'; // CCP_SITE: tests only
 const RELEASES = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest';
 const FILE_NAME = 'My Portfolios.json';
 // Microsoft Store copy: the Store updates the app itself, so it never offers an installer.

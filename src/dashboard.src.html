@@ -901,7 +901,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     <div id="footRegion"></div>
     <div id="footApp"></div>
     <div id="footVer" class="foot-ver"></div>
-    <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital. <a href="https://ryanfpasta.github.io/covered-call-portfolio/privacy.html" target="_blank" rel="noopener">Privacy</a></div>
+    <div>Figures are indicative and for information only. Not investment advice. Distributions may include return of capital. <a href="https://coveredcallportfolio.com/privacy.html" target="_blank" rel="noopener">Privacy</a></div>
   </footer>
 </div>
 <div class="tip" id="tip" role="tooltip"></div>
@@ -2426,7 +2426,7 @@ drList.addEventListener("change", e=>{
   commit(filled ? `${t}: cost per share set to today’s price. Change it if you know what you paid` : null, {keepEditor:true}); // the drawer is not redrawn, so Tab moves on naturally
 });
 /* purchase date -> that day's close as the default cost per share */
-const CLOSES_URL = location.protocol.startsWith("http") && /github\.io$/.test(location.hostname) ? "data/closes/" : "https://ryanfpasta.github.io/covered-call-portfolio/data/closes/";
+const CLOSES_URL = location.protocol.startsWith("http") ? "data/closes/" : "https://coveredcallportfolio.com/data/closes/";
 const closesCache = new Map();
 function loadCloses(name){
   if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?d=" + encodeURIComponent(DATA.asOf||""))
@@ -2576,7 +2576,7 @@ function showVersion(build){
   let app = ""; try{ const i = DESKTOP && DESKTOP.info(); if(i && i.appVersion) app = ` · desktop app v${i.appVersion}`; }catch(e){}
   el.innerHTML = `<span title="Dashboard built ${esc(build)}">${label}</span>${app} <span id="verState"></span>`;
   // version.json on the website names the newest build (GitHub Pages allows reading it from the app too)
-  const url = location.protocol.startsWith("http") && /github\.io$/.test(location.hostname) ? "version.json" : "https://ryanfpasta.github.io/covered-call-portfolio/version.json";
+  const url = location.protocol.startsWith("http") ? "version.json" : "https://coveredcallportfolio.com/version.json";
   fetch(url + "?t=" + Date.now(), {cache:"no-store"}).then(r=>r.ok?r.json():null).then(v=>{
     const st = document.getElementById("verState"); if(!st || !v || !v.build) return;
     if(v.build <= build) st.innerHTML = `· <span class="ver-ok">latest ✓</span>`;
@@ -2588,7 +2588,7 @@ function showVersion(build){
 /* ---- Desktop app vs website ---- */
 (function(){
   const where = document.getElementById("drWhere"), foot = document.getElementById("footApp");
-  const APP_URL = "https://github.com/ryanfpasta/covered-call-portfolio/releases/latest";
+  const APP_URL = "https://apps.microsoft.com/detail/9MZWH4NM1393";   // Microsoft Store page
   const build = (document.querySelector('meta[name="ccp-build"]')||{}).content || "";
   showVersion(build);
   if(!DESKTOP){
