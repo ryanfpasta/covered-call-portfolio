@@ -1,22 +1,25 @@
 """Refresh prices, 52-week ranges and the USD/CAD rate in ../data/catalog.json from Yahoo Finance.
 
 Usage:  python3 prices.py      (then run build.py)
+Also writes ../data/closes/<TICKER>.json (5 years of daily closes per fund, plus USDCAD.json), which the
+holding editor reads to default a cost per share to the close on the purchase date the investor picks.
 Run after each trading day's close (about 4:25 PM Toronto, with later retries) by .github/workflows/refresh-data.yml. Distributions, MERs and the rest still come
 from coveredcalldirectory.com (convert.py), which doesn't allow downloads from GitHub's servers.
 A fund's distribution yield is rescaled to the new price (latest distribution x payments per year
 over price, as the directory computes it). Nothing is written if fewer than 80% of prices came back.
 """
-import datetime, json, os, sys, time, urllib.request, urllib.parse
+import datetime, glob, json, os, sys, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
 here = os.path.dirname(os.path.abspath(__file__))
 path = os.path.join(here, '..', 'data', 'catalog.json')
+closes_dir = os.path.join(here, '..', 'data', 'closes')
 cat = json.load(open(path, encoding='utf-8'))
 UA = 'Mozilla/5.0 (compatible; covered-call-portfolio daily price refresh)'
 
-def chart(sym):
-    url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=1y&interval=1d'
+def chart(sym, rng='5y'):
+    url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=' + rng + '&interval=1d'
     for attempt in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=20) as r:
@@ -32,6 +35,17 @@ def yahoo_sym(f):  # same rule as the page: TSX -> .TO, Cboe Canada -> .NE, HBF.
 
 TZ = ZoneInfo('America/Toronto')
 def day(ts): return datetime.datetime.fromtimestamp(ts, TZ).date().isoformat()
+
+def history(bars, ccy):
+    """Daily closes, compact: days since `from` and the close on each (trading days only)."""
+    rows = [(day(t), round(c, 4)) for t, c in bars if t and c]
+    if not rows: return None
+    d0 = datetime.date.fromisoformat(rows[0][0])
+    seen, days, close = set(), [], []
+    for d, c in rows:
+        if d in seen: continue
+        seen.add(d); days.append((datetime.date.fromisoformat(d) - d0).days); close.append(c)
+    return {'ccy': ccy, 'from': rows[0][0], 'days': days, 'close': close}
 
 def quote(f):
     """Last trade, previous close, 52-week range and last-trade date for one fund.
@@ -53,6 +67,9 @@ def quote(f):
     if f.get('currency') == 'USD' and closes and FX and abs(closes[-1] / px / FX - 1) < 0.04 and abs(closes[-1] / px - 1) > 0.15:
         scale = 1 / FX
     bars = [(t, c and c * scale, h and h * scale, l and l * scale) for t, c, h, l in bars]
+    hist = history([(t, c) for t, c, _, _ in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
+    # the 52-week range uses the last year of the 5-year history
+    if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 365 * 86400]
     traded_last = bool(bars) and bool(bars[-1][1])
     earlier = [c for _, c, _, _ in bars[:-1] if c]
     prev = (earlier[-1] if earlier else None) if traded_last else px
@@ -63,10 +80,14 @@ def quote(f):
         wkHigh=round(max(highs + [px]), 4) if highs else m.get('fiftyTwoWeekHigh'),
         wkLow=round(min(lows + [px]), 4) if lows else m.get('fiftyTwoWeekLow'),
         priceDate=day(when) if when else None,
-        time=when, session=ts[-1] if ts else None)
+        time=when, session=ts[-1] if ts else None, hist=hist)
 
 fx = chart('USDCAD=X')
 FX = fx.get('meta', {}).get('regularMarketPrice') if fx else None
+fx_hist = None
+if fx:
+    q = (fx.get('indicators', {}).get('quote') or [{}])[0]
+    fx_hist = history(list(zip(fx.get('timestamp') or [], q.get('close') or [])), 'CAD')
 
 funds = cat['funds']
 with ThreadPoolExecutor(max_workers=4) as ex:
@@ -99,4 +120,14 @@ cat['updated'] = when.strftime('%Y-%m-%dT%H:%M:%S.000Z')
 cat['asOf'] = day(session) if session else when.astimezone(TZ).date().isoformat()
 cat['pricesSource'] = 'Yahoo Finance'
 json.dump(cat, open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
+
+# daily close history, one small file per fund (fetched only when an investor picks a purchase date)
+os.makedirs(closes_dir, exist_ok=True)
+def save(name, h):
+    json.dump(h, open(os.path.join(closes_dir, name + '.json'), 'w', encoding='utf-8'), separators=(',', ':'))
+n = 0
+for t, v in ok.items():
+    if v.get('hist'): save(t, v['hist']); n += 1
+if fx_hist: save('USDCAD', fx_hist)
+print(f'close history saved for {n} funds' + (' and USD/CAD' if fx_hist else ''))
 print(f"prices as of {cat['updated']} ({cat['asOf']}), USD/CAD {cat['fx'].get('usdCad')}")

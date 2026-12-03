@@ -49,6 +49,6 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/catalog.json index.html version.json
+          git add data/catalog.json data/closes index.html version.json
           git commit -m "Daily price refresh: prices as of $(python3 -c "import json; print(json.load(open('data/catalog.json'))['asOf'])")"
           git push
