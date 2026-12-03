@@ -881,6 +881,43 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
   .scr-save input{width:150px}
   .preset{min-width:0;flex:1 1 140px}
 }
+/* Back button, fund search palette, portfolio delete */
+.bc-left{display:flex;align-items:center;gap:14px;min-width:0;flex-wrap:wrap}
+.bc .bc-back{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-2);border:1px solid var(--rule-strong);border-radius:999px;padding:5px 12px 5px 9px;white-space:nowrap;transition:border-color .2s,color .2s}
+.bc .bc-back:hover{border-color:var(--brass);color:var(--brass)}
+.bc .bc-back:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.mainnav{align-items:center}
+.nav-search{all:unset;box-sizing:border-box;cursor:pointer;margin-left:auto;display:inline-flex;align-items:center;gap:9px;min-width:230px;padding:6px 8px 6px 12px;border:1px solid var(--rule-strong);border-radius:999px;font-size:12.5px;letter-spacing:0;text-transform:none;font-weight:500;color:var(--ink-3);background:color-mix(in srgb,var(--card) 70%,transparent);transition:border-color .2s,color .2s}
+.nav-search:hover{border-color:var(--brass);color:var(--ink-2)}
+.nav-search:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.nav-search .lbl{flex:1;text-align:left}
+#app h1[tabindex="-1"]:focus{outline:none}
+.nav-search kbd,.pal-foot kbd{font-family:var(--sans);font-size:10px;font-weight:600;border:1px solid var(--rule-strong);border-bottom-width:2px;border-radius:4px;padding:1px 5px;color:var(--ink-3)}
+@media (max-width:760px){ .nav-search{min-width:0;margin-left:0;flex-basis:100%} .nav-search kbd{display:none} }
+.pal-back{position:fixed;inset:0;z-index:30;background:color-mix(in srgb,var(--ink) 30%,transparent);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+.pal-back.open{display:flex}
+.palette{width:min(640px,100%);max-height:76vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule-strong);border-radius:16px;box-shadow:0 30px 80px -30px rgba(0,0,0,.45);overflow:hidden;animation:palIn .18s ease-out}
+@keyframes palIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.pal-head{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px solid var(--rule)}
+.pal-head svg{color:var(--ink-3);flex:none}
+.pal-head input{flex:1;min-width:0;font:inherit;font-size:17px;color:var(--ink);background:transparent;border:0;outline:none;padding:14px 0;-webkit-appearance:none;appearance:none}
+.pal-head input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.pal-head .esc{font-size:10.5px;color:var(--ink-3);border:1px solid var(--rule-strong);border-radius:4px;padding:2px 6px;cursor:pointer;background:transparent;font-family:var(--sans)}
+.pal-list{list-style:none;margin:0;padding:6px;overflow-y:auto;flex:1}
+.pal-list .grp{padding:10px 10px 4px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.pal-list .res{border-radius:10px}
+.pal-list .res .tag{display:inline-block;margin-left:8px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);font-weight:700;vertical-align:1px}
+.pal-list .res-empty,.pal-list .res-more{border-radius:8px}
+.pal-foot{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 16px;border-top:1px solid var(--rule);font-size:11.5px;color:var(--ink-3);background:color-mix(in srgb,var(--bg-deep) 35%,transparent)}
+.pf-cell{position:relative;display:flex}
+.pf-cell>.pf-card{flex:1}
+.pf-del{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3);border:1px solid transparent;opacity:.55;transition:opacity .2s,color .2s,border-color .2s}
+.pf-cell:hover .pf-del,.pf-del:focus-visible{opacity:1}
+.pf-del:hover{color:var(--down);border-color:currentColor}
+.pf-del:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.pf-card h3{padding-right:28px}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.facts .add-cta{margin:4px 0 14px;font-size:13px;color:var(--ink-2);line-height:1.5}
 </style>
 </head>
 <body>
@@ -898,7 +935,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     </div>
     <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
     <p class="motto">A private ledger of covered-call holdings, their premiums and their payouts</p>
-    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/screener" data-nav="screener">Screener</a></nav>
+    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/screener" data-nav="screener">Screener</a><button class="nav-search" id="navSearch" aria-haspopup="dialog" title="Search every fund (Ctrl+K or /)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Search funds</span><kbd id="navSearchKey">Ctrl K</kbd></button></nav>
     <div class="double-rule"></div>
   </header>
   <main id="app"></main>
@@ -921,7 +958,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
         <select id="pfSel" aria-label="Choose portfolio"></select>
         <button class="btn sm" id="pfNew">+ New</button>
         <button class="btn sm" id="pfDup">Duplicate</button>
-        <button class="btn sm danger" id="pfDel">Delete</button>
+        <button class="btn sm danger" id="pfDel" title="Delete this portfolio and all its holdings">Delete portfolio</button>
       </div>
     </div>
     <button class="xbtn" id="drClose" aria-label="Close editor"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -946,6 +983,17 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     <button class="btn" id="drReset">Reset to sample</button>
   </div>
 </aside>
+<div class="pal-back" id="palBack" aria-hidden="true">
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Search funds">
+    <div class="pal-head">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="palQ" type="search" placeholder="Search by ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-label="Search funds">
+      <button class="esc" id="palClose" aria-label="Close search">Esc</button>
+    </div>
+    <ul class="pal-list" id="palList" role="listbox" aria-label="Funds"></ul>
+    <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> choose</span><span><kbd>Enter</kbd> open details</span><span><kbd>Esc</kbd> close</span><span id="palCount"></span></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1547,10 +1595,11 @@ function portfolioSentence(){
   const deck = `${basis}, ${n===1?"the fund":"the holdings"} would pay about <b>${fmt.money(P.annualIncome,0)}</b> a year at the latest rates (${fmt.money(P.annualIncome/12,0)} a month)${merCost!=null?`, against roughly ${fmt.money(merCost,0)} in management expense`:""}. ${cov}${mny}; ${levS}. ${top && n>1 && top.incomeShare>0 ?`<b>${esc(top.fund.ticker)}</b> is the largest single source of income, at ${fmt.pct(top.incomeShare*100)}.`:""}`;
   return {head, deck};
 }
-function fundSentence(h){
+function fundSentence(h, browse){
   const f = h.fund, parts = [];
   const y = isNum(f.distributionYield) && isNum(P.yield.value) ? f.distributionYield - P.yield.value : null;
-  parts.push(`${esc(f.ticker)} ${isNum(f.distributionYield)?`yields <b>${fmt.pct(f.distributionYield,1)}</b>${y!=null && P.holdings.length>1?`, ${Math.abs(y).toFixed(1)} points ${y>=0?"above":"below"} the portfolio,`:""}`:"publishes no current yield"} and supplies <b>${fmt.pct(h.incomeShare*100)}</b> of its projected income${P.holdings.length===1?" as the only holding":""}.`);
+  if(browse) parts.push(`${esc(f.ticker)} ${isNum(f.distributionYield)?`yields <b>${fmt.pct(f.distributionYield,1)}</b>${y!=null && P.holdings.length?`, ${Math.abs(y).toFixed(1)} points ${y>=0?"above":"below"} ${esc(activePortfolio().name)}`:""}`:"publishes no current yield"}. It isn’t in this portfolio; ${fmt.money(NOTIONAL,0)} invested would bring in about <b>${fmt.money(h.annualIncome,0)}</b> a year at the current payout.`);
+  else parts.push(`${esc(f.ticker)} ${isNum(f.distributionYield)?`yields <b>${fmt.pct(f.distributionYield,1)}</b>${y!=null && P.holdings.length>1?`, ${Math.abs(y).toFixed(1)} points ${y>=0?"above":"below"} the portfolio,`:""}`:"publishes no current yield"} and supplies <b>${fmt.pct(h.incomeShare*100)}</b> of its projected income${P.holdings.length===1?" as the only holding":""}.`);
   const cv = isNum(f.coverage) ? `writes calls on ${esc(f.coverageText||fmt.pct(f.coverage,0))} of its holdings` : f.coverageText ? `takes a ${esc(f.coverageText.toLowerCase())} approach to coverage` : `does not publish its coverage`;
   const mn = /^at-the-money$/i.test(f.moneyness||"") ? "at the money" : /active/i.test(f.moneyness||"") ? "with actively managed strikes" : f.moneyness ? `with strikes ${esc(f.moneyness)}` : "";
   const lv = isNum(f.leverage) ? (f.leverage ? `${fmt.pct(f.leverage,0)} leverage` : "no leverage") : f.leverageText ? esc(f.leverageText) : "";
@@ -1768,7 +1817,9 @@ function mountPriceChart(f){
 /* ============ breadcrumbs & portfolios overview ============ */
 function breadcrumb(items, extra=""){
   // items: [{label, href}] ; the last one is the current page
-  return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol>${extra}</div></nav>`;
+  const up = items.length>1 ? items[items.length-2] : null;
+  const back = up ? `<a class="bc-back" href="${up.href}" data-up title="Back to ${esc(up.label)} (← or Esc)" aria-label="Back to ${esc(up.label)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</a>` : "";
+  return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><div class="bc-left">${back}<ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol></div>${extra}</div></nav>`;
 }
 const BC_ROOT = {label:"Portfolios", href:"#/portfolios"};
 function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, _c:h.c} : null; }).filter(Boolean); }
@@ -1777,20 +1828,21 @@ function renderPortfolios(){
   const app = document.getElementById("app");
   app.innerHTML = `${breadcrumb([{label:"Portfolios"}])}
   <section class="section" style="margin-top:18px">
-    <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions. To remove one, use the bin icon on its card.</p></div></div>
     <div class="pf-grid">${STATE.portfolios.map(p=>{
       const fs = portfolioFunds(p), Q = computePortfolio(fs);
-      return `<button class="pf-card rise ${p.id===STATE.active?"cur":""}" data-open="${esc(p.id)}">
+      return `<div class="pf-cell"><button class="pf-card rise ${p.id===STATE.active?"cur":""}" data-open="${esc(p.id)}">
         <div><h3>${esc(p.name)}</h3><div class="meta">${p.holdings.length} holding${p.holdings.length===1?"":"s"} · ${esc(Q.modeLabel)}${p.id===STATE.active?" · open now":""}</div></div>
         ${fs.length?`<div class="chips">${fs.slice(0,8).map(f=>`<span>${esc(f.ticker)}</span>`).join("")}${fs.length>8?`<span>+${fs.length-8}</span>`:""}</div>
         <div class="row num"><div><div class="k">${Q.mode==="shares"?"Value":"Yield"}</div><div class="v">${Q.mode==="shares"?fmt.money(Q.totalValue,0):fmt.pct(Q.yield.value,2)}</div></div>
           <div><div class="k">Income / yr</div><div class="v">${fmt.money(Q.annualIncome,0)}</div></div>
           <div><div class="k">MER</div><div class="v">${fmt.pct(Q.mer.value,2)}</div></div></div>`:`<div class="meta">No holdings yet</div>`}
-      </button>`; }).join("")}
+      </button><button class="pf-del" data-delpf="${esc(p.id)}" aria-label="Delete portfolio ${esc(p.name)}" title="Delete this portfolio"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`; }).join("")}
       <button class="pf-card add rise" id="pfAddCard"><span style="font-size:28px;line-height:1">+</span><span>New portfolio</span></button>
     </div>
   </section>`;
   app.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ STATE.active = b.dataset.open; HOLDINGS = activePortfolio().holdings; saveState(); rebuild(); go(null); }));
+  app.querySelectorAll("[data-delpf]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); deletePortfolio(b.dataset.delpf); }));
   document.getElementById("pfAddCard").addEventListener("click",()=>{ go(null); setTimeout(()=>{ openEditor(); document.getElementById("pfNew").click(); }, 30); });
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
@@ -2104,10 +2156,16 @@ function vs(v, pv, d, rule, unit=""){
 }
 function renderDetail(ticker){
   cleanup();
-  const h = P.holdings.find(x=>x.fund.ticker===ticker);
-  if(!h){ go(null); return; }
-  currentTicker = ticker;
-  const f = h.fund, idx = h.idx, col = colorOf(h.c);
+  // a fund in the open portfolio, or (browse mode) any fund in the catalog, e.g. opened from search
+  let h = P.holdings.find(x=>x.fund.ticker===ticker);
+  const browse = !h;
+  if(browse){
+    const cf = byTicker.get(ticker) || byTicker.get(String(ticker).toUpperCase());
+    if(!cf){ go(null); return; }
+    h = computePortfolio([{...cf, _c:0}]).holdings[0];   // on its own, as $10,000 notional
+  }
+  currentTicker = h.fund.ticker;
+  const f = h.fund, idx = h.idx, col = browse ? "var(--brass)" : colorOf(h.c);
   const dists = f.distributions, actual = f._actual;
   const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   const ttm = dists.filter(d=>d.status==="paid" && d.payDate>yearAgo).reduce((s,d)=>s+d.amount,0);
@@ -2118,13 +2176,19 @@ function renderDetail(ticker){
   const cv = ccyView(f), K = cv.k, show = cv.show;
   const cvNote = cv.converted ? `<div class="lab fx-conv">${esc(cv.note)}</div>` : "";
   const basis = P.mode==="equal" ? `${fmt.money(h.value,0)} allocated` : h.shares ? `${h.shares.toLocaleString("en-CA")} shares` : "Shares not entered";
-  const n = P.holdings.length;
-  const prev = P.holdings[(idx-1+n)%n], next = P.holdings[(idx+1)%n];
+  const n = browse ? 0 : P.holdings.length;
+  const prev = n ? P.holdings[(idx-1+n)%n] : null, next = n ? P.holdings[(idx+1)%n] : null;
+  const crumbs = !browse ? [BC_ROOT,{label:activePortfolio().name, href:"#/"},{label:"Holdings", href:"#/holdings"},{label:f.ticker}]
+    : lastList==="screener" ? [{label:"Screener", href:"#/screener"},{label:f.ticker}]
+    : lastList==="portfolios" ? [{label:"Portfolios", href:"#/portfolios"},{label:f.ticker}]
+    : [BC_ROOT,{label:activePortfolio().name, href:"#/"},{label:f.ticker}];
+  const keysHint = `<span class="kbd"><kbd>←</kbd> back · <kbd>${MOD_KEY}</kbd><kbd>K</kbd> search</span>`;
+  const crumbExtra = browse ? `<span style="display:inline-flex;align-items:center;gap:14px;flex-wrap:wrap">${keysHint}<button class="btn sm primary" id="addHere">+ Add to ${esc(activePortfolio().name)}</button></span>` : keysHint;
   const app = document.getElementById("app");
   let showAll = false;
   const host = (()=>{ try{ return new URL(f.website).hostname.replace(/^www\./,""); }catch(e){ return ""; } })();
   app.innerHTML = `
-  ${breadcrumb([BC_ROOT,{label:activePortfolio().name, href:"#/"},{label:"Holdings", href:"#/holdings"},{label:f.ticker}], `<span class="kbd"><kbd>Esc</kbd> holdings · <kbd>←</kbd><kbd>→</kbd> previous / next fund</span>`)}
+  ${breadcrumb(crumbs, crumbExtra)}
   <section class="dhead rise">
     <div>
       <span class="eyebrow">${esc(f.provider)}${f.exchange?" · "+esc(f.exchange):""}</span>
@@ -2144,7 +2208,7 @@ function renderDetail(ticker){
       <a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>
     </div>
   </section>
-  <p class="dsummary rise" style="animation-delay:.04s">${fundSentence(h)}</p>
+  <p class="dsummary rise" style="animation-delay:.04s">${fundSentence(h, browse)}</p>
   ${f._oneOff?`<div class="warn rise"><b>One-off payment.</b> ${esc(oneOffNote(f))}. Projected income uses the usual payout.</div>`:""}
 
   <section class="card metrics rise" style="animation-delay:.08s" aria-label="${esc(f.ticker)} metrics">
@@ -2195,9 +2259,9 @@ function renderDetail(ticker){
       <div class="chart-legend"><span class="static"><i style="background:${col}"></i>Paid</span>${dists.some(d=>d.status==="declared")?`<span class="static"><i style="background:transparent;border:1px dashed ${col}"></i>Declared, not yet paid</span>`:""}${dists.some(d=>d.status==="est")?`<span class="static"><i style="background:transparent;border:1px dotted ${col}"></i>Estimated</span>`:""}</div>
     </div>
     <div class="card facts rise" style="animation-delay:.22s">
-      <span class="eyebrow">In this portfolio</span>
+      <span class="eyebrow">${browse?"Fund facts":"In this portfolio"}</span>
       <dl class="num">
-        <dt>Weight</dt><dd>${fmt.pct(h.weight*100)}</dd>
+        ${browse?`<dt>Income on ${fmt.money(NOTIONAL,0)} invested</dt><dd>${fmt.money(h.annualIncome)} ${DISP()} a year</dd>`:`<dt>Weight</dt><dd>${fmt.pct(h.weight*100)}</dd>
         <dt>Share of projected income</dt><dd>${fmt.pct(h.incomeShare*100)}</dd>
         <dt>Projected annual income</dt><dd>${fmt.money(h.annualIncome)} ${DISP()}</dd>
         <dt>${P.mode==="equal"?"Basis":"Shares"}</dt><dd>${basis}</dd>
@@ -2205,7 +2269,7 @@ function renderDetail(ticker){
         <dt>${COST()}</dt><dd>${h.bookCost!=null?fmt.money(h.bookCost)+" "+DISP():`<button class="linkbtn" data-edit>Add</button>`}</dd>
         ${h.bookCost!=null?`<dt>Average cost per share</dt><dd>${fmt.money(h.costPerUnit,4)} ${DISP()}</dd>
         <dt>Unrealized gain/loss</dt><dd class="${gainCls(h.gain)}">${signMoney(h.gain,2)} · ${signPct(h.gainPct)}</dd>
-        <dt>Yield on cost</dt><dd>${fmt.pct(h.yieldOnCost,2)}</dd>`:""}`:""}
+        <dt>Yield on cost</dt><dd>${fmt.pct(h.yieldOnCost,2)}</dd>`:""}`:""}`}
         <dt>Annualized per unit</dt><dd>${h.annualPerUnit?fmt.money(h.annualPerUnit*K,4)+" "+show:"—"}</dd>
         <dt>Trailing 12 months paid, per unit</dt><dd>${ttm?fmt.money(ttm*K,4)+" "+show:"—"}</dd>
         <dt>Next pay date</dt><dd>${nextPay?fmt.date(nextPay):"—"}</dd>
@@ -2256,6 +2320,8 @@ function renderDetail(ticker){
   wireGauge(app);
   wireTaxCard(f, h);
   mountPriceChart(f);
+  const addHere = document.getElementById("addHere");
+  if(addHere) addHere.addEventListener("click", ()=>{ addToPortfolio(STATE.active, f.ticker); quiet = true; route(); quiet = false; });
 
 
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
@@ -2311,7 +2377,7 @@ function moveFund(t, d){
   const b = drList.querySelector(`[data-mv="${d}"][data-t="${CSS.escape(t)}"]`) || drList.querySelector(`[data-mv="${-d}"][data-t="${CSS.escape(t)}"]`);
   b && b.focus();
 }
-function searchCatalog(q){
+function searchCatalog(q, limit=8){
   q = q.trim().toLowerCase(); if(!q) return {items:[], total:0};
   const scored = [];
   for(const f of CATALOG){
@@ -2319,7 +2385,7 @@ function searchCatalog(q){
     if(s) scored.push([s,f]);
   }
   scored.sort((a,b)=>b[0]-a[0] || (b[1].aum||0)-(a[1].aum||0));
-  return {items:scored.slice(0,8).map(x=>x[1]), total:scored.length};
+  return {items:scored.slice(0,limit).map(x=>x[1]), total:scored.length};
 }
 const mark = (text, q) => { const t=String(text||""), i=t.toLowerCase().indexOf(q.toLowerCase()); return !q||i<0?esc(t):esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length)); };
 function renderResults(){
@@ -2349,7 +2415,6 @@ function renderEditor(){
   const ap = activePortfolio();
   const pn = document.getElementById("pfName"); if(document.activeElement!==pn) pn.value = ap.name;
   document.getElementById("pfSel").innerHTML = STATE.portfolios.map(p=>`<option value="${esc(p.id)}" ${p.id===ap.id?"selected":""}>${esc(p.name)}</option>`).join("");
-  document.getElementById("pfDel").disabled = STATE.portfolios.length<2;
   document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved ${WHERE}`;
   document.getElementById("drListHead").textContent = `Your holdings · ${n}`;
   document.getElementById("drCostHead").textContent = COST();
@@ -2513,13 +2578,22 @@ document.getElementById("pfDup").addEventListener("click", ()=>{
   const p = {id:newId(), name:uniqueName(ap.name+" copy"), holdings:JSON.parse(JSON.stringify(ap.holdings))};
   STATE.portfolios.push(p); switchPortfolio(p.id, `Duplicated as ${p.name}`);
 });
-document.getElementById("pfDel").addEventListener("click", ()=>{
-  if(STATE.portfolios.length<2) return;
-  const ap = activePortfolio();
-  if(!confirm(`Delete the portfolio “${ap.name}”? Its holdings, shares and ${cost()}s will be removed from this ${DESKTOP?"computer":"browser"}.`)) return;
-  STATE.portfolios = STATE.portfolios.filter(p=>p.id!==ap.id);
-  switchPortfolio(STATE.portfolios[0].id, `Deleted ${ap.name}`);
-});
+// delete a whole portfolio (holdings and all) in one step; the last one is replaced by an empty portfolio
+function deletePortfolio(id){
+  const p = STATE.portfolios.find(x=>x.id===id); if(!p) return;
+  const n = p.holdings.length;
+  if(!confirm(`Delete the portfolio “${p.name}”${n?` and all ${n} of its holding${n===1?"":"s"}`:""}?\n\nIts shares and ${cost()}s are removed from this ${DESKTOP?"computer":"browser"}. This can’t be undone${DESKTOP?"":" (use Export first if you want a copy)"}.`)) return;
+  STATE.portfolios = STATE.portfolios.filter(x=>x.id!==id);
+  const last = !STATE.portfolios.length;
+  if(last) STATE.portfolios.push({id:newId(), name:"My portfolio", holdings:[]});
+  if(!STATE.portfolios.some(x=>x.id===STATE.active)) STATE.active = STATE.portfolios[0].id;
+  HOLDINGS = activePortfolio().holdings;
+  saveState(); rebuild();
+  quiet = true; if(currentTicker && !/^#\/portfolios/.test(location.hash)) go(null); route(); quiet = false;
+  if(editorOpen()) renderEditor();
+  toast(last ? `Deleted ${p.name}. Started an empty portfolio` : `Deleted ${p.name}`);
+}
+document.getElementById("pfDel").addEventListener("click", ()=>deletePortfolio(STATE.active));
 const pfName = document.getElementById("pfName");
 pfName.addEventListener("input", ()=>{ const v = pfName.value.trim().slice(0,60); if(!v) return; activePortfolio().name = v; saveState(); renderSwitcher(); document.getElementById("pfSel").querySelector(`option[value="${CSS.escape(STATE.active)}"]`).textContent = v; });
 pfName.addEventListener("blur", ()=>{ if(!pfName.value.trim()) pfName.value = activePortfolio().name; quiet = true; route(); quiet = false; });
@@ -3016,28 +3090,123 @@ function wireScreener(){
 /* ============ routing & keys ============ */
 function go(t){ location.hash = t ? "#/fund/"+encodeURIComponent(t) : "#/"; }
 let wantHoldings = false;
+let lastList = "summary";   // the list page a searched fund was opened from (its breadcrumb goes back there)
+const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent) ? "⌘" : "Ctrl";
 function route(){
   reduceMotion = prefersReduced || quiet;
   document.body.classList.toggle("quiet", quiet);
   const m = /^#\/fund\/([^/]+)/.exec(location.hash);
   const navKey = m ? "summary" : /^#\/portfolios/.test(location.hash) ? "portfolios" : /^#\/screener/.test(location.hash) ? "screener" : "summary";
+  if(!m) lastList = navKey;
   document.querySelectorAll("#mainnav a").forEach(a=>{ if(a.dataset.nav===navKey) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   if(m) renderDetail(decodeURIComponent(m[1]));
   else if(/^#\/portfolios/.test(location.hash)) renderPortfolios();
   else if(/^#\/screener/.test(location.hash)) renderScreener();
   else { if(/^#\/holdings/.test(location.hash)){ wantHoldings = true; history.replaceState(null,"","#/"); } renderSummary(); }
 }
-addEventListener("hashchange", route);
-addEventListener("keydown", e=>{
-  if(editorOpen()){ if(e.key==="Escape"){ e.preventDefault(); closeEditor(); } return; }
-  if(!currentTicker || e.metaKey || e.ctrlKey || e.altKey) return;
-  if(/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName)) return;
-  if(e.key==="Escape"){ go(null); }
-  else if(e.key==="ArrowLeft"||e.key==="ArrowRight"){
-    const n=P.holdings.length, i=P.holdings.findIndex(h=>h.fund.ticker===currentTicker);
-    if(n>1) go(P.holdings[(i+(e.key==="ArrowRight"?1:-1)+n)%n].fund.ticker);
-  }
+/* Moving along the breadcrumb trail: ← / Backspace / Esc go up one level (the page's Back button),
+   → goes back down to where you came from, until you navigate somewhere else. */
+let downTrail = [], byTrail = false;
+function goUp(){
+  const a = document.querySelector("#app .bc-back"); if(!a) return false;
+  downTrail.push(location.hash || "#/"); byTrail = true;
+  location.hash = a.getAttribute("href"); return true;
+}
+function goDown(){
+  const h = downTrail.pop(); if(!h) return false;
+  byTrail = true; location.hash = h; return true;
+}
+addEventListener("hashchange", ()=>{ if(!byTrail) downTrail = []; byTrail = false; route(); });
+document.getElementById("app").addEventListener("click", e=>{
+  const b = e.target.closest(".bc-back"); if(!b || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  e.preventDefault(); goUp();
 });
+const typingIn = el => !!el && (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) || el.isContentEditable);
+addEventListener("keydown", e=>{
+  if(palOpen()){ if(e.key==="Escape" && !e.defaultPrevented) closePalette(); return; }   // the search box handles its own keys
+  if(editorOpen()){ if(e.key==="Escape"){ e.preventDefault(); closeEditor(); } return; }
+  if(e.defaultPrevented) return;
+  if((e.key==="k"||e.key==="K") && (e.ctrlKey||e.metaKey) && !e.altKey && !e.shiftKey){ e.preventDefault(); openPalette(); return; }
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  const el = document.activeElement;
+  if(typingIn(el) || (el && el.closest && el.closest('[role="menu"],[role="listbox"],[role="tablist"],[role="slider"],[role="radiogroup"]'))) return;
+  if(e.key==="/"){ e.preventDefault(); openPalette(); return; }
+  if(e.key==="ArrowLeft"||e.key==="Backspace"||e.key==="Escape"){ if(goUp()) e.preventDefault(); }
+  else if(e.key==="ArrowRight"){ if(goDown()) e.preventDefault(); }
+});
+
+/* ============ fund search (Ctrl+K or /) ============ */
+const palBack = document.getElementById("palBack"), palQ = document.getElementById("palQ"), palList = document.getElementById("palList");
+let palItems = [], palActive = -1, palFocus = null;
+const palOpen = () => palBack.classList.contains("open");
+document.getElementById("navSearchKey").textContent = MOD_KEY+" K";
+function openPalette(){
+  if(editorOpen()) return;
+  if(palOpen()){ palQ.focus(); palQ.select(); return; }
+  palFocus = document.activeElement;
+  palBack.classList.add("open"); palBack.setAttribute("aria-hidden","false");
+  document.querySelector(".wrap").inert = true;
+  palQ.value = ""; renderPalette();
+  palQ.focus();
+}
+function closePalette(restore=true){
+  if(!palOpen()) return;
+  palBack.classList.remove("open"); palBack.setAttribute("aria-hidden","true");
+  document.querySelector(".wrap").inert = false;
+  if(restore && palFocus && document.contains(palFocus)) palFocus.focus();
+}
+function renderPalette(){
+  const q = palQ.value.trim();
+  const held = new Set(HOLDINGS.map(h=>String(h.ticker).toUpperCase()));
+  palItems = [];
+  const row = f => { const i = palItems.push(f)-1;
+    return `<li role="none"><button class="res" role="option" id="pal-${i}" data-pal="${i}" aria-selected="false" tabindex="-1">
+      <span class="t">${mark(f.ticker,q)}${ccyTag(f)}</span><span class="nm">${mark(f.name,q)}${held.has(String(f.ticker).toUpperCase())?`<span class="tag">In portfolio</span>`:""}</span>
+      <span class="y num">${fmt.pct(f.distributionYield)}<small>yield</small></span>
+      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category?` · ${esc(f.category)}`:""}</span></button></li>`; };
+  const grp = t => `<li class="grp" role="presentation">${esc(t)}</li>`;
+  let html = "";
+  if(!q){
+    const mine = HOLDINGS.map(h=>byTicker.get(h.ticker)).filter(Boolean);
+    if(mine.length) html += grp(`In ${activePortfolio().name}`) + mine.slice(0,6).map(row).join("");
+    const big = CATALOG.filter(f=>!held.has(String(f.ticker).toUpperCase()) && isNum(f.aum)).sort((a,b)=>b.aum*toD(b.aumCurrency)-a.aum*toD(a.aumCurrency)).slice(0,6);
+    html += grp("Largest funds") + big.map(row).join("");
+    document.getElementById("palCount").textContent = `${CATALOG.length} funds`;
+  } else {
+    const r = searchCatalog(q, 40);
+    html = r.items.length ? r.items.map(row).join("") + (r.total>r.items.length?`<li class="res-more" role="presentation">${r.total-r.items.length} more; keep typing to narrow</li>`:"")
+      : `<li class="res-empty" role="presentation">No funds match “${esc(q)}”. Try a ticker like ZWC or a provider like BMO.</li>`;
+    document.getElementById("palCount").textContent = `${r.total} match${r.total===1?"":"es"}`;
+  }
+  palList.innerHTML = html;
+  palSet(palItems.length ? 0 : -1);
+}
+function palSet(i){
+  palActive = palItems.length ? (i + palItems.length) % palItems.length : -1;
+  palList.querySelectorAll(".res").forEach((b,k)=>{ b.classList.toggle("active",k===palActive); b.setAttribute("aria-selected", k===palActive); });
+  if(palActive>=0){ palQ.setAttribute("aria-activedescendant","pal-"+palActive); const el = document.getElementById("pal-"+palActive); el && el.scrollIntoView({block:"nearest"}); }
+  else palQ.removeAttribute("aria-activedescendant");
+}
+function palOpenFund(i){
+  const f = palItems[i]; if(!f) return;
+  closePalette(false);
+  go(f.ticker);
+  setTimeout(()=>{ const h = document.querySelector("#app h1"); if(h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }, 30);
+}
+palQ.addEventListener("input", renderPalette);
+palQ.addEventListener("keydown", e=>{
+  if(e.key==="ArrowDown"){ e.preventDefault(); palSet(palActive+1); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); palSet(palActive-1); }
+  else if(e.key==="Enter"){ e.preventDefault(); palOpenFund(palActive); }
+  else if(e.key==="Escape"){ e.preventDefault(); if(palQ.value){ palQ.value = ""; renderPalette(); } else closePalette(); }
+  else if(e.key==="Tab"){ e.preventDefault(); }
+});
+palList.addEventListener("mousedown", e=>e.preventDefault());   // keep focus in the search box
+palList.addEventListener("click", e=>{ const b = e.target.closest("[data-pal]"); if(b) palOpenFund(+b.dataset.pal); });
+palList.addEventListener("mousemove", e=>{ const b = e.target.closest("[data-pal]"); if(b && +b.dataset.pal!==palActive) palSet(+b.dataset.pal); });
+palBack.addEventListener("mousedown", e=>{ if(e.target===palBack) closePalette(); });
+document.getElementById("palClose").addEventListener("click", ()=>closePalette());
+document.getElementById("navSearch").addEventListener("click", openPalette);
 (function skins(){
   const SKINS = [
     {id:"",        name:"Automatic",  note:"Ivory by day, Midnight at night", sw:["#F5F0E6","#946F2E","#101417"]},
