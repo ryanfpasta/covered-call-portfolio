@@ -69,7 +69,7 @@ def quote(f):
     bars = [(t, c and c * scale, h and h * scale, l and l * scale) for t, c, h, l in bars]
     hist = history([(t, c) for t, c, _, _ in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
     # the 52-week range uses the last year of the 5-year history
-    if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 366 * 86400]
+    if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 365 * 86400]
     traded_last = bool(bars) and bool(bars[-1][1])
     earlier = [c for _, c, _, _ in bars[:-1] if c]
     prev = (earlier[-1] if earlier else None) if traded_last else px
