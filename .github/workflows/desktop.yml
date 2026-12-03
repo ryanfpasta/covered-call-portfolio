@@ -57,7 +57,7 @@ jobs:
 
             - Your portfolios are saved to `Documents\Covered Call Portfolio\My Portfolios.json`, with a dated backup each day in the `Backups` folder next to it. Clearing your browser can't erase them.
             - Each time the app starts it checks the website for a newer dashboard and switches to it automatically. Offline, it uses the copy it already has.
-            - Coming from the website? There, open **Edit portfolio** and press **Export**. In the app, press **Import** and pick that file.
+            - Used the web version before? Open https://coveredcallportfolio.com in the same browser and press **Export my portfolios**. In the app, press **Import** and pick that file.
 
             The installer isn't code-signed yet, so Windows may show "Windows protected your PC" the first time. Click **More info**, then **Run anyway**.
           files: desktop/dist/Covered-Call-Portfolio-Setup.exe

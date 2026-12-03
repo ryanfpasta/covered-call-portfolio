@@ -1,10 +1,11 @@
 // Covered Call Portfolio — Windows desktop app.
 //
-// - Shows the same dashboard as the website (index.html from the repo).
+// - Shows the dashboard (app/dashboard.html in the repo, served at
+//   coveredcallportfolio.com/app/dashboard.html; the site's home page is a download page).
 // - Portfolios are saved to Documents\Covered Call Portfolio\My Portfolios.json,
 //   with a dated copy in the Backups folder each day (newest 30 kept).
-// - On start-up it reads the website's version.json. When the website has a
-//   newer build it downloads index.html, checks it, and keeps it in the app's
+// - On start-up it reads the website's app/version.json. When the website has a
+//   newer build it downloads app/dashboard.html, checks it, and keeps it in the app's
 //   own folder. Offline, it uses the newest copy it already has (the one that
 //   came with the installer, or the last download).
 const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net } = require('electron');
@@ -13,7 +14,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const SITE = process.env.CCP_SITE || 'https://coveredcallportfolio.com/'; // CCP_SITE: tests only
-const RELEASES = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest';
+const VERSION_URL = SITE + 'app/version.json', DASHBOARD_URL = SITE + 'app/dashboard.html';
+const RELEASES = 'https://apps.microsoft.com/detail/9MZWH4NM1393'; // where to get the app: the Microsoft Store page
 const FILE_NAME = 'My Portfolios.json';
 // Microsoft Store copy: the Store updates the app itself, so it never offers an installer.
 // (The dashboard page still updates from the website, as in the installer copy.)
@@ -32,7 +34,7 @@ function initPaths() {
   SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json');
   BUNDLED = app.isPackaged
     ? path.join(process.resourcesPath, 'dashboard', 'index.html')
-    : path.join(__dirname, '..', 'index.html');
+    : path.join(__dirname, '..', 'app', 'dashboard.html');
 }
 
 /* ---------------- small file helpers ---------------- */
@@ -77,9 +79,9 @@ async function fetchText(url, ms) {
 // Returns {file, build, info} when a newer dashboard was downloaded, {info} when
 // already up to date, or throws when the website can't be reached.
 async function checkWebsite(haveBuild) {
-  const info = JSON.parse(await fetchText(SITE + 'version.json?t=' + Date.now(), 5000));
+  const info = JSON.parse(await fetchText(VERSION_URL + '?t=' + Date.now(), 5000));
   if (!info || typeof info.build !== 'string' || !(info.build > (haveBuild || ''))) return { info };
-  const html = await fetchText(SITE + 'index.html?t=' + Date.now(), 30000);
+  const html = await fetchText(DASHBOARD_URL + '?t=' + Date.now(), 30000);
   const sha = crypto.createHash('sha256').update(Buffer.from(html, 'utf8')).digest('hex');
   if (!looksValid(html) || buildOf(html) !== info.build || (info.sha256 && sha !== info.sha256)) {
     // the website is mid-update (page and version.json not in step yet): try again next time
