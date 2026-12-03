@@ -68,7 +68,7 @@ Upload `desktop/build/icon.png` (1024 × 1024) as the 1:1 box art / app tile ico
 - Category: Personal finance (subcategory none)
 - Privacy policy URL: https://coveredcallportfolio.com/privacy.html
 - Website: https://coveredcallportfolio.com/
-- Support contact: https://github.com/ryanfpasta/covered-call-portfolio/issues
+- Support contact: an email address that doesn't show a personal name, e.g. support@coveredcallportfolio.com (free email forwarding in Namecheap)
 - Copyright: © 2026 Pasta Apps
 - Pricing: Free. Markets: all (or Canada only, if you prefer)
 - Age rating questionnaire: no violence, no user communication, no purchases, no personal data shared: results in "3+ / Everyone"

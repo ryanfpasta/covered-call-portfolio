@@ -1,8 +1,6 @@
 {
   "build": "2026-12-03T04:25:23Z",
-  "sha256": "0d729ae9890cf985f6859cb1a390bb92e6284e83af98c255222bc71389ac2a52",
-  "bytes": 1266485,
-  "asOf": "2026-12-02",
-  "app": "1.0.3",
-  "appUrl": "https://github.com/ryanfpasta/covered-call-portfolio/releases/latest"
+  "note": "For desktop app v1.0.3 and older. Newer apps read app/version.json.",
+  "app": "1.0.4",
+  "appUrl": "https://apps.microsoft.com/detail/9MZWH4NM1393"
 }

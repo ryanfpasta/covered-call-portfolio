@@ -1,12 +1,20 @@
-"""Build the site: dashboard.src.html + the fund catalog -> ../index.html and ../version.json.
+"""Build the dashboard: dashboard.src.html + the fund catalog -> ../app/dashboard.html and ../app/version.json.
+
+The website's home page (../index.html) is a hand-written download page for the Microsoft Store app;
+the dashboard itself lives at app/dashboard.html, which the desktop app (v1.0.4 and later) downloads.
 
 Usage:  python3 build.py [catalog.json]
 Default catalog: ../data/catalog.json (coveredcalldirectory.com export produced by convert.py).
 The catalog is the list of ALL available funds; the user's holdings are chosen inside the dashboard.
 
 Every build gets a build id (UTC time, e.g. 2026-11-29T18:05:00Z) written into the page's
-<meta name="ccp-build"> and into version.json. The Windows desktop app reads version.json
-on start-up and downloads index.html when the website has a newer build.
+<meta name="ccp-build"> and into app/version.json. The Windows desktop app reads app/version.json
+on start-up and downloads app/dashboard.html when the website has a newer build.
+
+../version.json (the root one) is only for desktop apps v1.0.3 and older, which read the root
+version.json and index.html. It keeps their last build id, so they keep the dashboard they have
+(index.html is now the download page and would fail their checks anyway), and its "app" field
+tells installer copies a new version is out. Store copies get v1.0.4 from the Store.
 """
 import datetime, hashlib, json, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -39,12 +47,18 @@ build = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S
 payload = json.dumps(data, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/')
 out = src.replace('/*__DATA__*/', payload).replace('/*__BUILD__*/', build).replace('/*__TAX__*/', tax_payload)
 raw = out.encode('utf-8')
-open(os.path.join(root, 'index.html'), 'wb').write(raw)
+os.makedirs(os.path.join(root, 'app'), exist_ok=True)
+open(os.path.join(root, 'app', 'dashboard.html'), 'wb').write(raw)
 version = {'build': build, 'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw), 'asOf': data.get('asOf')}
 # optional: tell installed desktop apps about a newer installer
 pkg = os.path.join(root, 'desktop', 'package.json')
 if os.path.exists(pkg):
     version['app'] = json.load(open(pkg, encoding='utf-8'))['version']
-    version['appUrl'] = 'https://github.com/ryanfpasta/covered-call-portfolio/releases/latest'
-json.dump(version, open(os.path.join(root, 'version.json'), 'w', encoding='utf-8'), indent=2)
-print(f"wrote index.html: {len(raw)/1024:.0f} KB, {len(data['funds'])} funds, {len(tax['funds'])} official tax breakdowns, as of {data.get('asOf')}, build {build}")
+    version['appUrl'] = 'https://apps.microsoft.com/detail/9MZWH4NM1393'  # Microsoft Store page
+json.dump(version, open(os.path.join(root, 'app', 'version.json'), 'w', encoding='utf-8'), indent=2)
+# for desktop apps v1.0.3 and older (see above): their last dashboard build, plus the newest app version
+LEGACY_BUILD = '2026-12-03T04:25:23Z'
+legacy = {'build': LEGACY_BUILD, 'note': 'For desktop app v1.0.3 and older. Newer apps read app/version.json.'}
+if 'app' in version: legacy.update(app=version['app'], appUrl=version['appUrl'])
+json.dump(legacy, open(os.path.join(root, 'version.json'), 'w', encoding='utf-8'), indent=2)
+print(f"wrote app/dashboard.html: {len(raw)/1024:.0f} KB, {len(data['funds'])} funds, {len(tax['funds'])} official tax breakdowns, as of {data.get('asOf')}, build {build}")
