@@ -388,6 +388,8 @@ tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
 .pc-head .pc-last{font-size:22px;color:var(--ink)}
 .pc-head .lab{color:var(--ink-3);font-size:12px}
 .pc-host{height:380px}
+.pc-c line{stroke-width:1} .pc-c.up line{stroke:var(--up)} .pc-c.up rect{fill:var(--up)} .pc-c.dn line{stroke:var(--down)} .pc-c.dn rect{fill:var(--down)}
+.tv-bar .pc-ranges + .pc-ranges{margin-left:10px;padding-left:10px;border-left:1px solid var(--rule)}
 .pc-host svg .grid line{stroke:var(--rule)} .pc-host svg .axis text{fill:var(--ink-3);font-size:11px}
 @media (max-width:760px){ .tv-host{height:360px} }
 .bc{margin:22px 0 0}
@@ -2172,9 +2174,9 @@ function priceChartSection(f){
   const v = ccyView(f);
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Price</span><h2 style="margin-top:6px">${esc(f.ticker)} price chart</h2>
-      <p>Daily closes from Yahoo Finance in ${v.show}${v.converted?` (${v.nat} price ${v.nat==="USD"?"×":"÷"} the USD/CAD rate of each day)`:""}. The chart ends at the unit price shown above, the same number, and moves with it. For intraday charts and drawing tools, open the fund on:</p>
+      <p>Daily prices from Yahoo Finance in ${v.show}${v.converted?` (${v.nat} price ${v.nat==="USD"?"×":"÷"} the USD/CAD rate of each day)`:""}. The latest candle closes at the unit price shown above, the same number, and moves with it. For intraday charts and drawing tools, open the fund on:</p>
       <div class="qlinks">${quoteLinks(f).map(l=>`<a class="btn sm" href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>`).join("")}</div></div></div>
-    <div class="card tv-card rise"><div class="tv-bar"><div class="pc-ranges" role="group" aria-label="Chart period">${PC_RANGES.map(r=>`<button type="button" data-pcr="${r[0]}" aria-pressed="${PC_RANGE===r[0]}" class="${PC_RANGE===r[0]?"on":""}">${r[0]}</button>`).join("")}</div><span class="pc-sp"></span><span class="lab">Show prices and distributions in</span>${ccyToggle(v)}</div><div class="pc-head" id="pcHead"></div><div class="tv-host pc-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
+    <div class="card tv-card rise"><div class="tv-bar"><div class="pc-ranges" role="group" aria-label="Chart period">${PC_RANGES.map(r=>`<button type="button" data-pcr="${r[0]}" aria-pressed="${PC_RANGE===r[0]}" class="${PC_RANGE===r[0]?"on":""}">${r[0]}</button>`).join("")}</div><div class="pc-ranges" role="group" aria-label="Chart style">${[["candles","Candles"],["line","Line"]].map(r=>`<button type="button" data-pcs="${r[0]}" aria-pressed="${PC_STYLE===r[0]}" class="${PC_STYLE===r[0]?"on":""}">${r[1]}</button>`).join("")}</div><span class="pc-sp"></span><span class="lab">Show prices and distributions in</span>${ccyToggle(v)}</div><div class="pc-head" id="pcHead"></div><div class="tv-host pc-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
   </section>`;
 }
 /* The price chart is drawn here from the same prices the page shows: the daily closes the website keeps
@@ -2182,72 +2184,111 @@ function priceChartSection(f){
    prices update). So the chart's last point and the unit price are always the same number. */
 const PC_RANGES = [["1M",31],["3M",92],["6M",183],["YTD",0],["1Y",366],["5Y",1830]];
 let PC_RANGE = localStorage.getItem("ccp-pc-range-v1") || "1Y";
+let PC_STYLE = localStorage.getItem("ccp-pc-style-v1") || "candles";
+// rows: [iso, close, open, high, low] in the shown currency; open/high/low are null where the history has none
 function priceSeries(f, hist, fxh, v){
-  const rows = [];
+  const rows = [], ohl = hist && Array.isArray(hist.open) && hist.open.length===hist.close.length;
   if(hist && Array.isArray(hist.days)){
     const d0 = Date.parse(hist.from + "T00:00:00Z");
     hist.days.forEach((d,i)=>{ const c = hist.close[i]; if(!isNum(c)) return;
       const iso = new Date(d0 + d*864e5).toISOString().slice(0,10);
       let k = 1;
       if(v.converted){ const r = closeOn(fxh, iso); const rate = r ? r.close : FX; k = v.nat==="USD" ? rate : 1/rate; }
-      rows.push([iso, c*k]); });
+      rows.push(ohl ? [iso, c*k, hist.open[i]*k, hist.high[i]*k, hist.low[i]*k] : [iso, c*k, null, null, null]); });
   }
   // the last point is the price the page shows, in the same currency and at the same rate
   if(isNum(f.price) && f.price>0){
-    const day = f.priceDate || MKT_DAY || TODAY;
-    while(rows.length && rows[rows.length-1][0] >= day) rows.pop();
-    rows.push([day, f.price*v.k]);
+    const day = f.priceDate || MKT_DAY || TODAY, c = f.price*v.k;
+    let same = null;
+    while(rows.length && rows[rows.length-1][0] >= day){ const r = rows.pop(); if(r[0]===day) same = r; }
+    let o = null, h = null, l = null;
+    if(f.dayOHL && f.dayOHL.length===3){ [o,h,l] = f.dayOHL.map(x=>x*v.k); }   // today's, from live prices
+    else if(same && isNum(same[2])){ const r = same[1] ? c/same[1] : 1; o = same[2]*r; h = same[3]*r; l = same[4]*r; }
+    else if(rows.length){ o = rows[rows.length-1][1]; }   // no open known: start the candle at the previous close
+    if(isNum(o)){ h = Math.max(isNum(h)?h:o, o, c); l = Math.min(isNum(l)?l:o, o, c); }
+    rows.push([day, c, o, h, l]);
   }
   return rows;
 }
+// many days for the width: one candle per week (or month), closing on its last day
+function groupCandles(s, maxN){
+  if(s.length <= maxN) return s;
+  const key = s.length/5 > maxN ? (iso => iso.slice(0,7)) : (iso => { const d = new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); });
+  const out = [];
+  s.forEach(r=>{ const k = key(r[0]), g = out[out.length-1];
+    if(!g || g.k!==k) out.push({k, r:[r[0], r[1], isNum(r[2])?r[2]:r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1]], first:r[0]});
+    else { g.r[0] = r[0]; g.r[1] = r[1]; g.r[3] = Math.max(g.r[3], isNum(r[3])?r[3]:r[1]); g.r[4] = Math.min(g.r[4], isNum(r[4])?r[4]:r[1]); } });
+  return out.map(g=>Object.assign(g.r.slice(), {from:g.first, grouped:true}));
+}
 function lineChart(el, rows, f, v){
+  const hasOHL = rows.some((r,i)=>i<rows.length-1 && isNum(r[2]));
   const draw = () => {
     const W = el.clientWidth, H = el.clientHeight; if(!W || !H) return;
     const span = PC_RANGES.find(r=>r[0]===PC_RANGE) || PC_RANGES[4];
     const last = rows[rows.length-1][0];
     const from = span[0]==="YTD" ? last.slice(0,4)+"-01-01" : new Date(Date.parse(last+"T00:00:00Z") - span[1]*864e5).toISOString().slice(0,10);
     let s = rows.filter(r=>r[0] >= from); if(s.length < 2) s = rows.slice(-2);
+    const candles = PC_STYLE==="candles" && hasOHL;
     const m = {t:14,r:14,b:28,l:58}, iw = W-m.l-m.r, ih = H-m.t-m.b;
-    let lo = Math.min(...s.map(r=>r[1])), hi = Math.max(...s.map(r=>r[1]));
+    const pts0 = s;   // the period's first and last closes, for the change in the header
+    if(candles) s = groupCandles(s, Math.max(20, Math.floor(iw/5)));
+    const vals = candles ? s.flatMap(r=>[r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1]]) : s.map(r=>r[1]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
     if(hi-lo < hi*0.01){ const mid=(hi+lo)/2; lo = mid*0.995; hi = mid*1.005; }
     const pad = (hi-lo)*0.08; lo -= pad; hi += pad;
     const raw=(hi-lo)/4, p10=Math.pow(10,Math.floor(Math.log10(raw))), step=[1,2,2.5,5,10].find(k=>k*p10>=raw)*p10;
-    const t0 = Date.parse(s[0][0]), t1 = Date.parse(s[s.length-1][0]);
-    const x = iso => m.l + (t1===t0 ? iw : (Date.parse(iso)-t0)/(t1-t0)*iw), y = val => m.t + ih - (val-lo)/(hi-lo)*ih;
+    // candles sit in even slots (trading days, no weekend gaps); the line uses calendar time
+    const n = s.length, slot = iw/n;
+    const t0 = Date.parse(s[0][0]), t1 = Date.parse(s[n-1][0]);
+    const xi = i => candles ? m.l + slot*i + slot/2 : m.l + (t1===t0 ? iw : (Date.parse(s[i][0])-t0)/(t1-t0)*iw);
+    const y = val => m.t + ih - (val-lo)/(hi-lo)*ih;
     const dec = step < 1 ? 2 : 0;
     let g = `<g class="grid">`, ax = `<g class="axis">`;
     for(let val = Math.ceil(lo/step)*step; val <= hi; val += step){
       g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(val)}" y2="${y(val)}" stroke-dasharray="2 4"/>`;
       ax += `<text x="${m.l-10}" y="${y(val)+4}" text-anchor="end">$${val.toFixed(dec)}</text>`; }
     const days = (t1-t0)/864e5, labs = Math.max(2, Math.min(7, Math.floor(iw/90)));
-    for(let i=0;i<labs;i++){ const d = new Date(t0 + (t1-t0)*i/(labs-1));
+    for(let j=0;j<labs;j++){ const i = Math.round((n-1)*j/(labs-1)), d = new Date(s[i][0]+"T00:00:00Z");
       const lab = d.toLocaleDateString("en-CA", days > 400 ? {month:"short",year:"numeric",timeZone:"UTC"} : {month:"short",day:"numeric",timeZone:"UTC"});
-      ax += `<text x="${m.l + iw*i/(labs-1)}" y="${H-8}" text-anchor="${i===0?"start":i===labs-1?"end":"middle"}">${esc(lab)}</text>`; }
+      ax += `<text x="${xi(i)}" y="${H-8}" text-anchor="${j===0?"start":j===labs-1?"end":"middle"}">${esc(lab)}</text>`; }
     g += `</g>`; ax += `</g>`;
-    const pts = s.map(r=>`${x(r[0]).toFixed(1)},${y(r[1]).toFixed(1)}`);
     const col = "var(--brass)";
-    const area = `M${pts[0]} L${pts.join(" L")} L${x(s[s.length-1][0]).toFixed(1)},${m.t+ih} L${m.l},${m.t+ih} Z`;
-    const lx = x(s[s.length-1][0]), ly = y(s[s.length-1][1]);
-    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(f.ticker)} price, ${esc(PC_RANGE)}">
-      <defs><linearGradient id="pcFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      ${g}${ax}<path d="${area}" fill="url(#pcFill)"/><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+    let marks = "";
+    if(candles){
+      const bw = Math.max(1, Math.min(14, slot*0.64));
+      s.forEach((r,i)=>{ const o = isNum(r[2])?r[2]:r[1], c = r[1], h = isNum(r[3])?r[3]:Math.max(o,c), l = isNum(r[4])?r[4]:Math.min(o,c);
+        const cls = c>=o ? "up" : "dn", x = xi(i), top = y(Math.max(o,c)), bh = Math.max(1, Math.abs(y(o)-y(c)));
+        marks += `<g class="pc-c ${cls}"><line x1="${x}" x2="${x}" y1="${y(h)}" y2="${y(l)}"/><rect x="${(x-bw/2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}"/></g>`; });
+    } else {
+      const pts = s.map((r,i)=>`${xi(i).toFixed(1)},${y(r[1]).toFixed(1)}`);
+      marks = `<defs><linearGradient id="pcFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+        <path d="M${pts[0]} L${pts.join(" L")} L${xi(n-1).toFixed(1)},${m.t+ih} L${m.l},${m.t+ih} Z" fill="url(#pcFill)"/><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+        <circle r="4.5" cx="${xi(n-1)}" cy="${y(s[n-1][1])}" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
+    }
+    const lastY = y(s[n-1][1]);
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(f.ticker)} price, ${esc(PC_RANGE)}, ${candles?"candlesticks":"line"}">
+      ${g}${ax}${marks}
+      <line x1="${m.l}" x2="${W-m.r}" y1="${lastY}" y2="${lastY}" stroke="${col}" stroke-dasharray="1 3" opacity=".6"/>
       <line class="pc-x" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink-3)" stroke-dasharray="3 3" opacity="0"/>
       <circle class="pc-dot" r="4" fill="${col}" stroke="var(--card)" stroke-width="2" opacity="0"/>
-      <circle r="4.5" cx="${lx}" cy="${ly}" fill="${col}" stroke="var(--card)" stroke-width="2"/>
       <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" class="pc-hit"/></svg>`;
     const hit = el.querySelector(".pc-hit"), vx = el.querySelector(".pc-x"), dot = el.querySelector(".pc-dot");
+    const money = val => fmt.money(val) + (v.show==="USD"?" USD":"");
     const at = ev => { const r = el.getBoundingClientRect(), px = ev.clientX - r.left;
-      const want = t0 + (px-m.l)/iw*(t1-t0); let best = 0;
-      s.forEach((row,i)=>{ if(Math.abs(Date.parse(row[0])-want) < Math.abs(Date.parse(s[best][0])-want)) best = i; });
-      const row = s[best], cx = x(row[0]), cy = y(row[1]), isLast = best===s.length-1;
+      let best = 0;
+      if(candles) best = Math.max(0, Math.min(n-1, Math.floor((px-m.l)/slot)));
+      else { const want = t0 + (px-m.l)/iw*(t1-t0); s.forEach((row,i)=>{ if(Math.abs(Date.parse(row[0])-want) < Math.abs(Date.parse(s[best][0])-want)) best = i; }); }
+      const row = s[best], cx = xi(best), cy = y(row[1]), isLast = best===n-1;
       vx.setAttribute("x1",cx); vx.setAttribute("x2",cx); vx.setAttribute("opacity",1);
-      dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1);
-      showTip(`<b>${fmt.money(row[1])}</b>${v.show==="USD"?" USD":""}<br>${isLast?`Latest · ${esc(pricesAsOf(true))}`:`Close ${esc(fmt.date(row[0]))}`}`, r.left + cx + scrollX, r.top + cy + scrollY); };
+      if(!candles){ dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1); }
+      const when = isLast ? `Latest · ${esc(pricesAsOf(true))}` : row.grouped ? `${esc(fmt.date(row.from))} – ${esc(fmt.date(row[0]))}` : esc(fmt.date(row[0]));
+      const body = candles && isNum(row[2]) ? `Open ${money(row[2])}<br>High ${money(row[3])}<br>Low ${money(row[4])}<br><b>${isLast?"Now":"Close"} ${money(row[1])}</b>` : `<b>${money(row[1])}</b>${isLast?"":" close"}`;
+      showTip(`${when}<br>${body}`, r.left + cx + scrollX, r.top + cy + scrollY); };
     hit.addEventListener("mousemove", at); hit.addEventListener("click", at);
     hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hideTip(); });
     const head = document.getElementById("pcHead");
-    if(head){ const a = s[0][1], b = s[s.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
-      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}</span>`; }
+    if(head){ const a = pts0[0][1], b = pts0[pts0.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
+      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${PC_STYLE==="candles"&&!hasOHL?" · no daily highs and lows for this one, so it’s shown as a line":""}</span>`; }
   };
   draw();
   let lastW = el.clientWidth;
@@ -2259,10 +2300,12 @@ function lineChart(el, rows, f, v){
 async function mountPriceChart(f){
   const host = document.getElementById("tvHost"); if(!host) return;
   const v = ccyView(f);
-  document.querySelectorAll("[data-pcr]").forEach(b=>b.addEventListener("click", ()=>{
-    PC_RANGE = b.dataset.pcr; localStorage.setItem("ccp-pc-range-v1", PC_RANGE);
-    document.querySelectorAll("[data-pcr]").forEach(x=>{ const on = x.dataset.pcr===PC_RANGE; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+  const pick = (attr, set) => document.querySelectorAll(`[${attr}]`).forEach(b=>b.addEventListener("click", ()=>{
+    set(b.getAttribute(attr));
+    document.querySelectorAll(`[${attr}]`).forEach(x=>{ const on = x===b; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
     if(host._redraw) host._redraw(); }));
+  pick("data-pcr", val=>{ PC_RANGE = val; localStorage.setItem("ccp-pc-range-v1", val); });
+  pick("data-pcs", val=>{ PC_STYLE = val; localStorage.setItem("ccp-pc-style-v1", val); });
   const [hist, fxh] = await Promise.all([f.userEntered ? null : loadCloses(f.ticker), v.converted ? loadCloses("USDCAD") : null]);
   if(!host.isConnected) return;   // the page changed meanwhile
   const rows = priceSeries(f, hist, fxh, v);
@@ -4153,6 +4196,7 @@ const lastOf = a => Array.isArray(a) ? a[a.length-1] : null;
 function applyQuote(f, q){
   let px = lastOf(q && q.close), t = lastOf(q && q.timestamp), prev = q && q.chartPreviousClose;
   if(!isNum(px) || !(px>0) || !isNum(t)) return false;
+  const raw = px;
   const day = torontoDay(t*1000);
   if(f.priceDate && day < f.priceDate) return false;          // older than what we have
   const old = f.price;
@@ -4163,7 +4207,10 @@ function applyQuote(f, q){
     if(isNum(f.distributionYield)) f.distributionYield = Math.round(f.distributionYield*old/px*100)/100;
     if(isNum(f._dirYield)) f._dirYield = Math.round(f._dirYield*old/px*100)/100;
   }
-  const changed = px!==old || day!==f.priceDate;
+  let ohl = q.ohl && q.ohl.every(v=>isNum(v) && v>0) ? q.ohl.map(v=>v*px/raw) : null;
+  if(ohl && ohl.some(v=>v>px*1.25 || v<px*0.8)) ohl = null;   // in another currency (a few Cboe Canada USD units): leave it out
+  const changed = px!==old || day!==f.priceDate || (ohl && (!f.dayOHL || ohl.some((v,i)=>v!==f.dayOHL[i])));
+  if(ohl) f.dayOHL = ohl; else if(day!==f.priceDate) f.dayOHL = null;
   f.price = px; f.priceDate = day;
   f.prevClose = isNum(prev) && prev>0 ? prev : f.prevClose;
   if(isNum(f.wkHigh)) f.wkHigh = Math.max(f.wkHigh, px);
@@ -4188,6 +4235,13 @@ async function liveTick(force){
     let changed = 0;
     const fx = res["USDCAD=X"], r = fx && lastOf(fx.close);
     if(isNum(r) && r>1 && r<2 && r!==FX){ FX = r; changed++; }
+    const open = currentTicker && byTicker.get(String(currentTicker).toUpperCase());
+    if(open && res[yahooSym(open)]){   // the open fund page: today's open, high and low too, for the latest candle
+      try{ const c = JSON.parse(await window.ccpDesktop.yahoo(`/v8/finance/chart/${encodeURIComponent(yahooSym(open))}?range=1d&interval=1d`)).chart.result[0];
+        const qq = c.indicators.quote[0], i = (c.timestamp||[]).length-1;
+        if(i>=0 && isNum(qq.close[i])) res[yahooSym(open)] = {...res[yahooSym(open)], ohl:[qq.open[i], qq.high[i], qq.low[i]]};
+      }catch(e){}
+    }
     bySym.forEach((f,sym)=>{ if(applyQuote(f, res[sym])) changed++; });
     LIVE.fetchedAt = Date.now(); if(full) LIVE.fullAt = LIVE.fetchedAt; LIVE.failing = false;
     afterQuotes(changed);
@@ -4216,7 +4270,7 @@ async function feedTick(force){
     let changed = 0;
     if(isNum(j.fx) && j.fx>1 && j.fx<2 && j.fx!==FX){ FX = j.fx; changed++; }
     CATALOG.forEach(f=>{ const q = j.q[String(f.ticker).toUpperCase()];
-      if(q && applyQuote(f, {close:[q[0]], timestamp:[q[1]], chartPreviousClose:q[2]})) changed++; });
+      if(q && applyQuote(f, {close:[q[0]], timestamp:[q[1]], chartPreviousClose:q[2], ohl:q.length>=6?q.slice(3,6):null})) changed++; });
     afterQuotes(changed);
   }catch(e){ LIVE.failing = !!LIVE.quoteTime; renderDateline(); }
   finally{ LIVE.busy = false; }

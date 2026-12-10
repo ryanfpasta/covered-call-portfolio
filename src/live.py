@@ -9,7 +9,7 @@ minutes while the Toronto market is open and publishes OUT.json on the `live-pri
 it from raw.githubusercontent.com (which allows any origin) and applies it the same way as the app's quotes.
 
 OUT.json: {"at": unix time written, "quoteTime": latest quote time, "fx": USD/CAD,
-           "q": {TICKER: [last price, its unix time, previous close]}}   (prices in Yahoo's units;
+           "q": {TICKER: [last price, its unix time, previous close, day's open, high, low]}}   (prices in Yahoo's units;
 the page puts the few Cboe Canada USD units Yahoo quotes in CAD back in USD, as it does for the app's quotes)
 Exits with status 1 and writes nothing if fewer than 80% of funds came back.
 """
@@ -25,7 +25,7 @@ def yahoo_sym(f):  # same rule as the page: TSX -> .TO, Cboe Canada -> .NE, HBF.
 
 def spark(syms):
     url = ('https://query1.finance.yahoo.com/v8/finance/spark?symbols=' + ','.join(urllib.parse.quote(s) for s in syms)
-           + '&range=1d&interval=1d')
+           + '&range=1d&interval=5m')
     for attempt in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=20) as r:
@@ -47,12 +47,18 @@ with ThreadPoolExecutor(4) as ex:
 out, newest = {}, 0
 for sym, t in by_sym.items():
     q = res.get(sym) or {}
-    px, ts, prev = last(q.get('close')), last(q.get('timestamp')), q.get('chartPreviousClose')
-    if isinstance(px, (int, float)) and px > 0 and isinstance(ts, int):
-        out[t] = [round(px, 4), ts, round(prev, 4) if isinstance(prev, (int, float)) and prev > 0 else None]
+    # 5-minute bars of the latest session: the last one's close is the price; all of them give the day's
+    # open, high and low (for the candlestick chart's latest candle)
+    bars = [(b, c) for b, c in zip(q.get('timestamp') or [], q.get('close') or []) if isinstance(b, int) and isinstance(c, (int, float)) and c > 0]
+    prev = q.get('chartPreviousClose')
+    if bars:
+        px, ts = bars[-1][1], bars[-1][0]
+        cs = [c for _, c in bars]
+        out[t] = [round(px, 4), ts, round(prev, 4) if isinstance(prev, (int, float)) and prev > 0 else None,
+                  round(cs[0], 4), round(max(cs), 4), round(min(cs), 4)]
         newest = max(newest, ts)
 fxq = res.get('USDCAD=X') or {}
-fx = last(fxq.get('close'))
+fx = last([c for c in fxq.get('close') or [] if c])
 
 print(f'{len(out)} of {len(by_sym)} funds quoted' + (f', USD/CAD {fx:.4f}' if fx else ''))
 if len(out) < 0.8 * len(by_sym):
