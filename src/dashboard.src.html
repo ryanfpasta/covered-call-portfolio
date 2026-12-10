@@ -380,6 +380,15 @@ tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
 .fx-conv{font-size:11.5px;color:var(--ink-3);margin-top:4px}
 .tv-host{height:460px;border-radius:calc(var(--radius,14px) - 6px);overflow:hidden}
 .tv-wait{height:100%;display:grid;place-items:center;color:var(--ink-3);font-size:13px;text-align:center;padding:20px}
+.tv-bar .pc-sp{flex:1}
+.pc-ranges{display:flex;gap:2px}
+.pc-ranges button{font:inherit;font-size:12px;border:0;background:none;color:var(--ink-3);padding:4px 9px;border-radius:999px;cursor:pointer}
+.pc-ranges button.on{background:var(--ink);color:var(--card)}
+.pc-head{padding:0 8px 4px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:13px}
+.pc-head .pc-last{font-size:22px;color:var(--ink)}
+.pc-head .lab{color:var(--ink-3);font-size:12px}
+.pc-host{height:380px}
+.pc-host svg .grid line{stroke:var(--rule)} .pc-host svg .axis text{fill:var(--ink-3);font-size:11px}
 @media (max-width:760px){ .tv-host{height:360px} }
 .bc{margin:22px 0 0}
 .bc ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 0;font-size:12.5px;color:var(--ink-3)}
@@ -2163,36 +2172,103 @@ function priceChartSection(f){
   const v = ccyView(f);
   return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Price</span><h2 style="margin-top:6px">${esc(f.ticker)} price chart</h2>
-      <p>Interactive chart from TradingView (market data may be delayed), in ${v.show}${v.converted?` (${v.nat} price ${v.nat==="USD"?"×":"÷"} the USD/CAD rate of each day)`:""}. The unit price above is from ${esc(pricesAsOf())}, so it can differ from the chart’s latest point while markets are open. Open the fund on:</p>
+      <p>Daily closes from Yahoo Finance in ${v.show}${v.converted?` (${v.nat} price ${v.nat==="USD"?"×":"÷"} the USD/CAD rate of each day)`:""}. The chart ends at the unit price shown above, the same number, and moves with it. For intraday charts and drawing tools, open the fund on:</p>
       <div class="qlinks">${quoteLinks(f).map(l=>`<a class="btn sm" href="${l.href}" target="_blank" rel="noopener">${l.label} ↗</a>`).join("")}</div></div></div>
-    <div class="card tv-card rise"><div class="tv-bar"><span class="lab">Show prices and distributions in</span>${ccyToggle(v)}</div><div class="tv-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
+    <div class="card tv-card rise"><div class="tv-bar"><div class="pc-ranges" role="group" aria-label="Chart period">${PC_RANGES.map(r=>`<button type="button" data-pcr="${r[0]}" aria-pressed="${PC_RANGE===r[0]}" class="${PC_RANGE===r[0]?"on":""}">${r[0]}</button>`).join("")}</div><span class="pc-sp"></span><span class="lab">Show prices and distributions in</span>${ccyToggle(v)}</div><div class="pc-head" id="pcHead"></div><div class="tv-host pc-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div>
   </section>`;
 }
-function mountPriceChart(f){
+/* The price chart is drawn here from the same prices the page shows: the daily closes the website keeps
+   (data/closes, or the security's own record), ending at the fund's current price (f.price, which live
+   prices update). So the chart's last point and the unit price are always the same number. */
+const PC_RANGES = [["1M",31],["3M",92],["6M",183],["YTD",0],["1Y",366],["5Y",1830]];
+let PC_RANGE = localStorage.getItem("ccp-pc-range-v1") || "1Y";
+function priceSeries(f, hist, fxh, v){
+  const rows = [];
+  if(hist && Array.isArray(hist.days)){
+    const d0 = Date.parse(hist.from + "T00:00:00Z");
+    hist.days.forEach((d,i)=>{ const c = hist.close[i]; if(!isNum(c)) return;
+      const iso = new Date(d0 + d*864e5).toISOString().slice(0,10);
+      let k = 1;
+      if(v.converted){ const r = closeOn(fxh, iso); const rate = r ? r.close : FX; k = v.nat==="USD" ? rate : 1/rate; }
+      rows.push([iso, c*k]); });
+  }
+  // the last point is the price the page shows, in the same currency and at the same rate
+  if(isNum(f.price) && f.price>0){
+    const day = f.priceDate || MKT_DAY || TODAY;
+    while(rows.length && rows[rows.length-1][0] >= day) rows.pop();
+    rows.push([day, f.price*v.k]);
+  }
+  return rows;
+}
+function lineChart(el, rows, f, v){
+  const draw = () => {
+    const W = el.clientWidth, H = el.clientHeight; if(!W || !H) return;
+    const span = PC_RANGES.find(r=>r[0]===PC_RANGE) || PC_RANGES[4];
+    const last = rows[rows.length-1][0];
+    const from = span[0]==="YTD" ? last.slice(0,4)+"-01-01" : new Date(Date.parse(last+"T00:00:00Z") - span[1]*864e5).toISOString().slice(0,10);
+    let s = rows.filter(r=>r[0] >= from); if(s.length < 2) s = rows.slice(-2);
+    const m = {t:14,r:14,b:28,l:58}, iw = W-m.l-m.r, ih = H-m.t-m.b;
+    let lo = Math.min(...s.map(r=>r[1])), hi = Math.max(...s.map(r=>r[1]));
+    if(hi-lo < hi*0.01){ const mid=(hi+lo)/2; lo = mid*0.995; hi = mid*1.005; }
+    const pad = (hi-lo)*0.08; lo -= pad; hi += pad;
+    const raw=(hi-lo)/4, p10=Math.pow(10,Math.floor(Math.log10(raw))), step=[1,2,2.5,5,10].find(k=>k*p10>=raw)*p10;
+    const t0 = Date.parse(s[0][0]), t1 = Date.parse(s[s.length-1][0]);
+    const x = iso => m.l + (t1===t0 ? iw : (Date.parse(iso)-t0)/(t1-t0)*iw), y = val => m.t + ih - (val-lo)/(hi-lo)*ih;
+    const dec = step < 1 ? 2 : 0;
+    let g = `<g class="grid">`, ax = `<g class="axis">`;
+    for(let val = Math.ceil(lo/step)*step; val <= hi; val += step){
+      g += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(val)}" y2="${y(val)}" stroke-dasharray="2 4"/>`;
+      ax += `<text x="${m.l-10}" y="${y(val)+4}" text-anchor="end">$${val.toFixed(dec)}</text>`; }
+    const days = (t1-t0)/864e5, labs = Math.max(2, Math.min(7, Math.floor(iw/90)));
+    for(let i=0;i<labs;i++){ const d = new Date(t0 + (t1-t0)*i/(labs-1));
+      const lab = d.toLocaleDateString("en-CA", days > 400 ? {month:"short",year:"numeric",timeZone:"UTC"} : {month:"short",day:"numeric",timeZone:"UTC"});
+      ax += `<text x="${m.l + iw*i/(labs-1)}" y="${H-8}" text-anchor="${i===0?"start":i===labs-1?"end":"middle"}">${esc(lab)}</text>`; }
+    g += `</g>`; ax += `</g>`;
+    const pts = s.map(r=>`${x(r[0]).toFixed(1)},${y(r[1]).toFixed(1)}`);
+    const col = "var(--brass)";
+    const area = `M${pts[0]} L${pts.join(" L")} L${x(s[s.length-1][0]).toFixed(1)},${m.t+ih} L${m.l},${m.t+ih} Z`;
+    const lx = x(s[s.length-1][0]), ly = y(s[s.length-1][1]);
+    el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(f.ticker)} price, ${esc(PC_RANGE)}">
+      <defs><linearGradient id="pcFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".18"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
+      ${g}${ax}<path d="${area}" fill="url(#pcFill)"/><polyline points="${pts.join(" ")}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+      <line class="pc-x" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink-3)" stroke-dasharray="3 3" opacity="0"/>
+      <circle class="pc-dot" r="4" fill="${col}" stroke="var(--card)" stroke-width="2" opacity="0"/>
+      <circle r="4.5" cx="${lx}" cy="${ly}" fill="${col}" stroke="var(--card)" stroke-width="2"/>
+      <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" class="pc-hit"/></svg>`;
+    const hit = el.querySelector(".pc-hit"), vx = el.querySelector(".pc-x"), dot = el.querySelector(".pc-dot");
+    const at = ev => { const r = el.getBoundingClientRect(), px = ev.clientX - r.left;
+      const want = t0 + (px-m.l)/iw*(t1-t0); let best = 0;
+      s.forEach((row,i)=>{ if(Math.abs(Date.parse(row[0])-want) < Math.abs(Date.parse(s[best][0])-want)) best = i; });
+      const row = s[best], cx = x(row[0]), cy = y(row[1]), isLast = best===s.length-1;
+      vx.setAttribute("x1",cx); vx.setAttribute("x2",cx); vx.setAttribute("opacity",1);
+      dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1);
+      showTip(`<b>${fmt.money(row[1])}</b>${v.show==="USD"?" USD":""}<br>${isLast?`Latest · ${esc(pricesAsOf(true))}`:`Close ${esc(fmt.date(row[0]))}`}`, r.left + cx + scrollX, r.top + cy + scrollY); };
+    hit.addEventListener("mousemove", at); hit.addEventListener("click", at);
+    hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hideTip(); });
+    const head = document.getElementById("pcHead");
+    if(head){ const a = s[0][1], b = s[s.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
+      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}</span>`; }
+  };
+  draw();
+  let lastW = el.clientWidth;
+  const ro = new ResizeObserver(()=>{ if(Math.abs(el.clientWidth-lastW)>2){ lastW=el.clientWidth; draw(); } });
+  ro.observe(el);
+  el._redraw = draw;
+  return ro;
+}
+async function mountPriceChart(f){
   const host = document.getElementById("tvHost"); if(!host) return;
-  const css = getComputedStyle(document.documentElement);
-  const dark = css.colorScheme.trim()==="dark";
-  const bg = css.getPropertyValue("--card").trim() || (dark?"#171C20":"#FFFFFF");
-  const line = css.getPropertyValue("--brass").trim() || "#946F2E";
-  const box = document.createElement("div"); box.className = "tradingview-widget-container"; box.style.height = "100%";
-  const inner = document.createElement("div"); inner.className = "tradingview-widget-container__widget"; inner.style.height = "100%";
-  box.appendChild(inner);
-  const sc = document.createElement("script");
-  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"; sc.async = true;
   const v = ccyView(f);
-  const sym = !v.converted ? tvSym(f) : tvSym(f) + (v.nat==="USD" ? "*FX_IDC:USDCAD" : "/FX_IDC:USDCAD");
-  // a live-price repaint keeps the chart that is already showing (moved, not reloaded)
-  const kept = TV_KEEP; TV_KEEP = null;
-  if(kept && kept.dataset.sym===sym && kept.isConnected && typeof host.moveBefore==="function"){ host.innerHTML = ""; host.moveBefore(kept, null); return; }
-  if(kept) kept.remove();
-  box.dataset.sym = sym;
-  sc.textContent = JSON.stringify({autosize:true, symbol:sym, interval:"D", range:"12M", timezone:"America/Toronto",
-    theme: dark?"dark":"light", style:"1", locale:"en", backgroundColor:bg, gridColor:"rgba(127,127,127,0.12)",
-    hide_top_toolbar:false, hide_legend:false, hide_side_toolbar:true, allow_symbol_change:false, save_image:false,
-    calendar:false, withdateranges:true, support_host:"https://www.tradingview.com"});
-  sc.onerror = () => { host.innerHTML = `<div class="tv-wait">The chart couldn’t load here. Use the links above to see it on Yahoo Finance or TradingView.</div>`; };
-  box.appendChild(sc);
-  host.innerHTML = ""; host.appendChild(box);
+  document.querySelectorAll("[data-pcr]").forEach(b=>b.addEventListener("click", ()=>{
+    PC_RANGE = b.dataset.pcr; localStorage.setItem("ccp-pc-range-v1", PC_RANGE);
+    document.querySelectorAll("[data-pcr]").forEach(x=>{ const on = x.dataset.pcr===PC_RANGE; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on); });
+    if(host._redraw) host._redraw(); }));
+  const [hist, fxh] = await Promise.all([f.userEntered ? null : loadCloses(f.ticker), v.converted ? loadCloses("USDCAD") : null]);
+  if(!host.isConnected) return;   // the page changed meanwhile
+  const rows = priceSeries(f, hist, fxh, v);
+  if(rows.length < 2){ host.innerHTML = `<div class="tv-wait">${hist ? "Not enough price history to draw a chart yet." : "The price history couldn’t load (are you offline?)."} Use the links above to see it on Yahoo Finance or TradingView.</div>`; return; }
+  host.innerHTML = "";
+  observers.push(lineChart(host, rows, f, v));
 }
 
 /* ============ breadcrumbs & portfolios overview ============ */
