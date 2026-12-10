@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T02:25:43Z">
+<meta name="ccp-build" content="2026-12-10T02:26:39Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -681,6 +681,20 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .app-welcome p{margin:0 0 10px;color:var(--ink-2)}
 .app-welcome .row{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:520px){.app-welcome{left:16px;right:16px;max-width:none}}
+/* desktop app 1.0.6+: using the portfolios on more than one computer */
+.sync-dlg{max-width:640px;width:calc(100% - 32px);max-height:calc(100% - 48px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--rule-strong);border-radius:12px;box-shadow:var(--shadow);padding:22px 26px 20px;font-size:13.5px;line-height:1.55}
+.sync-dlg::backdrop{background:color-mix(in srgb,var(--ink) 30%,transparent);backdrop-filter:blur(2px)}
+.sync-dlg h3{margin:0 0 4px;font-size:18px}
+.sync-dlg h4{margin:16px 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.sync-dlg p{margin:0 0 10px;color:var(--ink-2)}
+.sync-dlg ol,.sync-dlg ul{margin:0 0 6px;padding-left:22px;color:var(--ink-2)}
+.sync-dlg li{margin:0 0 7px}
+.sync-dlg b{color:var(--ink)}
+.sync-dlg .where{background:color-mix(in srgb,var(--ink) 5%,transparent);border:1px solid var(--rule);border-radius:8px;padding:9px 12px;margin:10px 0 4px;font-size:12.5px;word-break:break-all}
+.sync-dlg .where .tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid var(--rule-strong);word-break:normal}
+.sync-dlg .resp{border-left:3px solid var(--brass);padding:6px 0 6px 12px;margin:12px 0 0}
+.sync-dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.sync-dlg .row .sp{flex:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pf-switch{position:relative;display:inline-flex;align-items:center;border:1px solid var(--rule-strong);border-radius:999px;color:var(--ink-2);max-width:220px}
 .pf-switch:hover{border-color:var(--brass);color:var(--brass)}
@@ -1074,6 +1088,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     <button class="btn" id="drImport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Import</button>
     <input type="file" id="drFile" accept="application/json,.json" hidden>
     <button class="btn" id="drShowFile" hidden>Show data file</button>
+    <button class="btn" id="drSync" hidden>Use on more than one computer</button>
     <span class="sp"></span>
     <button class="btn" id="drReset">Reset to sample</button>
   </div>
@@ -1341,7 +1356,7 @@ function saveState(){
     Object.keys(STATE.securities).forEach(k=>{ if(!held.has(k)) delete STATE.securities[k]; }); }
   if(DESKTOP){
     let ok = false; try{ ok = DESKTOP.save(JSON.stringify(STATE, null, 2)) !== false; }catch(e){}
-    if(!ok && !saveWarned){ saveWarned = true; toast("Couldn’t save to My Portfolios.json. Check that the Documents folder is writable"); }
+    if(!ok && !saveWarned){ saveWarned = true; toast("Couldn’t save My Portfolios.json. Check that its folder is there and you can save in it"); }
     return;
   }
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){}
@@ -3174,6 +3189,79 @@ function showVersion(build){
   }).catch(()=>{});
 }
 
+/* ---- Using the portfolios on more than one computer (desktop app 1.0.6+) ----
+   No accounts and no server: the investor keeps "My Portfolios.json" in a folder that their own cloud service
+   (OneDrive, Dropbox, Google Drive, iCloud) syncs between computers. The app (main.js) moves the file there,
+   watches it, and tells this page when another computer saved it; the page then reads it again. */
+const SYNC_OK = !!(DESKTOP && typeof DESKTOP.chooseFolder==="function");
+let syncPending = false;
+function reloadFromFile(){
+  if(typingIn(document.activeElement)){ syncPending = true; return; }   // apply when the investor leaves the field
+  syncPending = false;
+  let raw = null; try{ raw = DESKTOP.load(); }catch(e){}
+  if(!raw) return;
+  let next; try{ next = normalizeState(JSON.parse(raw)); }catch(e){ return; }
+  const keep = STATE.active;
+  STATE = next;
+  if(STATE.portfolios.some(p=>p.id===keep)) STATE.active = keep;   // stay on the portfolio shown here
+  Object.values(STATE.securities).forEach(r=>registerSecurity(r));
+  HOLDINGS = activePortfolio().holdings;
+  rebuild(); quiet = true; route(); quiet = false;
+  if(editorOpen()) renderEditor();
+  toast("Updated with changes saved on another computer");
+}
+if(SYNC_OK){
+  DESKTOP.onChanged(reloadFromFile);
+  document.addEventListener("focusout", ()=>{ if(syncPending) setTimeout(()=>{ if(syncPending) reloadFromFile(); }, 0); });
+  if(typeof DESKTOP.onSyncHelp==="function") DESKTOP.onSyncHelp(()=>openSyncHelp());
+}
+function openSyncHelp(){
+  if(!SYNC_OK) return;
+  let info = {}; try{ info = DESKTOP.info() || {}; }catch(e){}
+  const old = document.getElementById("syncDlg"); if(old) old.remove();
+  const d = document.createElement("dialog"); d.id = "syncDlg"; d.className = "sync-dlg"; d.setAttribute("aria-labelledby","syncTtl");
+  const file = esc(info.fileName||"My Portfolios.json");
+  d.innerHTML = `<h3 id="syncTtl">Use your portfolios on more than one computer</h3>
+    <p>There’s no account to sign in to. Instead, you keep your portfolios file in a folder that a cloud storage service copies between your computers, and the app on each computer uses that same file.</p>
+    <div class="where">Saved now in: <b>${esc(info.dataDir||"")}</b><span class="tag">${info.custom ? "folder you chose" : "this computer only"}</span></div>
+    <h4>Set it up</h4>
+    <ol>
+      <li><b>On every computer, install a cloud storage app and sign in with the same account.</b> OneDrive comes with Windows. Dropbox, Google Drive and iCloud for Windows work too.</li>
+      <li><b>On this computer, press Choose folder below.</b> Pick a folder inside your cloud folder (for example, make a folder named “Covered Call Portfolio” inside OneDrive). Then choose <b>Move</b>.</li>
+      <li><b>Wait for the cloud app to finish syncing.</b> Its icon by the clock shows when it’s up to date.</li>
+      <li><b>On each other computer,</b> install Covered Call Portfolio from the Microsoft Store and open this same window (Settings, then <b>Use on more than one computer</b>). Press <b>Choose folder</b>, pick the same folder, and choose <b>Use the portfolios already there</b>.</li>
+    </ol>
+    <p>That’s it. A change you make on one computer shows on the others a few seconds after the cloud app has synced it, even while the app is open.</p>
+    <h4>Good to know</h4>
+    <ul>
+      <li>Let a change sync before you switch computers. If two computers change your portfolios before syncing, the app asks which version to keep and saves the other one in Backups. Your cloud app may also make a second copy of the file (for example “My Portfolios-LAPTOP.json”); the app tells you if it does.</li>
+      <li>With OneDrive, right-click the folder and choose <b>Always keep on this device</b>, so the file is there even when you’re offline.</li>
+      <li>Daily backups stay on each computer, in ${esc(info.backupDir||"Documents\\Covered Call Portfolio\\Backups")}.</li>
+      <li>To stop sharing, press <b>Use this computer only</b>. The file moves back to Documents\\Covered Call Portfolio on this computer.</li>
+    </ul>
+    <p class="resp"><b>You’re responsible for your cloud storage:</b> that the cloud app is installed, signed in, has space and is syncing on each computer. Covered Call Portfolio only reads and saves one file, ${file}, in the folder you pick. It doesn’t upload anything itself and never sees your cloud account.</p>
+    <div class="row">
+      <button class="btn primary" data-s="choose">Choose folder…</button>
+      ${info.custom ? `<button class="btn" data-s="local">Use this computer only</button>` : ""}
+      <button class="btn" data-s="show">Show data file</button>
+      <span class="sp"></span>
+      <button class="btn" data-s="close">Close</button>
+    </div>`;
+  document.body.appendChild(d);
+  d.addEventListener("close", ()=>d.remove());
+  d.addEventListener("click", async e=>{
+    if(e.target===d){ d.close(); return; }   // click on the backdrop
+    const b = e.target.closest("[data-s]"); if(!b) return;
+    const s = b.dataset.s;
+    if(s==="close") d.close();
+    else if(s==="show"){ try{ DESKTOP.reveal(); }catch(err){} }
+    else if(s==="choose"){ try{ if(await DESKTOP.chooseFolder()) d.close(); }catch(err){ toast("Couldn’t change the folder"); } }
+    else if(s==="local"){ try{ if(await DESKTOP.useDefaultFolder()) d.close(); }catch(err){ toast("Couldn’t change the folder"); } }
+  });
+  d.showModal();
+  d.querySelector('[data-s="choose"]').focus({preventScroll:true}); d.scrollTop = 0;
+}
+
 /* ---- Desktop app vs website ---- */
 (function(){
   const where = document.getElementById("drWhere"), foot = document.getElementById("footApp");
@@ -3185,7 +3273,11 @@ function showVersion(build){
     return;
   }
   let info = {}; try{ info = DESKTOP.info() || {}; }catch(e){}
-  where.textContent = `Saved automatically to “${info.fileName||"My Portfolios.json"}” in your Documents folder, so clearing a browser can’t erase it. A dated backup is kept each day. Export saves a copy of everything to a file; Import adds portfolios from a file exported from the website or another computer.`;
+  where.textContent = (info.custom
+      ? `Saved automatically to “${info.fileName||"My Portfolios.json"}” in ${info.dataDir}, the folder you chose. Changes made on another computer that uses the same folder show here once your cloud service has synced them. A dated backup is kept each day on this computer.`
+      : `Saved automatically to “${info.fileName||"My Portfolios.json"}” in your Documents folder, so clearing a browser can’t erase it. A dated backup is kept each day.`)
+    + ` Export saves a copy of everything to a file; Import adds portfolios from a file exported from the website or another computer.`;
+  if(SYNC_OK){ const sb = document.getElementById("drSync"); sb.hidden = false; sb.addEventListener("click", openSyncHelp); }
   const sf = document.getElementById("drShowFile"); sf.hidden = false;
   sf.addEventListener("click", ()=>{ try{ DESKTOP.reveal(); }catch(e){} });
   foot.textContent = [("Desktop app" + (info.store ? " (Microsoft Store)" : "")), info.filePath ? `data file: ${info.filePath}` : ""].filter(Boolean).join(" · ");
@@ -3737,10 +3829,13 @@ document.getElementById("navSearch").addEventListener("click", openPalette);
   let cur = ""; try{ const s = localStorage.getItem(KEY); if(SKINS.some(k=>k.id===s)) cur = s; }catch(e){}
   apply(cur);
   const REGIONS = [{id:"CA", name:"Canada", note:"Amounts in CAD, Canadian tax breakdowns"}, {id:"US", name:"United States", note:"Amounts in USD, US wording"}];
-  const draw = () => { menu.innerHTML = `<div class="hd">I invest from</div>` + REGIONS.map(r=>`<button class="skin-opt" role="menuitemradio" aria-checked="${r.id===REGION}" data-region="${r.id}"><span class="sw flag" aria-hidden="true">${r.id}</span><span class="nm">${r.name}<small>${r.note}</small></span></button>`).join("") + `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join(""); };
+  const dataItem = () => { if(!SYNC_OK) return ""; let i = {}; try{ i = DESKTOP.info()||{}; }catch(e){}
+    return `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Your data</div><button class="skin-opt" role="menuitem" data-sync="1"><span class="sw flag" aria-hidden="true">⇄</span><span class="nm">Use on more than one computer<small>${i.custom ? "Shared folder: " + esc(i.dataDir||"") : "Saved on this computer only"}</small></span></button>`; };
+  const draw = () => { menu.innerHTML = `<div class="hd">I invest from</div>` + REGIONS.map(r=>`<button class="skin-opt" role="menuitemradio" aria-checked="${r.id===REGION}" data-region="${r.id}"><span class="sw flag" aria-hidden="true">${r.id}</span><span class="nm">${r.name}<small>${r.note}</small></span></button>`).join("") + `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join("") + dataItem(); };
   const open = v => { menu.classList.toggle("open", v); btn.setAttribute("aria-expanded", v); if(v){ draw(); (menu.querySelector('[aria-checked="true"]')||menu.querySelector(".skin-opt")).focus(); } };
   btn.addEventListener("click", e=>{ e.stopPropagation(); open(!menu.classList.contains("open")); });
   menu.addEventListener("click", e=>{
+    if(e.target.closest("[data-sync]")){ e.stopPropagation(); open(false); openSyncHelp(); return; }
     const r = e.target.closest("[data-region]");
     if(r){ e.stopPropagation(); setRegion(r.dataset.region); draw(); menu.querySelector(`[data-region="${REGION}"]`).focus(); return; }
     const o = e.target.closest("[data-skin]"); if(!o) return; e.stopPropagation();
