@@ -40,12 +40,21 @@ jobs:
         working-directory: desktop
         run: npx electron-builder --win --x64 --publish never
 
+      # Every run keeps the installer as a run artifact. Runs started by hand on another branch
+      # (test builds for review) stop there; only main publishes a release.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: desktop/dist/Covered-Call-Portfolio-Setup.exe
+          if-no-files-found: error
+
       - name: Read version
         id: v
         shell: bash
         run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ steps.v.outputs.version }}
@@ -97,6 +106,7 @@ jobs:
 
       # Also attach the Store package to the release, so it downloads as a plain file.
       - name: Attach to release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: app-v${{ steps.v.outputs.version }}
