@@ -1,0 +1,31 @@
+name: Probe OHLC sources
+on:
+  push:
+    branches: [claude/project-thread-jgxsrn]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime, time
+          UA={'User-Agent':'Mozilla/5.0 (compatible; covered-call-portfolio)'}
+          def get(u):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=20) as r: return r.read()
+              except Exception as e: return str(e).encode()
+          now=int(time.time())
+          for sym in ['NVDA.NE','AAPL.NE','PLTR.NE','SPAY-U.TO','MPAY-U.TO','QQCC-U.TO','RSCC-U.NE','RSCL.NE','ATDY.NE','BLOV.TO','YAMD.TO']:
+              for q in ['range=5y&interval=1d','range=2y&interval=1d','range=1y&interval=1d','range=max&interval=1d',f'period1={now-5*365*86400}&period2={now}&interval=1d','range=5y&interval=1wk']:
+                  b=get(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}?{q}')
+                  try:
+                      r=json.loads(b)['chart']['result'][0]; qq=r['indicators']['quote'][0]; ts=r.get('timestamp') or []
+                      good=[i for i in range(len(ts)) if qq['close'][i]]
+                      print(sym,q[:30],'bars',len(ts),'withclose',len(good),'first',datetime.date.fromtimestamp(ts[0]).isoformat() if ts else None,'cur',r['meta'].get('currency'),'type',r['meta'].get('instrumentType'),'firstTrade',r['meta'].get('firstTradeDate') and datetime.date.fromtimestamp(r['meta']['firstTradeDate']).isoformat())
+                  except Exception as e: print(sym,q[:30],'ERR',b[:150])
+          b=get('https://query1.finance.yahoo.com/v8/finance/chart/BLOV.TO?period1=1696896000&period2=1697500800&interval=1d')
+          r=json.loads(b)['chart']['result'][0]; print('BLOV', [(datetime.date.fromtimestamp(t).isoformat(),r['indicators']['quote'][0]['close'][i]) for i,t in enumerate(r['timestamp'])])
+          b=get('https://query1.finance.yahoo.com/v8/finance/chart/YAMD.TO?range=3mo&interval=1d')
+          r=json.loads(b)['chart']['result'][0]; print('YAMD', [(datetime.date.fromtimestamp(t).isoformat(),r['indicators']['quote'][0]['close'][i]) for i,t in enumerate(r['timestamp'])][-40:])
+          print('YAMD events', r.get('events'))
+          PY
