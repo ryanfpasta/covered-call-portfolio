@@ -185,14 +185,19 @@ with ThreadPoolExecutor(max_workers=4) as ex:
     got = dict(ex.map(fetch, listing))
 
 # ---------------------------------------------------------------- one fund
+USDCAD = (old.get('fx') or {}).get('usdCad') or 1.37
+def dist_fx(f, ccy):   # distributions declared in another currency than the units trade in (distCurrency)
+    dc = f.get('distCurrency')
+    if not dc or dc == ccy: return 1
+    return 1 / USDCAD if (dc, ccy) == ('CAD', 'USD') else USDCAD
+
 def infer_ppy(exdates):
-    if len(exdates) < 2: return 1 if exdates else None
-    yr = [d for d in exdates if (TODAY - d).days <= 375]
-    if len(yr) >= 2 and (exdates[-1] - exdates[0]).days >= 330:
-        n = len(yr)
-    else:
-        n = 365 / max(1, (exdates[-1] - exdates[0]).days / (len(exdates) - 1))
-    return min(PERIODS, key=lambda k: abs(k - n))
+    """Payments a year, from the median gap between the latest ex-dates (robust to a missed or extra payment).
+    None with fewer than two payments."""
+    if len(exdates) < 2: return None
+    gaps = sorted((b - a).days for a, b in zip(exdates[-13:], exdates[-12:]))
+    g = gaps[len(gaps) // 2]
+    return 52 if g <= 10 else 24 if g <= 21 else 12 if g <= 45 else 4 if g <= 135 else 2 if g <= 250 else 1
 
 def yahoo_lag(q, s):
     xd = q.get('exDividendDate') or num(((s.get('calendarEvents') or {}).get('exDividendDate')))
@@ -222,7 +227,9 @@ def build(f, lag_default):
                   projected=False, payEst=True) for d, a in divs]
     if dists and xd and pd and dists[-1]['exDate'] == xd.isoformat():
         dists[-1]['payDate'] = pd.isoformat(); dists[-1].pop('payEst')
-    ppy = infer_ppy([d for d, _ in divs]) if divs else None
+    ppy = infer_ppy([d for d, _ in divs])
+    freq = PERIODS.get(ppy, '') if ppy else ''
+    ppy = ppy or 12                     # one payment so far: most of these funds pay monthly (shown as unknown)
     latest = dists[-1]['amount'] if dists else None
     if divs and (TODAY - divs[-1][0]).days <= 400:
         est, step, last = [], 365 / ppy, divs[-1][0]
@@ -243,17 +250,21 @@ def build(f, lag_default):
     if er is not None and not 0.03 <= er <= 6: er = None          # Yahoo sometimes has 0 or a stray tiny value
     aum = q.get('netAssets') or num(ks.get('totalAssets')) or num(sd.get('totalAssets'))
     if kind != 'Fund': aum = None
-    first = meta.get('firstTradeDate')
+    # inception: Yahoo's fund inception date, else its first trade date (Yahoo's own data for many TSX listings
+    # starts on 2012-01-24, so a first trade on or before then says nothing)
+    first = num(ks.get('fundInceptionDate')) or None
+    ft = meta.get('firstTradeDate')
+    if ft and day(ft) > datetime.date(2012, 1, 31) and (not first or ft < first): first = ft
     lev, levText = leverage_of(name) if kind == 'Fund' else (0, 'None')
     cat = category_of(name, kind)
     yurl = 'https://finance.yahoo.com/quote/' + urllib.parse.quote(ysym(f)) + '/'
     out = dict(ticker=t, name=name, provider=provider_of(q, s, name, kind), exchange=f.get('exchange') or 'TSX',
         category=cat, sectors=[cat], strategy=strategy_of(name, kind), currency=ccy, currencyHedging=hedging_of(name, ccy),
         price=round(px, 4), prevClose=None, wkHigh=None, wkLow=None,
-        distributionYield=round(latest * ppy / px * 100, 2) if latest and ppy else None,
+        distributionYield=round(latest * dist_fx(f, ccy) * ppy / px * 100, 2) if latest else None,
         mer=round(er, 2) if er is not None else None, aum=round(aum) if aum else None, aumCurrency=ccy if aum else 'CAD',
         coverage=None, coverageText='', moneyness='', moneynessOtmPct=None, leverage=lev, leverageText=levText,
-        frequency=PERIODS.get(ppy, '') if ppy else '', latestDist=latest, distStreak=None,
+        frequency=freq, latestDist=latest, distStreak=None,
         inception=day(first).isoformat() if first else None, holdingsCount=None,
         website=None, shares=None, url=yurl, sourceName='Yahoo Finance', src='yahoo', payLag=lag,
         distributions=dists)
@@ -264,22 +275,22 @@ def build(f, lag_default):
     if out.get('website'): out['url'], out['sourceName'] = out['website'], out['provider']
     return out
 
+def prov_pre(f):
+    g = got.get(f['ticker']) or {}; q = g.get('quote') or {}
+    nm = q.get('longName') or ((g.get('chart') or {}).get('meta') or {}).get('longName') or ''
+    return provider_of(q, g.get('summary') or {}, nm, kind_of(q, nm, f['ticker']))
 # a provider's usual pay-date gap, from the funds Yahoo has both dates for
 lags = {}
 for f in listing:
     g = got.get(f['ticker']) or {}
     l, _, _ = yahoo_lag(g.get('quote') or {}, g.get('summary') or {})
     if l is not None:
-        nm = (g.get('quote') or {}).get('longName') or ''
-        lags.setdefault(provider_of(g.get('quote') or {}, g.get('summary') or {}, nm, 'Fund'), []).append(l)
+        lags.setdefault(prov_pre(f), []).append(l)
 prov_lag = {p: round(statistics.median(v)) for p, v in lags.items() if len(v) >= 2}
 
 funds, kept, failed = [], 0, []
 for f in listing:
-    g = got.get(f['ticker']) or {}
-    q = g.get('quote') or {}
-    p = provider_of(q, g.get('summary') or {}, q.get('longName') or '', 'Fund')
-    r = build(f, prov_lag.get(p, 7))
+    r = build(f, prov_lag.get(prov_pre(f), 7))
     if r is None:
         failed.append(f['ticker'])
         if f['ticker'] in old_by and old_by[f['ticker']].get('src') == 'yahoo': funds.append(old_by[f['ticker']]); kept += 1
@@ -289,9 +300,17 @@ for f in listing:
     for k in ('prevClose', 'wkHigh', 'wkLow', 'priceDate'):
         if o.get(k) is not None: r[k] = o[k]
     if o.get('price') and o.get('priceDate'): r['price'] = o['price']
-    if r['latestDist'] and r['frequency'] and r['price']:
-        r['distributionYield'] = round(r['latestDist'] * {v: k for k, v in PERIODS.items()}[r['frequency']] / r['price'] * 100, 2)
+    if r['latestDist'] and r['price']:
+        ppy = {v: k for k, v in PERIODS.items()}.get(r['frequency'], 12)
+        r['distributionYield'] = round(r['latestDist'] * dist_fx(r, r['currency']) * ppy / r['price'] * 100, 2)
     funds.append(r)
+# other classes of the same fund (X, X.U, X.B, X.F): Yahoo often gives the fund's net assets on one class only
+by_t = {r['ticker']: r for r in funds}
+for r in funds:
+    if r.get('aum') or r.get('manual'): continue
+    base = r['ticker'].split('.')[0]
+    sib = [x for t, x in by_t.items() if t.split('.')[0] == base and x.get('aum') and x is not r]
+    if sib: r['aum'], r['aumCurrency'], r['aumShared'] = sib[0]['aum'], sib[0]['aumCurrency'], True
 print(f'{len(funds) - kept} of {len(listing)} funds from Yahoo ({kept} kept from the last catalog; failed: {", ".join(failed) or "none"})')
 print('pay-date gap by provider:', prov_lag)
 if len(funds) - kept < 0.8 * len(listing):
@@ -342,6 +361,16 @@ if args.check:
             if not miss: stats['dists'][1] += 1
             else: bad['dists'].append(f'{f["ticker"]}: {len(miss)}/{len(theirs)} differ, e.g. {miss[0]["exDate"]} {miss[0]["amount"]}')
             f['_paygap'] = statistics.median(paygap) if paygap else None
+    print('\nCLASSES (ticker: yahoo latest, events last yr, ppy | base latest, base events, price ratio)')
+    for f in funds:
+        if '.' not in f['ticker'] or f.get('manual'): continue
+        b = by_t.get(f['ticker'].split('.')[0])
+        n = sum(1 for d in f['distributions'] if not d.get('projected') and d['exDate'] >= (TODAY - datetime.timedelta(days=365)).isoformat())
+        if b:
+            nb = sum(1 for d in b['distributions'] if not d.get('projected') and d['exDate'] >= (TODAY - datetime.timedelta(days=365)).isoformat())
+            print(f"  {f['ticker']}: {f['latestDist']} {n} {f['frequency']} | {b['latestDist']} {nb} {b['frequency']} px {f['price']}/{b['price']} ccy {f['currency']}/{b['currency']} ref {(ref.get(f['ticker']) or {}).get('latestDist')}")
+    for t in ('RSCL', 'ATDY', 'HURA', 'NVDA', 'COST', 'ECHI', 'TECY'):
+        if t in by_t: print(' ', t, [(d['exDate'], d['amount']) for d in by_t[t]['distributions'] if not d.get('projected')][:10], '| ref', [(d['exDate'], d['amount']) for d in (ref.get(t) or {}).get('distributions', []) if not d.get('projected')][:8])
     print('\nCOMPARISON (field: compared, agree, missing here)')
     for k, (n, ok, miss) in stats.items():
         print(f'  {k:11s} {n:4d} compared, {ok:4d} agree, {miss:4d} missing, {n - ok - miss:4d} differ')
