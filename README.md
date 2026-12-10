@@ -27,6 +27,8 @@ Download **Covered-Call-Portfolio-Setup.exe** from the [latest release](https://
 - portfolios are saved to `Documents\Covered Call Portfolio\My Portfolios.json` (with a dated copy in `Backups` each day), so clearing a browser can't erase them;
 - on start-up it reads the website's `app/version.json` and, when the site has a newer build, downloads `app/dashboard.html` and uses it. Offline, it uses the newest copy it already has.
 
+- from v1.0.5, prices are live during the trading day: while the Toronto market is open (weekdays 9:30 AM to 4 PM Eastern), the app fetches delayed quotes from Yahoo Finance (about 15 minutes behind) every minute for the funds in your portfolios and every 10 minutes for the whole catalogue, and market values, gain/loss, yields, today's change and USD/CAD update with them. It pauses while the window is minimized, and offline it keeps the last daily prices. The page can't call Yahoo Finance itself (Yahoo doesn't allow requests from other sites), so it asks the app through `window.ccpDesktop.yahoo(path)`; `desktop/yahoo.js` lists the Yahoo paths it allows.
+
 To move portfolios from the website into the app, Export on the website and Import in the app. The installer is not code-signed, so Windows SmartScreen asks once: **More info → Run anyway**.
 
 The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml` builds the installer on Windows and publishes it as a GitHub Release whenever `desktop/` changes on `main`, or when run by hand. Bump `version` in `desktop/package.json` for a new installer; dashboard changes alone don't need one.
