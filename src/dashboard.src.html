@@ -641,6 +641,12 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .res .y small{display:block;font-weight:500;color:var(--ink-3);font-size:10.5px}
 .res mark{background:color-mix(in srgb,var(--brass) 24%,transparent);color:inherit;border-radius:2px}
 .res-empty{padding:14px;font-size:12.5px;color:var(--ink-3)}
+.manform{grid-template-columns:repeat(2,1fr);padding:14px;border:1px solid var(--rule);border-radius:10px;background:var(--bg-deep);margin-top:10px}
+.manform .full{grid-column:1/-1}
+.manform select{font:inherit;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);background:var(--bg);border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px}
+.manform input[name=name]{text-align:left}
+.manform .acts{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.manform .acts small{font-size:11.5px;color:var(--ink-3);text-transform:none;letter-spacing:0;font-weight:400}
 .res-more{padding:9px 14px;font-size:11.5px;color:var(--ink-3);background:color-mix(in srgb,var(--bg-deep) 40%,transparent)}
 .hl-list{list-style:none;margin:10px 0 0;padding:0}
 .hrow{display:grid;grid-template-columns:6px minmax(0,1fr) 70px auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
@@ -935,7 +941,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     </div>
     <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
     <p class="motto">A private ledger of covered-call holdings, their premiums and their payouts</p>
-    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/screener" data-nav="screener">Screener</a><button class="nav-search" id="navSearch" aria-haspopup="dialog" title="Search every fund (Ctrl+K or /)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Search funds</span><kbd id="navSearchKey">Ctrl K</kbd></button></nav>
+    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/screener" data-nav="screener">Screener</a><button class="nav-search" id="navSearch" aria-haspopup="dialog" title="Search every fund, stock or ETF (Ctrl+K or /)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Search</span><kbd id="navSearchKey">Ctrl K</kbd></button></nav>
     <div class="double-rule"></div>
   </header>
   <main id="app"></main>
@@ -964,12 +970,13 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     <button class="xbtn" id="drClose" aria-label="Close editor"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="dr-body">
-    <label class="dr-label" for="drQ"><span>Add a fund</span><span id="drCount"></span></label>
+    <label class="dr-label" for="drQ"><span>Add a fund, stock or ETF</span><span id="drCount"></span></label>
     <div class="search">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="drQ" type="search" placeholder="Ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="drRes" aria-autocomplete="list">
+      <input id="drQ" type="search" placeholder="Any ticker or name: ZWC, ENB, JEPI…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="drRes" aria-autocomplete="list">
     </div>
     <ul class="results" id="drRes" role="listbox" aria-label="Matching funds"></ul>
+    <form class="taxform manform" id="drManual" hidden onsubmit="return false" aria-label="Add a security by hand"></form>
     <div class="dr-label hl-head" style="margin-top:26px"><span id="drListHead">Your holdings</span><span>Shares</span><span><span class="lg">Cost/share</span><span class="shrt">Per sh.</span></span><span><span class="lg" id="drCostHead">Book cost</span><span class="shrt" id="drCostShort">Book</span></span></div>
     <ol class="hl-list" id="drList"></ol>
     <p class="dr-note"><span id="drWhere">Saved automatically in this browser. Export saves every portfolio and tax breakdown to a file; Import adds them back, in this or another browser.</span> Enter shares to use your real holdings (until then the portfolio is shown as an equal-weighted $10,000). <span id="drCostNote">Book cost is the total you paid, in CAD, as on your brokerage statement. Type a cost per share instead and the book cost is worked out as shares × cost per share; it drives gain/loss and yield on cost.</span></p>
@@ -987,7 +994,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
   <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Search funds">
     <div class="pal-head">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="palQ" type="search" placeholder="Search by ticker, fund name or provider" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-label="Search funds">
+      <input id="palQ" type="search" placeholder="Search any stock, ETF or fund by ticker or name" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palList" aria-autocomplete="list" aria-label="Search funds">
       <button class="esc" id="palClose" aria-label="Close search">Esc</button>
     </div>
     <ul class="pal-list" id="palList" role="listbox" aria-label="Funds"></ul>
@@ -1023,6 +1030,9 @@ const DATA = /*__DATA__*/;
 const TAX = /*__TAX__*/;
 
 /* ============ catalog preparation ============ */
+// the website's root: the dashboard is served from app/dashboard.html, the app opens a local copy
+const SITE_ROOT = location.protocol.startsWith("http") ? new URL("../", location.href).href : "https://coveredcallportfolio.com/";
+const UNI_URL = SITE_ROOT + "data/universe/";   // stocks, ETFs, trusts and preferreds that pay distributions (src/universe.py)
 const FX = (DATA.fx && +DATA.fx.usdCad) || 1;              // CAD per 1 USD
 const fxOf = c => String(c||"").toUpperCase()==="USD" ? FX : 1;
 /* Display currency, chosen with the CAD/USD switch in the header (remembered in this browser).
@@ -1082,7 +1092,7 @@ function cleanDists(list){
     seen.add(d.payDate); return true;
   }).sort((a,b)=>(b.exDate||b.payDate).localeCompare(a.exDate||a.payDate));
 }
-const CATALOG = (DATA.funds||[]).map(f0=>{
+function prepFund(f0){
   /* A few USD units pay their distributions in CAD (Global X's Cboe Canada .U units: same CAD amount as
      the CAD units). Convert those amounts to the currency the units trade in, so income and yield compare
      like with like. paidIn/paidAmount keep the declared figure. */
@@ -1114,8 +1124,12 @@ const CATALOG = (DATA.funds||[]).map(f0=>{
   }
   return {...f, distributions:dists, _actual:actual, _ppy:ppy, _usual:usual, _oneOff:oneOff, _dirYield:dirYield, distributionYield:yld,
     _lcT:String(f.ticker).toLowerCase(), _lcN:String(f.name||"").toLowerCase(), _lcP:String(f.provider||"").toLowerCase()};
-});
+}
+const CATALOG = (DATA.funds||[]).map(prepFund);
+const CC_COUNT = CATALOG.length;   // the covered call funds; securities added from the wider list are appended after them
 const byTicker = new Map(CATALOG.map(f=>[String(f.ticker).toUpperCase(), f]));
+// a covered call fund from the catalog (not a stock, ETF or trust added from the wider list, or one entered by hand)
+const isCC = f => !!f && !f.universe && !f.userEntered;
 
 /* ==================================================================
    STATE (v2) — saved in this browser's localStorage under STORE_KEY.
@@ -1191,7 +1205,24 @@ function normalizeState(j){
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
   const screens = (j && Array.isArray(j.screens) ? j.screens : []).filter(x=>x && x.name && x.f && typeof x.f==="object").slice(0,40)
     .map(x=>({id:String(x.id||newId()), name:String(x.name).trim().slice(0,40), f:{...x.f}}));
-  return {version:2, active, portfolios:ports, tax:normalizeTax(j && j.tax), screens};
+  return {version:2, active, portfolios:ports, tax:normalizeTax(j && j.tax), screens, securities:normalizeSecurities(j && j.securities)};
+}
+/* Securities beyond the covered call catalog that a portfolio holds: a stock, ETF, trust or preferred share from
+   the wider list (data/universe, built nightly from Yahoo Finance; universe: true), or one the investor entered
+   by hand (userEntered: true). A copy of each is saved with the portfolios so it shows offline and on start-up;
+   the wider list's copies are refreshed from the website when the app opens. */
+const SEC_KEY_RE = /^[A-Z0-9][A-Z0-9.\-]{0,15}$/;
+function normalizeSecurities(o){
+  const out = {};
+  if(o && typeof o==="object") Object.entries(o).forEach(([k,v])=>{
+    k = String(k).toUpperCase();
+    if(!SEC_KEY_RE.test(k) || !v || typeof v!=="object" || !(v.universe || v.userEntered)) return;
+    if(typeof v.name!=="string" || !Array.isArray(v.distributions)) return;
+    const r = {...v, ticker:k}; delete r.closes;
+    r.distributions = v.distributions.filter(d=>d && /^\d{4}-\d\d-\d\d$/.test(d.payDate||"") && isNum(d.amount));
+    out[k] = r;
+  });
+  return out;
 }
 function loadState(){
   if(DESKTOP){
@@ -1207,6 +1238,9 @@ function loadState(){
 }
 let saveWarned = false;
 function saveState(){
+  // keep copies only of the added securities some portfolio still holds
+  if(STATE.securities){ const held = new Set(STATE.portfolios.flatMap(p=>p.holdings.map(h=>h.ticker)));
+    Object.keys(STATE.securities).forEach(k=>{ if(!held.has(k)) delete STATE.securities[k]; }); }
   if(DESKTOP){
     let ok = false; try{ ok = DESKTOP.save(JSON.stringify(STATE, null, 2)) !== false; }catch(e){}
     if(!ok && !saveWarned){ saveWarned = true; toast("Couldn’t save to My Portfolios.json. Check that the Documents folder is writable"); }
@@ -1215,6 +1249,74 @@ function saveState(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){}
 }
 let STATE = loadState();
+Object.values(STATE.securities).forEach(r=>registerSecurity(r));
+/* ---- the wider list: every TSX, TSX Venture and US-listed security that pays distributions ----
+   index.json (searched by ticker or name), sec/<KEY>.json (one security: distributions and 2 years of closes),
+   prices.json (today's prices). Fetched from the website only when needed; offline, search covers the
+   covered call catalog and securities already in a portfolio. */
+const uniFresh = () => TODAY + (new Date().getHours()>=17 ? "e" : "");   // the list is rebuilt each evening
+let UNI = null, uniLoading = null;
+function loadUniverse(){
+  if(UNI) return Promise.resolve(UNI);
+  if(!uniLoading) uniLoading = fetch(UNI_URL + "index.json?d=" + uniFresh()).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j || !Array.isArray(j.rows)) throw new Error("no list");
+    const PPY = {Weekly:52,"Semi-Monthly":24,Monthly:12,Quarterly:4,"Semi-Annual":2,Annual:1};
+    UNI = {asOf:j.asOf, count:j.rows.length, rows:j.rows.map(([k,name,kind,exch,ccy,price,yld,freq])=>({
+      ticker:k, name, provider:kind, category:kind, kind, exchange:exch, currency:ccy, price, distributionYield:yld,
+      frequency:freq, _ppy:PPY[freq]||1, universe:true, _stub:true,
+      _lcT:k.toLowerCase(), _lcN:String(name||"").toLowerCase(), _lcP:String(kind||"").toLowerCase()}))};
+    return UNI;
+  }).catch(()=>{ uniLoading = null; return null; });
+  return uniLoading;
+}
+const secCache = new Map();
+function loadSecurity(k){
+  if(!secCache.has(k)) secCache.set(k, fetch(UNI_URL + "sec/" + encodeURIComponent(k) + ".json?d=" + uniFresh())
+    .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(!j || !j.ticker) { secCache.delete(k); return null; } return j; }));
+  return secCache.get(k);
+}
+// make sure a security from the wider list is in the catalog (fetching its details); resolves to it, or null
+async function ensureSecurity(k){
+  k = String(k).toUpperCase();
+  const have = byTicker.get(k); if(have) return have;
+  const j = await loadSecurity(k); if(!j) return null;
+  const r = {...j}; delete r.closes;
+  return registerSecurity(r);
+}
+// on start-up: today's prices and any new distributions for the added securities the portfolios hold
+async function refreshSecurities(){
+  const keys = Object.keys(STATE.securities).filter(k=>STATE.securities[k].universe);
+  if(!keys.length) return;
+  const px = await fetch(UNI_URL + "prices.json?d=" + uniFresh()).then(r=>r.ok?r.json():null).catch(()=>null);
+  let changed = false;
+  await Promise.all(keys.map(async k=>{
+    const old = STATE.securities[k];
+    let r = old;
+    if(!px || (old.fetched||"") < (px.asOf||"")){   // newer details on the website
+      const j = await loadSecurity(k);
+      if(j){ r = {...j}; delete r.closes; }
+    }
+    const p = px && px.prices && px.prices[k];
+    if(p && isNum(p[0]) && p[0]>0){
+      r = {...r, price:p[0], prevClose:isNum(p[1])?p[1]:r.prevClose, priceDate:p[2]||r.priceDate};
+      if(isNum(r.latestDist)) r.distributionYield = Math.round(r.latestDist*(PERIODS[r.frequency]||1)/p[0]*1e4)/100;
+    }
+    if(JSON.stringify(r)!==JSON.stringify(old)){ STATE.securities[k] = r; registerSecurity(r); changed = true; }
+  }));
+  if(changed){ saveState(); const y = window.scrollY; rebuild(); quiet = true; route(); quiet = false; window.scrollTo(0,y); if(editorOpen()) renderEditor(); }
+}
+// put a security from the wider list (or entered by hand) into the catalog, replacing an older copy
+const SEC_RAW = new Map();   // the record each added security was registered from, as saved with the portfolios
+// save a copy of an added security with the portfolios once one holds it
+function keepSecurity(t){ const r = SEC_RAW.get(String(t).toUpperCase()); if(r) STATE.securities[String(t).toUpperCase()] = r; }
+function registerSecurity(r){
+  const f = prepFund(r), k = String(r.ticker).toUpperCase();
+  SEC_RAW.set(k, r);
+  const i = CATALOG.findIndex(x=>String(x.ticker).toUpperCase()===k);
+  if(i>=CC_COUNT) CATALOG[i] = f; else if(i<0) CATALOG.push(f); else return CATALOG[i];   // never replace a catalog fund
+  byTicker.set(k, f);
+  return f;
+}
 const activePortfolio = () => STATE.portfolios.find(p=>p.id===STATE.active) || STATE.portfolios[0];
 // Your own entries (saved in this browser) win; otherwise the provider's official figures.
 const officialTax = t => { const o = TAX.funds && TAX.funds[String(t).toUpperCase()]; if(!o) return null;
@@ -1604,6 +1706,12 @@ function fundSentence(h, browse){
   const mn = /^at-the-money$/i.test(f.moneyness||"") ? "at the money" : /active/i.test(f.moneyness||"") ? "with actively managed strikes" : f.moneyness ? `with strikes ${esc(f.moneyness)}` : "";
   const lv = isNum(f.leverage) ? (f.leverage ? `${fmt.pct(f.leverage,0)} leverage` : "no leverage") : f.leverageText ? esc(f.leverageText) : "";
   const merS = isNum(f.mer) ? `an MER of ${fmt.pct(f.mer,2)}${isNum(P.mer.value)&&P.holdings.length>1? (Math.abs(f.mer-P.mer.value)<0.005?", in line with the blend":`, ${Math.abs(f.mer-P.mer.value).toFixed(2)} points ${f.mer>P.mer.value?"above":"below"} the blend`):""}` : "";
+  if(!isCC(f)){   // a stock, ETF or trust from the wider list, or one entered by hand: no option overlay to describe
+    const pay = f.frequency ? `It pays ${esc(f.frequency.toLowerCase())}${isNum(f.latestDist)?`, most recently ${fmtUnit(f.latestDist)} per share`:""}` : "";
+    parts.push(f.userEntered ? `${pay||"Its figures"}${pay?", as you entered it":" are as you entered them"}.`
+      : `${pay?pay+". ":""}${esc(f.kind||"It")}${f.exchange?` listed on the ${esc(f.exchange)}`:""}, not a covered call fund${merS?`; it charges ${merS}`:""}.`);
+    return parts.join(" ");
+  }
   parts.push(`It ${cv}${mn?" "+mn:""}${lv?`, uses ${lv}`:""}${merS?`, and charges ${merS}`:""}.`);
   return parts.join(" ");
 }
@@ -1722,7 +1830,7 @@ function taxCard(f){
     </div>`;
   }
   const intro = off ? `Taken from ${esc(off.off.provider)}’s published ${esc(off.year)} tax breakdown. You can replace it with your own figures below; they’re saved ${WHERE} and used by every portfolio holding ${esc(f.ticker)}.`
-    : `${why?`<b>No official breakdown:</b> ${esc(why)} `:""}You can enter the percentages from ${esc(f.provider||"the provider")}’s annual tax notice${host?` (look for “tax information” on <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>)`:""}. They’re saved ${WHERE} and used by every portfolio holding ${esc(f.ticker)}.`;
+    : `${why?`<b>No official breakdown:</b> ${esc(why)} `:""}You can enter the percentages from ${esc(isCC(f)?f.provider||"the provider":"the issuer")}’s annual tax notice${host?` (look for “tax information” on <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>)`:""}. They’re saved ${WHERE} and used by every portfolio holding ${esc(f.ticker)}.`;
   const form = `<form class="taxform" id="taxForm" onsubmit="return false">
         <label>Tax year<input name="year" inputmode="numeric" maxlength="4" placeholder="e.g. 2025" value="${esc(t.year||"")}"></label>
         ${TAX_CATS.map(c=>`<label><span><span class="sw" style="background:${c.color}"></span>${c.label} %</span><input name="${c.k}" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="${t[c.k]?+t[c.k].toFixed(4):""}" placeholder="0"></label>`).join("")}
@@ -1766,12 +1874,14 @@ function wireTaxCard(f, h){
 
 /* ============ price chart (TradingView widget) & quote links ============ */
 // Yahoo Finance: TSX listings end in .TO, Cboe Canada in .NE; a class suffix like HBF.U becomes HBF-U
-const yahooSym = f => String(f.ticker).replace(/\./g,"-") + (f.exchange==="CBOE" ? ".NE" : ".TO");
-const tvSym = f => (f.exchange==="CBOE" ? "NEO:" : "TSX:") + String(f.ticker);
+// (securities from the wider list carry their own Yahoo and TradingView symbols)
+const yahooSym = f => f.yahoo || String(f.ticker).replace(/\./g,"-") + (f.exchange==="CBOE" ? ".NE" : ".TO");
+const tvSym = f => f.tv || (f.exchange==="CBOE" ? "NEO:" : "TSX:") + String(f.ticker);
+const GF_EX = {TSX:"TSE", TSXV:"CVE", CBOE:"NEO", Nasdaq:"NASDAQ", NYSE:"NYSE", "NYSE Arca":"NYSEARCA", "NYSE American":"NYSEAMERICAN", "Cboe BZX":"BATS", IEX:"NYSE"};
 const quoteLinks = f => [
   {label:"Yahoo Finance", href:`https://finance.yahoo.com/quote/${encodeURIComponent(yahooSym(f))}/`},
   {label:"TradingView", href:`https://www.tradingview.com/symbols/${encodeURIComponent(tvSym(f).replace(":","-"))}/`},
-  {label:"Google Finance", href:`https://www.google.com/finance/quote/${encodeURIComponent(String(f.ticker).replace(/\./g,"-"))+":"+(f.exchange==="CBOE"?"NEO":"TSE")}`},
+  {label:"Google Finance", href:`https://www.google.com/finance/quote/${encodeURIComponent(String(f.symbol||f.ticker).replace(/\./g,"-"))+":"+(GF_EX[f.exchange]||"TSE")}`},
 ];
 const nativeCcy = f => fxOf(f.currency)!==1 ? "USD" : "CAD";
 function ccyView(f){
@@ -2204,8 +2314,8 @@ function renderDetail(ticker){
       ${f.distCurrency && f.distCurrency!==f.currency ? `<div class="lab fx-conv">Distributions are declared in ${esc(f.distCurrency)} and shown here in ${esc(ccy)} at ${FX.toFixed(4)} CAD per USD.</div>` : ""}
       ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px">52-week ${fmt.money(f.wkLow*K)} – ${fmt.money(f.wkHigh*K)}</div>`:""}
       ${cvNote}
-      <a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>
-      <a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>
+      ${f.userEntered?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">Entered by you${f.entered?` on ${esc(fmt.date(f.entered))}`:""}. To change it, search its ticker in Edit portfolio.</div>`:`<a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>`}
+      ${f.universe||f.userEntered?"":`<a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>`}
     </div>
   </section>
   <p class="dsummary rise" style="animation-delay:.04s">${fundSentence(h, browse)}</p>
@@ -2215,12 +2325,15 @@ function renderDetail(ticker){
     <div class="metric"><div class="k">Distribution yield</div><div class="v num">${fmt.pct(f.distributionYield,2)}${oneOffMark(f)}</div><div class="d num">${vs(f.distributionYield,P.yield.value,2,"higher","%")}</div></div>
     <div class="metric"><div class="k">MER</div><div class="v num">${fmt.pct(f.mer,2)}</div><div class="d num">${vs(f.mer,P.mer.value,2,"lower","%")}</div></div>
     <div class="metric"><div class="k">AUM</div><div class="v num">${fmt.aum(aumD(f))}${DISP()==="USD"?"<small>USD</small>":""}</div><div class="d num">${isNum(f.aum)&&P.aum.value?`${fmt.pct(f.aum*toD(f.aumCurrency)/P.aum.value*100)} of combined ${fmt.aum(P.aum.value)}`:"Not reported"}</div></div>
+    ${!isCC(f) ? `<div class="metric"><div class="k">Type</div><div class="v num" style="font-size:22px;white-space:normal">${esc(f.kind||"Security")}</div><div class="d">${esc(f.exchange||(f.userEntered?"Figures you entered":""))}</div></div>
+    <div class="metric"><div class="k">Pays</div><div class="v num" style="font-size:22px">${esc(f.frequency||"—")}</div><div class="d">${isNum(f.latestDist)?`Latest ${fmtUnit(f.latestDist)} per share`:""}</div></div>
+    <div class="metric"><div class="k">${isNum(f.marketCap)?"Market cap":"Option overlay"}</div><div class="v num" style="font-size:22px;white-space:normal">${isNum(f.marketCap)?fmt.aum(f.marketCap*toD(f.currency)):"None"}</div><div class="d">${isNum(f.marketCap)?"":"Not a covered call fund"}</div></div>` : `
     <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}</div></div>
     <div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:${String(mnyText(f)).length>10?"20px;white-space:normal":"26px"}">${esc(mnyText(f))}</div><div class="d num">Portfolio ${esc(formatMoneyness(P.moneyness.value))}${isNum(f.moneynessOtmPct)&&isNum(P.moneyness.value)?` · <span class="neutral">${Math.abs(f.moneynessOtmPct-P.moneyness.value)<0.05?"±0":(f.moneynessOtmPct>P.moneyness.value?"+":"−")+Math.abs(f.moneynessOtmPct-P.moneyness.value).toFixed(1)+" pts OTM"}</span>`:""}</div></div>
-    <div class="metric"><div class="k">Leverage</div><div class="v num" style="${String(levText(f)).length>6?"font-size:22px;white-space:normal":""}">${esc(levText(f))}</div><div class="d num">${vs(f.leverage,P.leverage.value,1,"lower","%")}</div></div>
+    <div class="metric"><div class="k">Leverage</div><div class="v num" style="${String(levText(f)).length>6?"font-size:22px;white-space:normal":""}">${esc(levText(f))}</div><div class="d num">${vs(f.leverage,P.leverage.value,1,"lower","%")}</div></div>`}
   </section>
 
-  <section class="section" style="margin-top:40px">
+  ${!isCC(f) ? "" : `  <section class="section" style="margin-top:40px">
     <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">${esc(f.ticker)} against the portfolio</h2></div>
       <div class="legend-key"><span><i class="sq" style="background:${col}"></i>${esc(f.ticker)}</span><span><i class="tri"></i>Portfolio average</span></div></div>
     ${overlaySection({
@@ -2238,7 +2351,7 @@ function renderDetail(ticker){
       mnyText: isNum(f.moneynessOtmPct) ? `Stated range ${esc(f.moneyness)}, plotted at its midpoint, ${moneyText(f.moneynessOtmPct)}.` : `Strikes are not tied to a stated range (${esc(f.moneyness||"not disclosed")}).`,
       levTextP: isNum(f.leverage) ? (f.leverage ? `Borrows ${esc(f.leverageText && !/^\d/.test(f.leverageText) ? f.leverageText.toLowerCase() : "about "+fmt.pct(f.leverage,0))} (${(1+f.leverage/100).toFixed(2)}×) to amplify exposure, adding to both income and drawdowns.` : `Unlevered: exposure is one-for-one with the underlying holdings.`) : `Leverage structure: ${esc(f.leverageText||"not disclosed")}.`,
       delay:".12s"})}
-  </section>
+  </section>`}
 
   ${priceChartSection(f)}
 
@@ -2248,7 +2361,7 @@ function renderDetail(ticker){
         <div>
           <span class="eyebrow">Distribution history</span>
           <h2 style="margin-top:6px">Per unit, by pay date</h2>
-          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. Actual payments, then ${f.manual?"estimates that repeat the latest payment":"the site’s projected estimates"}.</div>
+          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. ${f.userEntered?"Estimates from the payment you entered.":`Actual payments, then ${f.manual||f.universe?"estimates that repeat the latest payment":"the site’s projected estimates"}.`}${f.universe?" Yahoo Finance lists ex-dividend dates, so most pay dates are estimated from them.":""}</div>
         </div>
         <div style="text-align:right">
           <div class="big num">${latest?fmt.money(latest.amount*K,4):"—"}</div>
@@ -2315,7 +2428,7 @@ function renderDetail(ticker){
   const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount*K,status:d.status,date:d}));
   observers.push(barChart(document.getElementById("fChart"), series, {
     color:col, yw:58, yfmt:(v,step)=>"$"+v.toFixed(step<0.01?3:2), label:`${f.ticker} distribution history`,
-    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?(f.manual?"<br>Estimated: repeats the latest payment":"<br>Estimated by coveredcalldirectory.com"):""}${isNum(s.date.asPaid)?`<br>${fmt.money(s.date.asPaid,5)} as paid, before later share splits`:""}`
+    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?(f.manual||f.universe?"<br>Estimated: repeats the latest payment":"<br>Estimated by coveredcalldirectory.com"):""}${s.date.payEst&&s.status!=="est"?"<br>Pay date estimated from the ex-date":""}${isNum(s.date.asPaid)?`<br>${fmt.money(s.date.asPaid,5)} as paid, before later share splits`:""}`
   }));
   wireGauge(app);
   wireTaxCard(f, h);
@@ -2360,9 +2473,15 @@ function commit(msg, opts={}){
   if(!opts.keepEditor) renderEditor(); else document.getElementById("drSub").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${STATE.portfolios.length} portfolio${STATE.portfolios.length===1?"":"s"} saved ${WHERE}`;
   if(msg) toast(msg);
 }
-function addFund(t){
+async function addFund(t){
   t = String(t).toUpperCase();
   if(HOLDINGS.some(h=>h.ticker===t)){ toast(`${t} is already in the portfolio`); return; }
+  if(!byTicker.has(t)){
+    toast(`Getting ${t}…`);
+    if(!await ensureSecurity(t)){ toast(`Couldn’t load ${t} (are you offline?). Try again in a moment`); return; }
+    if(HOLDINGS.some(h=>h.ticker===t)) return;
+  }
+  keepSecurity(t);
   HOLDINGS.push({ticker:t, shares:null, bookCost:null, c:freeSlot(HOLDINGS) ?? (HOLDINGS.length % NSLOTS)});
   drQ.value = "";
   commit(`Added ${t}`);
@@ -2384,12 +2503,21 @@ function searchCatalog(q, limit=8){
     const s = f._lcT===q?100 : f._lcT.startsWith(q)?80 : f._lcT.includes(q)?60 : (f._lcN.startsWith(q)||f._lcN.includes(" "+q))?45 : f._lcN.includes(q)?35 : f._lcP.includes(q)?25 : 0;
     if(s) scored.push([s,f]);
   }
-  scored.sort((a,b)=>b[0]-a[0] || (b[1].aum||0)-(a[1].aum||0));
+  // the wider list of stocks, ETFs and trusts (once loaded): same scoring, a step behind the covered call funds;
+  // a US listing (KEY.US) matches its plain ticker as exactly as a Canadian one
+  if(UNI) for(const f of UNI.rows){
+    if(byTicker.has(f.ticker)) continue;
+    const t = f._lcT.endsWith(".us") ? f._lcT.slice(0,-3) : f._lcT;
+    const s = (t===q||f._lcT===q)?99 : t.startsWith(q)?79 : t.includes(q)?58 : (f._lcN.startsWith(q)||f._lcN.includes(" "+q))?44 : f._lcN.includes(q)?33 : 0;
+    if(s) scored.push([s,f]);
+  }
+  scored.sort((a,b)=>b[0]-a[0] || (b[1]._stub?0:1)-(a[1]._stub?0:1) || (b[1].aum||0)-(a[1].aum||0) || a[1].ticker.length-b[1].ticker.length);
   return {items:scored.slice(0,limit).map(x=>x[1]), total:scored.length};
 }
 const mark = (text, q) => { const t=String(text||""), i=t.toLowerCase().indexOf(q.toLowerCase()); return !q||i<0?esc(t):esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length)); };
 function renderResults(){
   const q = drQ.value.trim();
+  if(!UNI && q) loadUniverse().then(u=>{ if(u && editorOpen() && drQ.value.trim()) renderResults(); });
   const r = searchCatalog(q); resItems = r.items; activeRes = resItems.length ? 0 : -1;
   if(!q){ drRes.innerHTML = ""; drQ.setAttribute("aria-expanded","false"); drQ.removeAttribute("aria-activedescendant"); return; }
   drQ.setAttribute("aria-expanded","true");
@@ -2398,9 +2526,15 @@ function renderResults(){
     return `<li><button class="res ${i===activeRes?"active":""}" role="option" id="res-${i}" data-add="${esc(f.ticker)}" aria-disabled="${held}" aria-selected="${i===activeRes}" tabindex="-1">
       <span class="t">${mark(f.ticker,q)}${ccyTag(f)}</span><span class="nm">${mark(f.name,q)}</span>
       <span class="y num">${held?`<small>In portfolio</small>`:`${fmt.pct(f.distributionYield)}<small>yield</small>`}</span>
-      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category?` · ${esc(f.category)}`:""}</span></button></li>`; }).join("")
+      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category&&f.category!==f.provider?` · ${esc(f.category)}`:""}</span></button></li>`; }).join("")
       + (r.total>resItems.length?`<li class="res-more">${r.total-resItems.length} more match${r.total-resItems.length===1?"":"es"}; keep typing to narrow</li>`:"")
-    : `<li class="res-empty">No funds match “${esc(q)}”.</li>`;
+    : `<li class="res-empty">Nothing matches “${esc(q)}”${UNI?"":uniLoading?" yet (still loading stocks and ETFs)":" (the list of stocks and ETFs couldn’t load: are you offline?)"}.</li>`;
+  // not in either list: enter it by hand
+  const Q = q.toUpperCase(), mine = byTicker.get(Q);
+  if(mine && mine.userEntered)
+    drRes.innerHTML += `<li class="res-more"><button class="btn sm" data-manual="${esc(Q)}">Edit ${esc(Q)}…</button> change the price or distribution you entered</li>`;
+  else if(SEC_KEY_RE.test(Q) && !mine && !(UNI && UNI.rows.some(f=>f.ticker===Q || f.ticker===Q+".US")))
+    drRes.innerHTML += `<li class="res-more"><button class="btn sm" data-manual="${esc(Q)}">Add ${esc(Q)} by hand…</button> not listed? Enter its price and distribution yourself</li>`;
   if(activeRes>=0) drQ.setAttribute("aria-activedescendant","res-0"); else drQ.removeAttribute("aria-activedescendant");
 }
 function setActive(i){
@@ -2445,7 +2579,45 @@ drQ.addEventListener("keydown", e=>{
   else if(e.key==="Enter" && activeRes>=0){ e.preventDefault(); const f=resItems[activeRes]; if(f && !HOLDINGS.some(h=>h.ticker===String(f.ticker).toUpperCase())) addFund(f.ticker); }
 });
 drRes.addEventListener("mousedown", e=>e.preventDefault()); // keep focus in the search box
-drRes.addEventListener("click", e=>{ const b=e.target.closest("[data-add]"); if(b && b.getAttribute("aria-disabled")!=="true") addFund(b.dataset.add); });
+drRes.addEventListener("click", e=>{
+  const m = e.target.closest("[data-manual]"); if(m){ const f = byTicker.get(m.dataset.manual); openManual(m.dataset.manual, f && f.userEntered ? f : null); return; }
+  const b=e.target.closest("[data-add]"); if(b && b.getAttribute("aria-disabled")!=="true") addFund(b.dataset.add); });
+/* a security that isn't in either list (e.g. a foreign or over-the-counter listing): the investor enters its
+   price and distribution, and estimates repeat that payment. Saved with the portfolios; edit by entering it again. */
+const drManual = document.getElementById("drManual");
+function openManual(t, prev){
+  const f = prev || byTicker.get(t) || {};
+  const ccy = f.currency || HOME(), freq = f.frequency || "Monthly";
+  const nextPay = (f.distributions||[]).map(d=>d.payDate).filter(d=>d>=TODAY).sort()[0] || "";
+  drManual.innerHTML = `
+    <label class="full">Name of ${esc(t)}<input name="name" maxlength="80" required value="${esc(f.name||"")}" placeholder="e.g. Example Income Trust"></label>
+    <label>Price per share<input name="price" type="number" min="0" step="any" inputmode="decimal" required value="${isNum(f.price)?f.price:""}"></label>
+    <label>Currency<select name="ccy">${["CAD","USD"].map(c=>`<option ${c===ccy?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label>Distribution per share<input name="amt" type="number" min="0" step="any" inputmode="decimal" required value="${isNum(f.latestDist)?f.latestDist:""}" placeholder="each payment"></label>
+    <label>Paid<select name="freq">${Object.keys(PERIODS).map(k=>`<option ${k===freq?"selected":""}>${k}</option>`).join("")}</select></label>
+    <label class="full">Next pay date (optional)<input name="next" type="date" value="${esc(nextPay)}" min="${TODAY}"></label>
+    <div class="acts"><button class="btn sm primary" type="submit">${prev?"Save":"Add "+esc(t)}</button><button class="btn sm" type="button" data-cancel>Cancel</button>
+      <small>Not in our lists, so nothing updates it automatically. To change these figures later, type its ticker in the search box above.</small></div>`;
+  drManual.dataset.t = t; drManual.hidden = false;
+  drManual.querySelector("[name=name]").focus();
+}
+drManual.addEventListener("click", e=>{ if(e.target.closest("[data-cancel]")){ drManual.hidden = true; drQ.focus(); } });
+drManual.addEventListener("submit", ()=>{
+  const fd = new FormData(drManual), t = drManual.dataset.t;
+  const name = String(fd.get("name")||"").trim(), price = posNum(fd.get("price")), amt = posNum(fd.get("amt"));
+  if(!name || !price || !amt){ toast("Enter a name, a price and the distribution per share"); return; }
+  const freq = String(fd.get("freq")), ppy = PERIODS[freq] || 12, ccy = fd.get("ccy")==="USD" ? "USD" : "CAD";
+  // estimates for the next year, from the next pay date (or one period from today)
+  let d = /^\d{4}-\d\d-\d\d$/.test(fd.get("next")||"") ? new Date(fd.get("next")+"T12:00:00") : new Date(Date.now() + 365/ppy*864e5);
+  const dists = [];
+  for(let i=0;i<ppy;i++){ dists.push({payDate:isoDay(d), amount:amt, projected:true}); d = new Date(d.getTime() + 365/ppy*864e5); }
+  const r = {ticker:t, name, provider:"Entered by you", exchange:"", category:"Entered by you", kind:"Entered by you",
+    currency:ccy, aumCurrency:ccy, price, distributionYield:Math.round(amt*ppy/price*1e4)/100, frequency:freq, latestDist:amt,
+    distributions:dists, userEntered:true, manual:true, entered:TODAY};
+  registerSecurity(r);
+  drManual.hidden = true;
+  if(HOLDINGS.some(h=>h.ticker===t)){ keepSecurity(t); commit(`Updated ${t}`); } else addFund(t);
+});
 drList.addEventListener("click", e=>{
   const rm = e.target.closest("[data-rm]"); if(rm){ removeFund(rm.dataset.rm); (drList.querySelector(".rm")||drQ).focus(); return; }
   const mv = e.target.closest("[data-mv]"); if(mv) moveFund(mv.dataset.t, +mv.dataset.mv);
@@ -2497,11 +2669,11 @@ drList.addEventListener("change", e=>{
   commit(filled ? `${t}: cost per share set to today’s price. Change it if you know what you paid` : null, {keepEditor:true}); // the drawer is not redrawn, so Tab moves on naturally
 });
 /* purchase date -> that day's close as the default cost per share */
-// the website's root: the dashboard is served from app/dashboard.html, the app opens a local copy
-const SITE_ROOT = location.protocol.startsWith("http") ? new URL("../", location.href).href : "https://coveredcallportfolio.com/";
 const CLOSES_URL = SITE_ROOT + "data/closes/";
 const closesCache = new Map();
 function loadCloses(name){
+  const sf = byTicker.get(name);   // a security from the wider list: its closes are in its own file
+  if(sf && sf.universe) return loadSecurity(name).then(j=>j && j.closes && Array.isArray(j.closes.days) ? j.closes : null);
   if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?d=" + encodeURIComponent(DATA.asOf||""))
     .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(!j) closesCache.delete(name); return j; }));
   return closesCache.get(name);
@@ -2523,7 +2695,7 @@ async function fillFromDate(t, quietIfKept){
   }
   const iso = h.buyDate || TODAY;
   let px = null, note = "today’s price";
-  if(iso >= (DATA.asOf || TODAY)) px = priceHome(f);
+  if(iso >= (DATA.asOf || TODAY) || f.userEntered) px = priceHome(f);   // no price history for a security entered by hand
   else {
     const nat = nativeCcy(f), home = HOME();
     const [hist, fxh] = await Promise.all([loadCloses(t), nat!==home ? loadCloses("USDCAD") : null]);
@@ -2897,7 +3069,7 @@ function scrDetail(r){
       </dl>
       <div class="acts">
         ${r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(f.ticker)}" ${scrTarget().id===STATE.active?"":"data-openpf"}>Open in ${esc(scrTarget().name)}</a>`:`<button class="btn sm primary" data-addc="${esc(f.ticker)}">+ Add to ${esc(scrTarget().name)}</button>`}
-        <a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>
+        ${f.userEntered?"":`<a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>`}
         <a class="btn sm" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener">Yahoo Finance ↗</a>
       </div>
     </div></div>`;
@@ -3010,6 +3182,7 @@ function addToPortfolio(pid, t){
   t = String(t).toUpperCase();
   const p = STATE.portfolios.find(x=>x.id===pid); if(!p) return;
   if(p.holdings.some(h=>h.ticker===t)){ toast(`${t} is already in ${p.name}`); return; }
+  keepSecurity(t);
   p.holdings.push({ticker:t, shares:null, bookCost:null, c:freeSlot(p.holdings) ?? (p.holdings.length % NSLOTS)});
   p.holdings = normalizeHoldings(p.holdings);
   if(p.id===STATE.active) HOLDINGS = p.holdings;
@@ -3157,13 +3330,14 @@ function closePalette(restore=true){
 }
 function renderPalette(){
   const q = palQ.value.trim();
+  if(!UNI) loadUniverse().then(u=>{ if(u && palOpen()) renderPalette(); });
   const held = new Set(HOLDINGS.map(h=>String(h.ticker).toUpperCase()));
   palItems = [];
   const row = f => { const i = palItems.push(f)-1;
     return `<li role="none"><button class="res" role="option" id="pal-${i}" data-pal="${i}" aria-selected="false" tabindex="-1">
       <span class="t">${mark(f.ticker,q)}${ccyTag(f)}</span><span class="nm">${mark(f.name,q)}${held.has(String(f.ticker).toUpperCase())?`<span class="tag">In portfolio</span>`:""}</span>
       <span class="y num">${fmt.pct(f.distributionYield)}<small>yield</small></span>
-      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category?` · ${esc(f.category)}`:""}</span></button></li>`; };
+      <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category&&f.category!==f.provider?` · ${esc(f.category)}`:""}</span></button></li>`; };
   const grp = t => `<li class="grp" role="presentation">${esc(t)}</li>`;
   let html = "";
   if(!q){
@@ -3171,11 +3345,11 @@ function renderPalette(){
     if(mine.length) html += grp(`In ${activePortfolio().name}`) + mine.slice(0,6).map(row).join("");
     const big = CATALOG.filter(f=>!held.has(String(f.ticker).toUpperCase()) && isNum(f.aum)).sort((a,b)=>b.aum*toD(b.aumCurrency)-a.aum*toD(a.aumCurrency)).slice(0,6);
     html += grp("Largest funds") + big.map(row).join("");
-    document.getElementById("palCount").textContent = `${CATALOG.length} funds`;
+    document.getElementById("palCount").textContent = `${CC_COUNT} covered call funds${UNI?` · ${UNI.count.toLocaleString("en-CA")} more stocks, ETFs and trusts that pay distributions`:""}`;
   } else {
     const r = searchCatalog(q, 40);
     html = r.items.length ? r.items.map(row).join("") + (r.total>r.items.length?`<li class="res-more" role="presentation">${r.total-r.items.length} more; keep typing to narrow</li>`:"")
-      : `<li class="res-empty" role="presentation">No funds match “${esc(q)}”. Try a ticker like ZWC or a provider like BMO.</li>`;
+      : `<li class="res-empty" role="presentation">Nothing matches “${esc(q)}”${UNI?"":uniLoading?" yet (still loading stocks and ETFs)":" among the covered call funds (the list of stocks and ETFs couldn’t load: are you offline?)"}. Try a ticker like ZWC, ENB or JEPI, or a name. Not listed? Add it by hand from Edit portfolio.</li>`;
     document.getElementById("palCount").textContent = `${r.total} match${r.total===1?"":"es"}`;
   }
   palList.innerHTML = html;
@@ -3187,8 +3361,12 @@ function palSet(i){
   if(palActive>=0){ palQ.setAttribute("aria-activedescendant","pal-"+palActive); const el = document.getElementById("pal-"+palActive); el && el.scrollIntoView({block:"nearest"}); }
   else palQ.removeAttribute("aria-activedescendant");
 }
-function palOpenFund(i){
+async function palOpenFund(i){
   const f = palItems[i]; if(!f) return;
+  if(f._stub && !byTicker.has(f.ticker)){
+    document.getElementById("palCount").textContent = `Getting ${f.ticker}…`;
+    if(!await ensureSecurity(f.ticker)){ document.getElementById("palCount").textContent = `Couldn’t load ${f.ticker}. Are you offline?`; return; }
+  }
   closePalette(false);
   go(f.ticker);
   setTimeout(()=>{ const h = document.querySelector("#app h1"); if(h){ h.tabIndex = -1; h.focus({preventScroll:true}); } }, 30);
@@ -3246,6 +3424,7 @@ document.getElementById("navSearch").addEventListener("click", openPalette);
 })();
 rebuild();
 route();
+refreshSecurities();
 if(REGION_GUESSED) setTimeout(()=>toast("Set up for US investors: amounts in USD. Change it in Settings"), 600);
 </script>
 </body>
