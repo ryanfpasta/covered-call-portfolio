@@ -32,7 +32,7 @@ jobs:
           python-version: '3.12'
 
       - name: Refresh the securities universe
-        run: python3 src/universe.py | tee -a "$GITHUB_STEP_SUMMARY"
+        run: python3 src/universe.py $([ "$GITHUB_EVENT_NAME" = push ] && echo --refresh-days 0) | tee -a "$GITHUB_STEP_SUMMARY"   # a test push re-fetches everything
 
       - name: Publish
         run: |

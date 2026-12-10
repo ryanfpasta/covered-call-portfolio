@@ -35,7 +35,7 @@ TODAY = NOW.astimezone(TZ).date()
 PERIODS = {52: 'Weekly', 24: 'Semi-Monthly', 12: 'Monthly', 4: 'Quarterly', 2: 'Semi-Annual', 1: 'Annual'}
 
 ap = argparse.ArgumentParser()
-ap.add_argument('--max-charts', type=int, default=4000, help='most Yahoo charts to fetch in one run')
+ap.add_argument('--max-charts', type=int, default=7000, help='most Yahoo charts to fetch in one run')
 ap.add_argument('--refresh-days', type=int, default=7, help='re-fetch a payer\'s chart at least this often')
 args = ap.parse_args()
 
@@ -134,7 +134,7 @@ except Exception as e:
 
 FIELDS = ('quoteType,longName,shortName,currency,regularMarketPrice,regularMarketPreviousClose,regularMarketTime,'
           'trailingAnnualDividendRate,dividendRate,dividendYield,exDividendDate,dividendDate,fiftyTwoWeekHigh,fiftyTwoWeekLow,'
-          'marketCap,netAssets,netExpenseRatio,fundFamily')
+          'marketCap,netAssets,netExpenseRatio,fundFamily,trailingAnnualDividendYield,yield')
 quotes = {}
 def quote_batch(batch):
     url = ('https://query2.finance.yahoo.com/v7/finance/quote?symbols=' + urllib.parse.quote(','.join(s['y'] for s in batch))
@@ -153,7 +153,11 @@ if crumb:
 old_index = load(os.path.join(out_dir, 'index.json'), {'rows': []})
 known = {r[0] for r in old_index.get('rows') or []}
 def detail(key): return load(os.path.join(sec_dir, fname(key)), None)
-def pays(q): return bool(q) and ((q.get('trailingAnnualDividendRate') or 0) > 0 or (q.get('dividendRate') or 0) > 0)
+def pays(q):
+    # Yahoo's quote leaves the dividend rate blank for most ETFs and funds, so those are always charted
+    return bool(q) and ((q.get('trailingAnnualDividendRate') or 0) > 0 or (q.get('dividendRate') or 0) > 0
+                        or (q.get('trailingAnnualDividendYield') or 0) > 0 or (q.get('yield') or 0) > 0
+                        or q.get('quoteType') in ('ETF', 'MUTUALFUND', 'CLOSEDEND'))
 
 want = []   # (priority, key)
 for s in listed:
@@ -187,9 +191,9 @@ def infer_ppy(exdates):
 TYPE = {'EQUITY': 'Stock', 'ETF': 'ETF', 'MUTUALFUND': 'Fund', 'CLOSEDEND': 'Closed-end fund'}
 def kind_of(s, q, meta):
     t = (q or {}).get('quoteType') or meta.get('instrumentType') or ''
-    if re.search(r'\.PR\.|-P[A-Z]?$', s['key']) or re.search(r'\bpref', s['name'], re.I): return 'Preferred share'
-    if t == 'EQUITY' and re.search(r'\.UN$', s['key']): return 'Trust units'
     if s.get('etf') or t == 'ETF' or re.search(r'\bETF\b', s['name']): return 'ETF'
+    if re.search(r'\.PR\.', s['key']) or (t == 'EQUITY' and re.search(r'\bpref', s['name'], re.I)): return 'Preferred share'
+    if t == 'EQUITY' and re.search(r'\.UN$', s['key']): return 'Trust units'
     return TYPE.get(t, 'Stock')
 
 def build(k):
@@ -249,6 +253,9 @@ def build(k):
     dists = sorted(est + dists, key=lambda d: d['exDate'], reverse=True)
     ccy = (meta.get('currency') or q.get('currency') or ('CAD' if not k.endswith('.US') else 'USD')).upper()
     name = q.get('longName') or q.get('shortName') or s['name']
+    if kind == 'Preferred share' and 'pref' not in name.lower():
+        m = re.search(r'\.PR\.([A-Z0-9]+)$', k)
+        name += f" (preferred shares{', series ' + m.group(1) if m else ''})"
     exch = s['ex']
     tv = {'TSX': 'TSX', 'TSXV': 'TSXV', 'Nasdaq': 'NASDAQ', 'NYSE': 'NYSE', 'NYSE American': 'AMEX',
           'NYSE Arca': 'AMEX', 'Cboe BZX': 'CBOE', 'IEX': 'NYSE'}.get(exch, 'NYSE')
