@@ -1,8 +1,8 @@
 {
   "name": "covered-call-portfolio",
   "productName": "Covered Call Portfolio",
-  "version": "1.0.5",
-  "description": "Covered Call Portfolio dashboard as a Windows desktop app. Portfolios are saved to a file in your Documents folder.",
+  "version": "1.0.6",
+  "description": "Covered Call Portfolio dashboard as a Windows desktop app. Portfolios are saved to a file in your Documents folder, or a folder you choose (e.g. one OneDrive or Dropbox syncs between computers).",
   "author": "Pasta Apps",
   "license": "UNLICENSED",
   "private": true,

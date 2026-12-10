@@ -4,11 +4,16 @@
 //   coveredcallportfolio.com/app/dashboard.html; the site's home page is a download page).
 // - Portfolios are saved to Documents\Covered Call Portfolio\My Portfolios.json,
 //   with a dated copy in the Backups folder each day (newest 30 kept).
+// - v1.0.6: the investor can pick another folder for that file (File > Choose data folder,
+//   or the dashboard's Settings), e.g. one that OneDrive, Dropbox, Google Drive or iCloud keeps
+//   in step between computers. The app watches the file, reloads when another computer saves
+//   it, and asks which copy to keep when both changed. Backups always stay on this computer.
 // - On start-up it reads the website's app/version.json. When the website has a
 //   newer build it downloads app/dashboard.html, checks it, and keeps it in the app's
 //   own folder. Offline, it uses the newest copy it already has (the one that
 //   came with the installer, or the last download).
 const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net } = require('electron');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -22,21 +27,26 @@ const FILE_NAME = 'My Portfolios.json';
 // (The dashboard page still updates from the website, as in the installer copy.)
 const STORE = !!process.windowsStore;
 
-let DATA_DIR, DATA_FILE, BACKUP_DIR, CACHE_DIR, CACHE_FILE, SETTINGS_FILE, BUNDLED;
+let DEFAULT_DIR, DATA_DIR, DATA_FILE, BACKUP_DIR, CACHE_DIR, CACHE_FILE, SETTINGS_FILE, BUNDLED;
 let win = null;
 let currentBuild = '';
 
 function initPaths() {
-  DATA_DIR = path.join(app.getPath('documents'), 'Covered Call Portfolio');
-  DATA_FILE = path.join(DATA_DIR, FILE_NAME);
-  BACKUP_DIR = path.join(DATA_DIR, 'Backups');
+  DEFAULT_DIR = path.join(app.getPath('documents'), 'Covered Call Portfolio');
+  BACKUP_DIR = path.join(DEFAULT_DIR, 'Backups');   // always on this computer, wherever the data file is
   CACHE_DIR = path.join(app.getPath('userData'), 'dashboard');
   CACHE_FILE = path.join(CACHE_DIR, 'index.html');
   SETTINGS_FILE = path.join(app.getPath('userData'), 'settings.json');
   BUNDLED = app.isPackaged
     ? path.join(process.resourcesPath, 'dashboard', 'index.html')
     : path.join(__dirname, '..', 'app', 'dashboard.html');
+  setDataDir(settings().dataDir || DEFAULT_DIR);
 }
+function setDataDir(dir) {
+  DATA_DIR = dir;
+  DATA_FILE = path.join(DATA_DIR, FILE_NAME);
+}
+const customFolder = () => path.resolve(DATA_DIR).toLowerCase() !== path.resolve(DEFAULT_DIR).toLowerCase();
 
 /* ---------------- small file helpers ---------------- */
 function writeAtomic(file, text) {
@@ -128,6 +138,77 @@ function backupToday() {
   old.forEach(f => { try { fs.unlinkSync(path.join(BACKUP_DIR, f)); } catch (e) {} });
 }
 
+// a named copy in Backups (kept: these are only made when a conflict or a folder change needs one)
+function backupCopy(label, text) {
+  const target = path.join(BACKUP_DIR, `My Portfolios (${label} ${stamp()}).json`);
+  try { writeAtomic(target, text); } catch (e) {}
+  return target;
+}
+
+/* ---------------- shared folder: watching, conflicts ---------------- */
+// What this window last read from or wrote to the data file. If the file holds anything else, another
+// computer (through the cloud service) or another program changed it.
+const sha = text => crypto.createHash('sha256').update(String(text)).digest('hex');
+let known = null;          // sha of the file as this window knows it; null = no file when we looked
+let pageWatches = false;   // the page handles 'ccp:changed' (dashboard builds from Dec 2026); else the window reloads
+let notified = null;       // sha already reported to the page, so it's told once per change
+function readDataFile() {
+  try { return fs.readFileSync(DATA_FILE, 'utf8'); } catch (e) { return null; }
+}
+function validState(text) {
+  try { const j = JSON.parse(text); return !!(j && Array.isArray(j.portfolios)); } catch (e) { return false; }
+}
+function checkForOutsideChange() {
+  if (!win || win.isDestroyed()) return;
+  const text = readDataFile();
+  if (text == null || !validState(text)) return;    // missing, or half-synced: look again later
+  const h = sha(text);
+  if (h === known || h === notified) return;
+  notified = h;
+  if (pageWatches) win.webContents.send('ccp:changed');
+  else win.webContents.reload();
+}
+let watcher = null, poll = null, debounce = null;
+function startWatching() {
+  stopWatching();
+  const kick = () => { clearTimeout(debounce); debounce = setTimeout(checkForOutsideChange, 700); };
+  try {
+    watcher = fs.watch(DATA_DIR, { persistent: false }, (ev, name) => { if (!name || String(name).toLowerCase() === FILE_NAME.toLowerCase()) kick(); });
+    watcher.on('error', () => {});
+  } catch (e) { watcher = null; }
+  // Some cloud drives (Google Drive's G: drive, network folders) don't report changes: also look every few seconds.
+  let last = '';
+  poll = setInterval(() => {
+    let sig = '';
+    try { const st = fs.statSync(DATA_FILE); sig = st.mtimeMs + ':' + st.size; } catch (e) {}
+    if (sig !== last) { last = sig; kick(); }
+    lookForSyncCopies();
+  }, 4000);
+}
+function stopWatching() {
+  if (watcher) { try { watcher.close(); } catch (e) {} watcher = null; }
+  clearInterval(poll); poll = null;
+}
+// Cloud services keep both versions when two computers change the file before syncing, as a second file
+// next to it (OneDrive: "My Portfolios-PCNAME.json", Dropbox: "My Portfolios (… conflicted copy …).json",
+// Google Drive: "My Portfolios (1).json"). Say so once per copy.
+let lookingAtCopies = false;
+function lookForSyncCopies() {
+  if (!customFolder() || lookingAtCopies || !win || win.isDestroyed()) return;
+  let names = [];
+  try { names = fs.readdirSync(DATA_DIR).filter(f => /^My Portfolios.+\.json$/i.test(f) && f !== FILE_NAME && !/\(unreadable /.test(f)); } catch (e) { return; }
+  const seen = settings().seenCopies || [];
+  const fresh = names.filter(f => !seen.includes(f));
+  if (!fresh.length) return;
+  setSetting('seenCopies', seen.concat(fresh).slice(-200));
+  lookingAtCopies = true;
+  dialog.showMessageBox(win, {
+    type: 'warning', buttons: ['Show the folder', 'OK'], defaultId: 0, cancelId: 1,
+    message: 'Your cloud service made a second copy of your portfolios.',
+    detail: `In ${DATA_DIR} you now have:\n${fresh.join('\n')}\n\nThis happens when two computers change portfolios before the cloud service has synced. The app only uses "${FILE_NAME}". To bring something over from the other copy, use Import on the portfolio page and pick that file (it adds its portfolios), then delete the extra copy.`,
+  }).then(r => { lookingAtCopies = false; if (r.response === 0) shell.openPath(DATA_DIR); });
+}
+
 function fromOurPage(e) {
   try { return e.senderFrame && e.senderFrame.parent === null && e.senderFrame.url.startsWith('file:'); } catch (err) { return false; }
 }
@@ -135,15 +216,17 @@ function fromOurPage(e) {
 ipcMain.on('ccp:load', e => {
   if (!fromOurPage(e)) { e.returnValue = null; return; }
   try {
-    if (!fs.existsSync(DATA_FILE)) { e.returnValue = null; return; }
+    if (!fs.existsSync(DATA_FILE)) { known = null; e.returnValue = null; return; }
     const text = fs.readFileSync(DATA_FILE, 'utf8');
     const j = JSON.parse(text);
     if (!j || !Array.isArray(j.portfolios)) throw new Error('no portfolios in file');
+    known = notified = sha(text);
     e.returnValue = text;
   } catch (err) {
     // Don't let the app overwrite a file it can't read: move it aside and say so.
     const aside = path.join(DATA_DIR, `My Portfolios (unreadable ${stamp()}).json`);
     try { fs.renameSync(DATA_FILE, aside); } catch (e2) {}
+    known = null;
     dialog.showMessageBoxSync({ type: 'warning', message: 'Your portfolios file could not be read.',
       detail: `It was moved to:\n${aside}\n\nThe app starts fresh. Earlier copies are in:\n${BACKUP_DIR}\nUse Edit portfolio > Import to load one.` });
     e.returnValue = null;
@@ -155,19 +238,139 @@ ipcMain.on('ccp:save', (e, text) => {
   try {
     const j = JSON.parse(text);
     if (!j || !Array.isArray(j.portfolios)) throw new Error('not a portfolios state');
+    const onDisk = readDataFile();
+    const diskSha = onDisk == null ? null : sha(onDisk);
+    if (diskSha === sha(text)) { known = diskSha; e.returnValue = true; return; }
+    if (onDisk != null && diskSha !== known && validState(onDisk)) {
+      // Changed somewhere else since this window read it, and changed here too: ask which to keep.
+      const r = dialog.showMessageBoxSync(win, {
+        type: 'warning', buttons: ['Keep this computer’s change', 'Use the other version'], defaultId: 0, cancelId: 1, noLink: true,
+        message: 'Your portfolios were changed somewhere else too.',
+        detail: `"${FILE_NAME}" was changed by another computer (or another program) after this window loaded it, and you just made a change here.\n\n` +
+          'Keep this computer’s change: your portfolios as shown here are saved, replacing the other version.\n' +
+          'Use the other version: the app switches to the other version and your last change here is not applied.\n\n' +
+          `Either way, the version not kept is saved in:\n${BACKUP_DIR}`,
+      });
+      if (r === 1) {
+        backupCopy('not kept, this computer', text);
+        setImmediate(() => { notified = null; checkForOutsideChange(); });
+        e.returnValue = true; return;
+      }
+      backupCopy('not kept, other version', onDisk);
+    }
     backupToday();
     writeAtomic(DATA_FILE, text);
+    known = notified = sha(text);
     e.returnValue = true;
   } catch (err) { console.error('save failed', err); e.returnValue = false; }
 });
 
 ipcMain.on('ccp:info', e => {
-  e.returnValue = { appVersion: app.getVersion(), store: STORE, filePath: DATA_FILE, fileName: FILE_NAME, dataDir: DATA_DIR, build: currentBuild };
+  e.returnValue = { appVersion: app.getVersion(), store: STORE, filePath: DATA_FILE, fileName: FILE_NAME, dataDir: DATA_DIR, build: currentBuild,
+    defaultDir: DEFAULT_DIR, backupDir: BACKUP_DIR, custom: customFolder(), canChooseFolder: true };
 });
 ipcMain.on('ccp:reveal', e => {
   if (!fromOurPage(e)) return;
   if (fs.existsSync(DATA_FILE)) shell.showItemInFolder(DATA_FILE); else { fs.mkdirSync(DATA_DIR, { recursive: true }); shell.openPath(DATA_DIR); }
 });
+
+ipcMain.on('ccp:watching', e => { if (fromOurPage(e)) pageWatches = true; });
+ipcMain.handle('ccp:chooseFolder', e => { if (!fromOurPage(e)) throw new Error('not allowed'); return chooseFolder(); });
+ipcMain.handle('ccp:useDefaultFolder', e => { if (!fromOurPage(e)) throw new Error('not allowed'); return useDefaultFolder(); });
+
+/* ---------------- choosing the data folder ---------------- */
+const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+// likely cloud folders on this computer, to start the folder picker in
+function cloudGuess() {
+  const home = os.homedir();
+  const c = [process.env.OneDriveConsumer, process.env.OneDrive, process.env.OneDriveCommercial,
+    path.join(home, 'Dropbox'), path.join(home, 'Google Drive'), 'G:\\My Drive', path.join(home, 'iCloudDrive')];
+  return c.find(d => { try { return d && fs.statSync(d).isDirectory(); } catch (e) { return false; } }) || app.getPath('documents');
+}
+const when = ms => new Date(ms).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+// Move this computer's file to dir, or switch to the file already there. Returns true when the folder changed.
+async function switchTo(dir, { toDefault } = {}) {
+  if (same(dir, DATA_DIR)) {
+    await dialog.showMessageBox(win, { type: 'info', message: 'Your portfolios are already saved in that folder.', detail: dir });
+    return false;
+  }
+  try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); }
+  catch (e) { await dialog.showMessageBox(win, { type: 'error', message: 'The app can’t save in that folder.', detail: `${dir}\n\nPick a folder you can save files in.` }); return false; }
+  const target = path.join(dir, FILE_NAME);
+  const mine = readDataFile();
+  let theirs = null; try { theirs = fs.readFileSync(target, 'utf8'); } catch (e) {}
+  if (theirs != null && !validState(theirs)) {
+    await dialog.showMessageBox(win, { type: 'error', message: `That folder has a "${FILE_NAME}" the app can’t read.`,
+      detail: 'If a cloud service is still downloading it, wait until it has finished and try again. Otherwise rename or delete that file first.' });
+    return false;
+  }
+  let useTheirs = false;
+  if (theirs != null) {
+    let changed = ''; try { changed = when(fs.statSync(target).mtimeMs); } catch (e) {}
+    const r = await dialog.showMessageBox(win, {
+      type: 'question', noLink: true, cancelId: 2, defaultId: 0,
+      buttons: ['Use the portfolios already there', 'Replace them with this computer’s', 'Cancel'],
+      message: 'That folder already has portfolios in it.',
+      detail: `"${FILE_NAME}" there was last changed ${changed || 'at an unknown time'}. This is what you want on a second computer: the portfolios saved by your first one.\n\n` +
+        'Use the portfolios already there: this computer switches to them. A copy of what this computer has now is kept in Backups.\n' +
+        'Replace them with this computer’s: the file there is overwritten with this computer’s portfolios. A copy of the one replaced is kept in Backups.',
+    });
+    if (r.response === 2) return false;
+    useTheirs = r.response === 0;
+  } else {
+    const r = await dialog.showMessageBox(win, {
+      type: 'question', noLink: true, cancelId: 1, defaultId: 0, buttons: ['Move', 'Cancel'],
+      message: toDefault ? 'Move your portfolios back to this computer’s Documents folder?' : 'Move your portfolios to this folder?',
+      detail: `${dir}\n\n"${FILE_NAME}" will be saved there and removed from:\n${DATA_DIR}\n\nDaily backups stay on this computer, in:\n${BACKUP_DIR}`,
+    });
+    if (r.response === 1) return false;
+  }
+  try {
+    if (useTheirs) { if (mine != null) { backupCopy('this computer before switching folders', mine); try { fs.unlinkSync(DATA_FILE); } catch (e) {} } }
+    else {
+      if (theirs != null) backupCopy('replaced in shared folder', theirs);
+      if (mine != null) writeAtomic(target, mine);
+      if (mine != null) { backupCopy('before moving', mine); try { fs.unlinkSync(DATA_FILE); } catch (e) {} }
+    }
+  } catch (e) {
+    await dialog.showMessageBox(win, { type: 'error', message: 'The portfolios could not be moved.', detail: String(e && e.message || e) });
+    return false;
+  }
+  setDataDir(dir);
+  setSetting('dataDir', same(dir, DEFAULT_DIR) ? undefined : dir);
+  known = notified = null;
+  startWatching();
+  win.webContents.reload();   // the page reads the file in its new place
+  return true;
+}
+async function chooseFolder() {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Choose a folder for your portfolios', buttonLabel: 'Use this folder', defaultPath: cloudGuess(),
+    properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
+  });
+  if (r.canceled || !r.filePaths[0]) return false;
+  return switchTo(r.filePaths[0]);
+}
+function useDefaultFolder() { return switchTo(DEFAULT_DIR, { toDefault: true }); }
+
+// On start-up, a chosen folder that isn't there (cloud app not running yet, drive unplugged): ask, never start an empty file there.
+async function checkFolderThere() {
+  while (customFolder() && !fs.existsSync(DATA_DIR)) {
+    const r = await dialog.showMessageBox(win, {
+      type: 'warning', noLink: true, defaultId: 0, cancelId: 3,
+      buttons: ['Try again', 'Choose another folder…', 'Use this computer’s Documents folder', 'Exit'],
+      message: 'The folder with your portfolios can’t be found.',
+      detail: `${DATA_DIR}\n\nIf it’s in OneDrive, Dropbox, Google Drive or iCloud, check that the cloud app is running and signed in, then press Try again. If the folder is on a drive that’s unplugged, plug it in.`,
+    });
+    if (r.response === 1) {
+      const p = await dialog.showOpenDialog(win, { title: 'Choose the folder with your portfolios', defaultPath: cloudGuess(), properties: ['openDirectory', 'createDirectory'] });
+      if (!p.canceled && p.filePaths[0]) { setDataDir(p.filePaths[0]); setSetting('dataDir', same(p.filePaths[0], DEFAULT_DIR) ? undefined : p.filePaths[0]); }
+    } else if (r.response === 2) { setDataDir(DEFAULT_DIR); setSetting('dataDir', undefined); }
+    else if (r.response === 3) { app.quit(); return false; }
+  }
+  return true;
+}
 
 /* ---------------- Yahoo Finance for the page ---------------- */
 // Delayed intraday quotes, price history, dividends and ticker search (see yahoo.js for what's allowed).
@@ -204,6 +407,9 @@ function buildMenu() {
       { label: 'Show portfolios file', click: () => { if (fs.existsSync(DATA_FILE)) shell.showItemInFolder(DATA_FILE); else shell.openPath(DATA_DIR); } },
       { label: 'Open backups folder', click: () => { fs.mkdirSync(BACKUP_DIR, { recursive: true }); shell.openPath(BACKUP_DIR); } },
       { type: 'separator' },
+      { label: 'Choose data folder…', click: () => chooseFolder() },
+      { label: 'Use on more than one computer (how to)', click: () => { if (win) win.webContents.send('ccp:syncHelp'); } },
+      { type: 'separator' },
       { role: 'quit', label: 'Exit' },
     ] },
     { label: 'View', submenu: [
@@ -217,7 +423,7 @@ function buildMenu() {
       ...(STORE ? [] : [{ label: 'Download page for the app', click: () => shell.openExternal(RELEASES) }]),
       { type: 'separator' },
       { label: 'About', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Covered Call Portfolio',
-        detail: `Desktop app v${app.getVersion()}${STORE ? ' (Microsoft Store)' : ''}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\n\nData from coveredcalldirectory.com. Figures are indicative and for information only. Not investment advice.` }) },
+        detail: `Desktop app v${app.getVersion()}${STORE ? ' (Microsoft Store)' : ''}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\nBackups:\n${BACKUP_DIR}\n\nFund data from Yahoo Finance and fund providers. Figures are indicative and for information only. Not investment advice.` }) },
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
@@ -254,7 +460,10 @@ async function createWindow() {
     dialog.showMessageBoxSync({ type: 'error', message: 'The dashboard could not be loaded.', detail: 'Connect to the internet and start the app again.' });
     app.quit(); return;
   }
+  if (!(await checkFolderThere())) return;
+  win.webContents.on('did-start-loading', () => { pageWatches = false; });
   await loadDashboard(copy);
+  startWatching();
   if (info) maybeOfferAppUpdate(info, false);
 }
 
