@@ -29,7 +29,7 @@ Private by design. There is no account and no sign-in. Your portfolios are saved
 
 The dashboard refreshes itself from the website whenever a newer version is out, so fund data and features stay current.
 
-Fund data is from coveredcalldirectory.com. Figures are indicative and for information only. They are not investment advice.
+Fund data is from Yahoo Finance and fund providers. Figures are indicative and for information only. They are not investment advice.
 
 ## What's new in this version
 First release in the Microsoft Store.

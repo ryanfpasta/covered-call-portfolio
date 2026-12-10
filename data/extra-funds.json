@@ -1,5 +1,5 @@
 {
- "about": "Funds that coveredcalldirectory.com doesn't list, added by hand from the provider's own site. convert.py and build.py merge them into data/catalog.json, src/prices.py refreshes their prices with everyone else's, and src/extra_funds.py adds each new monthly distribution. Keep fields in the same shape as convert.py's output.",
+ "about": "Funds added by hand with their own data from the provider's site. funds.py and build.py merge them into data/catalog.json, src/prices.py refreshes their prices with everyone else's, and src/extra_funds.py adds each new monthly distribution. Keep fields in the same shape as convert.py's output.",
  "funds": [
   {
    "fund": {
@@ -142,7 +142,7 @@
       "asPaid": 0.17525
      }
     ],
-    "note": "Not listed on coveredcalldirectory.com, so its figures come from Quadravest and Yahoo Finance. These are the Class A shares of a split-share corporation that holds the six big Canadian banks and writes covered calls selectively; they take the leveraged gain or loss above the $10 Preferred shares. Each month's payment is 15% a year of the recent share price, so it varies. Payments before the 10% share splits of Sep 2025, Dec 2025 and May 2026 are scaled to today's shares. AUM counts both share classes."
+    "note": "Its figures come from Quadravest and Yahoo Finance. These are the Class A shares of a split-share corporation that holds the six big Canadian banks and writes covered calls selectively; they take the leveraged gain or loss above the $10 Preferred shares. Each month's payment is 15% a year of the recent share price, so it varies. Payments before the 10% share splits of Sep 2025, Dec 2025 and May 2026 are scaled to today's shares. AUM counts both share classes."
    },
    "sources": {
     "distributions": "https://www.quadravest.com/bk-distributions (amounts as paid; earlier ones divided by 1.1 for each later 10% Class A share split: Sep 26 2025, Dec 16 2025, May 19 2026, so they compare with today's shares; asPaid keeps the original). Pay dates: the 10th of the next month, or the business day before (Nov 2026 press release: payable Dec 10, 2026). Ex-date = record date (T+1 settlement). Projected rows repeat the latest amount; the real one is set each month at 15% a year of the Class A price.",

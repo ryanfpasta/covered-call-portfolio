@@ -365,7 +365,10 @@ if len(funds) - kept < 0.8 * len(listing):
 have = {f['ticker'] for f in funds}
 for x in extra:
     t = x['fund']['ticker']
-    if t not in have: funds.append(old_by.get(t) if (old_by.get(t) or {}).get('manual') else x['fund'])
+    if t in have: continue
+    o = old_by.get(t) if (old_by.get(t) or {}).get('manual') else None
+    # the kept copy has the latest prices and distributions; descriptive fields come from the seed
+    funds.append(dict(o, **{k: x['fund'][k] for k in ('name', 'note', 'url', 'sourceName', 'website') if k in x['fund']}) if o else x['fund'])
 
 cat = dict(asOf=old.get('asOf') or TODAY.isoformat(), updated=old.get('updated') or NOW.strftime('%Y-%m-%dT%H:%M:%S.000Z'),
            fx=old.get('fx') or {'usdCad': 1.0}, source='Yahoo Finance', pricesSource='Yahoo Finance',

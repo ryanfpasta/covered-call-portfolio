@@ -1,4 +1,4 @@
-"""Keep the funds that coveredcalldirectory.com doesn't list (data/extra-funds.json, e.g. Canadian Banc Corp. BK)
+"""Keep the funds added by hand (data/extra-funds.json, e.g. Canadian Banc Corp. BK)
 up to date in ../data/catalog.json: add each new distribution from Yahoo Finance and roll the estimates forward.
 
 Usage:  python3 extra_funds.py      (after prices.py, before build.py)
