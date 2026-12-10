@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T17:54:20Z">
+<meta name="ccp-build" content="2026-12-10T17:58:17Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -3316,6 +3316,9 @@ drList.addEventListener("change", e=>{
 /* purchase date -> that day's close as the default cost per share */
 const CLOSES_URL = SITE_ROOT + "data/closes/";
 const closesCache = new Map();
+// a new build can bring new fields in the same day's files (open/high/low for the candlestick chart), so the
+// address changes with each build, and the browser checks with the website before using a saved copy
+const CLOSES_VER = ((document.querySelector('meta[name="ccp-build"]')||{}).content || "") + "|" + (DATA.updated||DATA.asOf||"");
 function loadCloses(name){
   const sf = byTicker.get(name);   // a security from the wider list: its closes are in its own file
   if(sf && sf.yahooLive) return BRIDGE() ? yJSON(`/v8/finance/chart/${encodeURIComponent(sf.yahoo)}?range=5y&interval=1d`).then(j=>{
@@ -3325,7 +3328,7 @@ function loadCloses(name){
     return {ccy:sf.currency, from:rows[0][0], days:rows.map(x=>Math.round((Date.parse(x[0]+"T00:00:00Z")-d0)/864e5)), close:rows.map(x=>x[1])};
   }).catch(()=>null) : Promise.resolve(null);
   if(sf && sf.universe) return loadSecurity(name).then(j=>j && j.closes && Array.isArray(j.closes.days) ? j.closes : null);
-  if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?d=" + encodeURIComponent(DATA.asOf||""))
+  if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?b=" + encodeURIComponent(CLOSES_VER), {cache:"no-cache"})
     .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(!j) closesCache.delete(name); return j; }));
   return closesCache.get(name);
 }
