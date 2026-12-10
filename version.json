@@ -1,6 +1,6 @@
 {
   "build": "2026-12-03T04:25:23Z",
   "note": "For desktop app v1.0.3 and older. Newer apps read app/version.json.",
-  "app": "1.0.5",
+  "app": "1.0.6",
   "appUrl": "https://apps.microsoft.com/detail/9MZWH4NM1393"
 }
