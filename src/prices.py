@@ -41,15 +41,21 @@ TODAY_TO = _now.date().isoformat()
 IN_SESSION = _now.weekday() < 5 and datetime.time(9, 30) <= _now.time() < datetime.time(16, 20)
 
 def history(bars, ccy):
-    """Daily closes, compact: days since `from` and the close on each (trading days only)."""
-    rows = [(day(t), round(c, 4)) for t, c in bars if t and c]
+    """Daily closes, compact: days since `from` and the close on each (trading days only).
+    Bars of (time, close, open, high, low) also give open/high/low (for the fund page's candlestick chart);
+    a missing one is the close."""
+    r4 = lambda v, c: round(v, 4) if isinstance(v, (int, float)) and v > 0 else c
+    rows = [(day(b[0]), round(b[1], 4)) + tuple(r4(v, round(b[1], 4)) for v in b[2:5]) for b in bars if b[0] and b[1]]
     if not rows: return None
     d0 = datetime.date.fromisoformat(rows[0][0])
-    seen, days, close = set(), [], []
-    for d, c in rows:
-        if d in seen: continue
-        seen.add(d); days.append((datetime.date.fromisoformat(d) - d0).days); close.append(c)
-    return {'ccy': ccy, 'from': rows[0][0], 'days': days, 'close': close}
+    seen, days, close, o, h, l = set(), [], [], [], [], []
+    for r in rows:
+        if r[0] in seen: continue
+        seen.add(r[0]); days.append((datetime.date.fromisoformat(r[0]) - d0).days); close.append(r[1])
+        if len(r) == 5: o.append(r[2]); h.append(max(r[3], r[1], r[2])); l.append(min(r[4], r[1], r[2]))
+    out = {'ccy': ccy, 'from': rows[0][0], 'days': days, 'close': close}
+    if len(o) == len(close): out.update(open=o, high=h, low=l)
+    return out
 
 def quote(f):
     """Last trade, previous close, 52-week range and last-trade date for one fund.
@@ -63,7 +69,8 @@ def quote(f):
     if not px or px <= 0: return f['ticker'], None
     q = (res.get('indicators', {}).get('quote') or [{}])[0]
     ts = res.get('timestamp') or []
-    bars = [(t, c, h, l) for t, c, h, l in zip(ts, q.get('close') or [], q.get('high') or [], q.get('low') or [])]
+    opens = q.get('open') or []
+    bars = [(t, c, h, l, opens[i] if i < len(opens) else None) for i, (t, c, h, l) in enumerate(zip(ts, q.get('close') or [], q.get('high') or [], q.get('low') or []))]
     # Cboe Canada USD units (e.g. BCCC-U.NE): Yahoo gives the last trade in USD but the daily bars in CAD.
     # Spot that (bars ~ price x USD/CAD) and put the bars back in USD.
     # BCCC.U shows more: on a day with no USD trade, Yahoo's "last trade" is that CAD bar too (Dec 9 2026:
@@ -72,15 +79,15 @@ def quote(f):
     # equal to such a bar, back in USD.
     vols = q.get('volume') or []
     scale = 1.0
-    closes = [c for _, c, _, _ in bars if c]
+    closes = [c for _, c, _, _, _ in bars if c]
     if f.get('currency') == 'USD' and str(m.get('currency', '')).upper() == 'CAD' and closes and FX:
         usd = [bool(i < len(vols) and vols[i]) for i in range(len(bars))]
         last = max(i for i, b in enumerate(bars) if b[1])
         if not usd[last] and abs(bars[last][1] / px - 1) < 0.02: px = px / FX
-        bars = [b if usd[i] else (b[0], b[1] and b[1] / FX, b[2] and b[2] / FX, b[3] and b[3] / FX) for i, b in enumerate(bars)]
+        bars = [b if usd[i] else (b[0], b[1] and b[1] / FX, b[2] and b[2] / FX, b[3] and b[3] / FX, b[4] and b[4] / FX) for i, b in enumerate(bars)]
     elif f.get('currency') == 'USD' and closes and FX and abs(closes[-1] / px / FX - 1) < 0.04 and abs(closes[-1] / px - 1) > 0.15:
         scale = 1 / FX
-    bars = [(t, c and c * scale, h and h * scale, l and l * scale) for t, c, h, l in bars]
+    bars = [(t, c and c * scale, h and h * scale, l and l * scale, o and o * scale) for t, c, h, l, o in bars]
     # GitHub sometimes starts the scheduled run hours late, even the next morning. While the market is open,
     # Yahoo's last trade is an intraday price, not a close: use the previous session's close instead,
     # and leave today's unfinished bar out (the desktop app shows live prices during the day).
@@ -92,13 +99,13 @@ def quote(f):
         close_at = datetime.datetime.combine(datetime.date.fromisoformat(day(done[-1][0])), datetime.time(16, 0), TZ)
         m = dict(m, regularMarketTime=int(close_at.timestamp()))   # that session's 4 PM close
         ts = [b[0] for b in bars]
-    hist = history([(t, c) for t, c, _, _ in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
+    hist = history([(t, c, o, h, l) for t, c, h, l, o in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
     # the 52-week range uses the last year of the 5-year history
     if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 365 * 86400]
     traded_last = bool(bars) and bool(bars[-1][1])
-    earlier = [c for _, c, _, _ in bars[:-1] if c]
+    earlier = [c for _, c, _, _, _ in bars[:-1] if c]
     prev = (earlier[-1] if earlier else None) if traded_last else px
-    highs = [h for _, _, h, _ in bars if h]; lows = [l for _, _, _, l in bars if l]
+    highs = [h for _, _, h, _, _ in bars if h]; lows = [l for _, _, _, l, _ in bars if l]
     when = m.get('regularMarketTime')
     return f['ticker'], dict(price=round(px, 4),
         prevClose=round(prev, 4) if prev else m.get('chartPreviousClose'),
