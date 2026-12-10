@@ -1,0 +1,22 @@
+# Temporary: checks which delayed-quote endpoints allow requests from a page (CORS). Removed before merge.
+name: Probe quote sources
+on:
+  push:
+    branches: [claude/project-thread-8efnu9]
+    paths: ['.github/workflows/probe-quotes.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36'
+          probe() { echo "=== $1"; curl -s -m 20 -A "$UA" -H 'Origin: null' -D - -o /tmp/body "$1" | grep -iE '^(HTTP|access-control|cache-control|age|x-cache|content-type)'; head -c 700 /tmp/body; echo; }
+          probe 'https://query1.finance.yahoo.com/v8/finance/chart/ZWC.TO?range=1d&interval=1d'
+          probe 'https://query2.finance.yahoo.com/v8/finance/chart/ZWC.TO?range=1d&interval=1d'
+          probe 'https://query1.finance.yahoo.com/v7/finance/spark?symbols=ZWC.TO,HMAX.TO,BCCC-U.NE,USDCAD%3DX&range=1d&interval=1d'
+          probe 'https://query2.finance.yahoo.com/v7/finance/spark?symbols=ZWC.TO,HMAX.TO&range=1d&interval=1d'
+          probe 'https://query1.finance.yahoo.com/v8/finance/spark?symbols=ZWC.TO,HMAX.TO&range=1d&interval=1d'
+          probe 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=ZWC-T%7CHMAX-T&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1'
+          probe 'https://stooq.com/q/l/?s=zwc.ca&f=sd2t2ohlcv&h&e=json'
+          probe 'https://raw.githubusercontent.com/ryanfpasta/covered-call-portfolio/main/app/version.json'
+          probe 'https://coveredcallportfolio.com/app/version.json'
