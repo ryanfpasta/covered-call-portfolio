@@ -423,7 +423,7 @@ function buildMenu() {
       ...(STORE ? [] : [{ label: 'Download page for the app', click: () => shell.openExternal(RELEASES) }]),
       { type: 'separator' },
       { label: 'About', click: () => dialog.showMessageBox(win, { type: 'info', message: 'Covered Call Portfolio',
-        detail: `Desktop app v${app.getVersion()}${STORE ? ' (Microsoft Store)' : ''}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\nBackups:\n${BACKUP_DIR}\n\nData from coveredcalldirectory.com. Figures are indicative and for information only. Not investment advice.` }) },
+        detail: `Desktop app v${app.getVersion()}${STORE ? ' (Microsoft Store)' : ''}\nDashboard build ${currentBuild || 'unknown'}\n\nPortfolios file:\n${DATA_FILE}\nBackups:\n${BACKUP_DIR}\n\nFund data from Yahoo Finance and fund providers. Figures are indicative and for information only. Not investment advice.` }) },
     ] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
