@@ -1,19 +1,17 @@
-# Temporary (branch only): fetch raw Yahoo data for the covered call funds, as an artifact for building funds.py.
-name: Dev Yahoo fetch
+# Temporary (branch only): dry run of src/funds.py against the current catalog. Prints a comparison; commits nothing.
+name: Dev funds dry run
 on:
   push:
     branches: [claude/project-thread-7zkz1r]
-    paths: [src/yahoo_fetch.py, .github/workflows/dev-yahoo-fetch.yml]
+    paths: [src/funds.py, data/funds.json, .github/workflows/dev-yahoo-fetch.yml]
 permissions:
   contents: read
 jobs:
-  fetch:
+  dry:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python3 src/yahoo_fetch.py yahoo-raw.json && gzip -9 yahoo-raw.json
-      - uses: actions/upload-artifact@v4
-        with: {name: yahoo-raw, path: yahoo-raw.json.gz, retention-days: 7}
+      - run: python3 src/funds.py --check data/catalog.json --out /tmp/new.json

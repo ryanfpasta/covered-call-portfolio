@@ -1127,7 +1127,7 @@ const PORTFOLIO = [
   {ticker:'ENCC', shares:null},
 ];
 
-/* Catalog of every fund, embedded by build.py from coveredcalldirectory.com data */
+/* Catalog of every fund, embedded by build.py from data/catalog.json */
 const DATA = /*__DATA__*/;
 // Official tax breakdowns from each provider's published document (tax/scrape.py -> data/tax.json)
 const TAX = /*__TAX__*/;
@@ -1619,7 +1619,7 @@ const mnyText = f => f.moneyness || "—";
 const discl = (a, verb="disclose") => a.n===a.of ? "" : `${word(a.n)} of ${word(a.of)} funds ${verb}`;
 const ccyTag = f => fxOf(f.currency)!==1 ? `<span class="ccy">USD</span>` : "";
 // note for a fund whose latest payment was a one-off: income and yield use its usual payout
-const oneOffNote = f => !f._oneOff ? "" : `Yield uses the usual payout of ${fmtUnit(f._usual)}; the latest, ${fmtUnit(f._oneOff.amount)} paid ${fmt.date(f._oneOff.payDate)}, looks like a one-off${isNum(f._dirYield)?` (coveredcalldirectory.com annualizes it to ${fmt.pct(f._dirYield,2)})`:""}`;
+const oneOffNote = f => !f._oneOff ? "" : `Yield uses the usual payout of ${fmtUnit(f._usual)}; the latest, ${fmtUnit(f._oneOff.amount)} paid ${fmt.date(f._oneOff.payDate)}, looks like a one-off${isNum(f._dirYield)?` (annualizing the latest payment would give ${fmt.pct(f._dirYield,2)})`:""}`;
 const oneOffMark = f => f._oneOff ? `<sup class="oneoff" title="${esc(oneOffNote(f))}">†</sup>` : "";
 const aumD = f => isNum(f.aum) ? f.aum*toD(f.aumCurrency) : null;   // a fund's AUM in the display currency
 
@@ -1652,7 +1652,7 @@ const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let quiet = false;           // true while re-rendering after an edit: skip entrance animations
 let reduceMotion = prefersReduced;
 function renderFootSrc(){ document.getElementById("footSrc").innerHTML =
-  `Data from <a href="https://coveredcalldirectory.com/" target="_blank" rel="noopener">coveredcalldirectory.com</a>${DATA.pricesSource?`; prices from ${esc(DATA.pricesSource)}`:""}, prices as of ${esc(pricesAsOf())}${LIVE.on?" (live prices from Yahoo Finance, delayed about 15 minutes)":""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
+  `Fund data from ${esc(DATA.source||"Yahoo Finance")} and fund providers' published documents, prices as of ${esc(pricesAsOf())}${LIVE.on?" (live prices from Yahoo Finance, delayed about 15 minutes)":""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
 
 // CAD/USD switches (header, fund page, chart): one choice for the whole app
 document.addEventListener("click", e=>{
@@ -2632,7 +2632,7 @@ function renderDetail(ticker){
       ${f.distCurrency && f.distCurrency!==f.currency ? `<div class="lab fx-conv">Distributions are declared in ${esc(f.distCurrency)} and shown here in ${esc(ccy)} at ${FX.toFixed(4)} CAD per USD.</div>` : ""}
       ${isNum(f.wkLow)&&isNum(f.wkHigh)?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:2px">52-week ${fmt.money(f.wkLow*K)} – ${fmt.money(f.wkHigh*K)}</div>`:""}
       ${cvNote}
-      ${f.userEntered?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">Entered by you${f.entered?` on ${esc(fmt.date(f.entered))}`:""}. To change it, search its ticker in Edit portfolio.</div>`:`<a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>`}
+      ${f.userEntered?`<div class="lab" style="font-size:12px;color:var(--ink-3);margin-top:6px">Entered by you${f.entered?` on ${esc(fmt.date(f.entered))}`:""}. To change it, search its ticker in Edit portfolio.</div>`:`<a class="src" href="${esc(f.url)}" target="_blank" rel="noopener">View on ${esc(f.sourceName||f.provider||"provider's site")} ↗</a>`}
       ${f.universe||f.userEntered?"":`<a class="src" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener" style="margin-top:4px">View on Yahoo Finance ↗</a>`}
     </div>
   </section>
@@ -2746,7 +2746,7 @@ function renderDetail(ticker){
   const series = dists.slice().reverse().map(d=>({label:d.payDate.slice(0,7),value:d.amount*K,status:d.status,date:d}));
   observers.push(barChart(document.getElementById("fChart"), series, {
     color:col, yw:58, yfmt:(v,step)=>"$"+v.toFixed(step<0.01?3:2), label:`${f.ticker} distribution history`,
-    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?(f.manual||f.universe?"<br>Estimated: repeats the latest payment":"<br>Estimated by coveredcalldirectory.com"):""}${s.date.payEst&&s.status!=="est"?"<br>Pay date estimated from the ex-date":""}${isNum(s.date.asPaid)?`<br>${fmt.money(s.date.asPaid,5)} as paid, before later share splits`:""}`
+    tip:s=>`<b>${fmt.money(s.value,4)}</b> per unit (${show})${cv.converted?`<br>${fmt.money(s.date.amount,4)} ${ccy} as paid`:""}<br>${s.date.exDate?`Ex ${fmt.date(s.date.exDate)} · `:""}Pay ${fmt.date(s.date.payDate)}${s.status==="declared"?"<br>Declared, not yet paid":s.status==="est"?"<br>Estimated: repeats the latest payment":""}${s.date.payEst&&s.status!=="est"?"<br>Pay date estimated from the ex-date":""}${isNum(s.date.asPaid)?`<br>${fmt.money(s.date.asPaid,5)} as paid, before later share splits`:""}`
   }));
   wireGauge(app);
   wireTaxCard(f, h);
@@ -3496,7 +3496,7 @@ function scrDetail(r){
       </dl>
       <div class="acts">
         ${r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(f.ticker)}" ${scrTarget().id===STATE.active?"":"data-openpf"}>Open in ${esc(scrTarget().name)}</a>`:`<button class="btn sm primary" data-addc="${esc(f.ticker)}">+ Add to ${esc(scrTarget().name)}</button>`}
-        ${f.userEntered?"":`<a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||"coveredcalldirectory.com")} ↗</a>`}
+        ${f.userEntered?"":`<a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||f.provider||"Provider")} ↗</a>`}
         <a class="btn sm" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener">Yahoo Finance ↗</a>
       </div>
     </div></div>`;
