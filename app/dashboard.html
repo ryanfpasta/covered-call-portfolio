@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T18:00:10Z">
+<meta name="ccp-build" content="2026-12-10T18:06:41Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2196,6 +2196,12 @@ function priceSeries(f, hist, fxh, v){
       let k = 1;
       if(v.converted){ const r = closeOn(fxh, iso); const rate = r ? r.close : FX; k = v.nat==="USD" ? rate : 1/rate; }
       rows.push(ohl ? [iso, c*k, hist.open[i]*k, hist.high[i]*k, hist.low[i]*k] : [iso, c*k, null, null, null]); });
+    // Yahoo has only a closing price for some days (Cboe Canada funds before their volume is reported, thinly
+    // traded days, securities with closes only): open, high and low all equal the close, or are missing.
+    // Draw those days from the previous close to the close, and mark them (r[5]) so the chart can say so.
+    for(let i=1;i<rows.length;i++){ const r = rows[i], p = rows[i-1][1];
+      if(!isNum(r[2]) || (r[2]===r[1] && r[3]===r[1] && r[4]===r[1])){ r[2] = p; r[3] = Math.max(p, r[1]); r[4] = Math.min(p, r[1]); r[5] = true; } }
+    if(rows.length && !isNum(rows[0][2])){ rows[0][2] = rows[0][3] = rows[0][4] = rows[0][1]; rows[0][5] = true; }
   }
   // the last point is the price the page shows, in the same currency and at the same rate
   if(isNum(f.price) && f.price>0){
@@ -2204,7 +2210,7 @@ function priceSeries(f, hist, fxh, v){
     while(rows.length && rows[rows.length-1][0] >= day){ const r = rows.pop(); if(r[0]===day) same = r; }
     let o = null, h = null, l = null;
     if(f.dayOHL && f.dayOHL.length===3){ [o,h,l] = f.dayOHL.map(x=>x*v.k); }   // today's, from live prices
-    else if(same && isNum(same[2])){ const r = same[1] ? c/same[1] : 1; o = same[2]*r; h = same[3]*r; l = same[4]*r; }
+    else if(same && isNum(same[2]) && !same[5]){ const r = same[1] ? c/same[1] : 1; o = same[2]*r; h = same[3]*r; l = same[4]*r; }
     else if(rows.length){ o = rows[rows.length-1][1]; }   // no open known: start the candle at the previous close
     if(isNum(o)){ h = Math.max(isNum(h)?h:o, o, c); l = Math.min(isNum(l)?l:o, o, c); }
     rows.push([day, c, o, h, l]);
@@ -2217,12 +2223,12 @@ function groupCandles(s, maxN){
   const key = s.length/5 > maxN ? (iso => iso.slice(0,7)) : (iso => { const d = new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); });
   const out = [];
   s.forEach(r=>{ const k = key(r[0]), g = out[out.length-1];
-    if(!g || g.k!==k) out.push({k, r:[r[0], r[1], isNum(r[2])?r[2]:r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1]], first:r[0]});
-    else { g.r[0] = r[0]; g.r[1] = r[1]; g.r[3] = Math.max(g.r[3], isNum(r[3])?r[3]:r[1]); g.r[4] = Math.min(g.r[4], isNum(r[4])?r[4]:r[1]); } });
+    if(!g || g.k!==k) out.push({k, r:[r[0], r[1], isNum(r[2])?r[2]:r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1], !!r[5]], first:r[0]});
+    else { g.r[0] = r[0]; g.r[1] = r[1]; g.r[3] = Math.max(g.r[3], isNum(r[3])?r[3]:r[1]); g.r[4] = Math.min(g.r[4], isNum(r[4])?r[4]:r[1]); g.r[5] = g.r[5] || !!r[5]; } });
   return out.map(g=>Object.assign(g.r.slice(), {from:g.first, grouped:true}));
 }
 function lineChart(el, rows, f, v){
-  const hasOHL = rows.some((r,i)=>i<rows.length-1 && isNum(r[2]));
+  const hasOHL = rows.length > 1;
   const draw = () => {
     const W = el.clientWidth, H = el.clientHeight; if(!W || !H) return;
     const span = PC_RANGES.find(r=>r[0]===PC_RANGE) || PC_RANGES[4];
@@ -2295,13 +2301,14 @@ function lineChart(el, rows, f, v){
       htag.querySelector("text").textContent = fmt.money(mv); hov.setAttribute("opacity",1);
       if(!candles){ dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1); }
       const when = isLast ? `Latest · ${esc(pricesAsOf(true))}` : row.grouped ? `${esc(fmt.date(row.from))} – ${esc(fmt.date(row[0]))}` : esc(fmt.date(row[0]));
-      const body = candles && isNum(row[2]) ? `Open ${money(row[2])}<br>High ${money(row[3])}<br>Low ${money(row[4])}<br><b>${isLast?"Now":"Close"} ${money(row[1])}</b>` : `<b>${money(row[1])}</b>${isLast?"":" close"}`;
+      const body = candles && isNum(row[2]) ? (row[5] && !row.grouped ? `Previous close ${money(row[2])}<br><b>Close ${money(row[1])}</b><br><small>Only a closing price on Yahoo Finance for this day</small>`
+        : `Open ${money(row[2])}<br>High ${money(row[3])}<br>Low ${money(row[4])}<br><b>${isLast?"Now":"Close"} ${money(row[1])}</b>${row[5]?"<br><small>Some days had only a closing price</small>":""}`) : `<b>${money(row[1])}</b>${isLast?"":" close"}`;
       showTip(`${when}<br>${body}`, r.left + cx + scrollX, r.top + cy + scrollY); };
     hit.addEventListener("mousemove", at); hit.addEventListener("click", at);
     hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hov.setAttribute("opacity",0); hideTip(); });
     const head = document.getElementById("pcHead");
     if(head){ const a = pts0[0][1], b = pts0[pts0.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
-      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${PC_STYLE==="candles"&&!hasOHL?" · no daily highs and lows for this one, so it’s shown as a line":""}</span>`; }
+      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${PC_STYLE==="candles"&&pts0.some(r=>r[5])?" · on days Yahoo Finance has only a closing price, the candle runs from the previous close to that close":""}</span>`; }
   };
   draw();
   let lastW = el.clientWidth;
