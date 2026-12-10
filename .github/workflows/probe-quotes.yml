@@ -1,57 +1,31 @@
-# Temporary: checks which delayed-quote endpoints allow requests from a page (CORS). Removed before merge.
+# Temporary: checks a quote feed path. Removed before merge.
 name: Probe quote sources
 on:
   push:
     branches: [claude/project-thread-8efnu9]
     paths: ['.github/workflows/probe-quotes.yml']
+permissions:
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - shell: python
         run: |
-          import json, urllib.request, urllib.parse
-          Q='https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&symbols='
-          def p(syms, show=40):
-            url = Q + urllib.parse.quote('|'.join(syms), safe='')
-            print('===', len(syms), syms[:12], len(url))
-            try:
-              r = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0','Origin':'null'}), timeout=20)
-              print('ACAO', r.headers.get('access-control-allow-origin'))
-              j = json.load(r)['FormattedQuoteResult']['FormattedQuote']
-              if isinstance(j, dict): j=[j]
-              print(len(j), 'results', sum(1 for q in j if q.get('last')), 'with last')
-              for q in j[:show]: print({k:q.get(k) for k in ('symbol','code','last','previous_day_closing','last_time','currencyCode','realTime','exchange','high','low','change')})
-            except Exception as e: print('ERR', e)
-          def found(syms):
-            out={}
-            for i in range(0,len(syms),150):
-              url = Q + urllib.parse.quote('|'.join(syms[i:i+150]), safe='')
-              j = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'}), timeout=20))['FormattedQuoteResult']['FormattedQuote']
-              if isinstance(j, dict): j=[j]
-              for q in j:
-                if q.get('last'): out[q['symbol']]=q
-            return out
-          p(['ZWH/U-T','ZWHu-T','ZWH.UN-T','ZWH-U','ZWH.U','ZWH_U-T','ZWH:U-T','ZWH.U-CA','ZWH-U-CA','ZWH/U-CA','ZWHU-T','ZWH.U.TO','ZWH-U.TO','ZWH.U-TSX'], 20)
-          c = json.load(open('data/catalog.json'))['funds']
-          left = [x for x in c]
-          res = {}
-          for suf in ['-T','-CA','-NE','-CN','-V','-TSX','-NEO']:
-            for form in ['{t}', '{t2}', '{t3}']:
-              cand = {}
-              for x in left:
-                t = x['ticker']; v = form.format(t=t, t2=t.replace('.','/'), t3=t.replace('.','')) + suf
-                cand[v] = t
-              got = found(list(cand))
-              for v,q in got.items():
-                if cand[v] not in res: res[cand[v]] = (v, q.get('currencyCode'), q.get('exchange'), q.get('last'))
-              left = [x for x in left if x['ticker'] not in res]
-              print(suf, form, 'found', len(got), 'still missing', len(left))
-          ok = [x for x in c if x['ticker'] in res]
-          print('MAP', json.dumps({t:v for t,v in res.items() if not v[0].endswith('-T') or '/' in v[0] or v[0]!=t+'-T'}))
-          for x in c:
-            if x['ticker'] in res:
-              r=res[x['ticker']]
-              if abs(float(r[3])/x['price']-1)>0.1: print('PRICE MISMATCH', x['ticker'], x.get('exchange'), x['price'], r)
-          print('MISSING', [(x['ticker'],x.get('exchange')) for x in left])
+          import json, urllib.request
+          u='https://query1.finance.yahoo.com/v8/finance/spark?symbols=ZWC.TO,ZWH-U.TO,BCCC-U.NE,QDAY.NE,NVDA.NE,HMAX.TO,FHI-B.TO,USDCAD%3DX,BTCY-B.TO,ECHI.TO&range=1d&interval=1d'
+          r=urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent':'Mozilla/5.0'}), timeout=20)
+          print(r.headers.get('cache-control'))
+          for k,v in json.load(r).items(): print(k, {x:v.get(x) for x in ('timestamp','close','chartPreviousClose','previousClose','symbol')})
+      - run: |
+          set -x
+          git init -q live && cd live
+          git config user.name bot; git config user.email bot@example.com
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          echo "{\"n\":1,\"t\":\"$(date -u +%T)\"}" > quotes.json; git add quotes.json; git commit -qm q; git push -qf origin HEAD:refs/heads/probe-live
+          sleep 5
+          R=https://raw.githubusercontent.com/${{ github.repository }}/probe-live/quotes.json
+          curl -s "$R"; echo; curl -s "$R?t=1"; echo
+          echo "{\"n\":2,\"t\":\"$(date -u +%T)\"}" > quotes.json; git commit -qam q; git push -qf origin HEAD:refs/heads/probe-live
+          for i in 1 2 3 4 5 6; do sleep 10; echo "--- +${i}0s"; curl -s "$R"; echo; curl -s -D - "$R?t=$RANDOM" | grep -iE 'x-cache|^age|cache-control|access-control'; curl -s "$R?t=$RANDOM"; echo; done
+          git push -q origin :refs/heads/probe-live
