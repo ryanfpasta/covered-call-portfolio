@@ -12,6 +12,7 @@ const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net } = require('elect
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { makeYahoo } = require('./yahoo');
 
 const SITE = process.env.CCP_SITE || 'https://coveredcallportfolio.com/'; // CCP_SITE: tests only
 const VERSION_URL = SITE + 'app/version.json', DASHBOARD_URL = SITE + 'app/dashboard.html';
@@ -166,6 +167,16 @@ ipcMain.on('ccp:info', e => {
 ipcMain.on('ccp:reveal', e => {
   if (!fromOurPage(e)) return;
   if (fs.existsSync(DATA_FILE)) shell.showItemInFolder(DATA_FILE); else { fs.mkdirSync(DATA_DIR, { recursive: true }); shell.openPath(DATA_DIR); }
+});
+
+/* ---------------- Yahoo Finance for the page ---------------- */
+// Delayed intraday quotes, price history, dividends and ticker search (see yahoo.js for what's allowed).
+// The page can't call Yahoo itself (no CORS), so it asks here.
+let yahoo = null;
+ipcMain.handle('ccp:yahoo', async (e, p) => {
+  if (!fromOurPage(e)) throw new Error('not allowed');
+  if (!yahoo) yahoo = makeYahoo((url, init) => net.fetch(url, init), 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) CoveredCallPortfolio/' + app.getVersion());
+  return yahoo(String(p));
 });
 
 /* ---------------- window ---------------- */

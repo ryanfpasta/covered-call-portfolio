@@ -35,6 +35,9 @@ def yahoo_sym(f):  # same rule as the page: TSX -> .TO, Cboe Canada -> .NE, HBF.
 
 TZ = ZoneInfo('America/Toronto')
 def day(ts): return datetime.datetime.fromtimestamp(ts, TZ).date().isoformat()
+_now = datetime.datetime.now(TZ)
+TODAY_TO = _now.date().isoformat()
+IN_SESSION = _now.weekday() < 5 and datetime.time(9, 30) <= _now.time() < datetime.time(16, 20)
 
 def history(bars, ccy):
     """Daily closes, compact: days since `from` and the close on each (trading days only)."""
@@ -67,6 +70,17 @@ def quote(f):
     if f.get('currency') == 'USD' and closes and FX and abs(closes[-1] / px / FX - 1) < 0.04 and abs(closes[-1] / px - 1) > 0.15:
         scale = 1 / FX
     bars = [(t, c and c * scale, h and h * scale, l and l * scale) for t, c, h, l in bars]
+    # GitHub sometimes starts the scheduled run hours late, even the next morning. While the market is open,
+    # Yahoo's last trade is an intraday price, not a close: use the previous session's close instead,
+    # and leave today's unfinished bar out (the desktop app shows live prices during the day).
+    if IN_SESSION and bars and bars[-1][0] and day(bars[-1][0]) == TODAY_TO:
+        bars = bars[:-1]
+        done = [b for b in bars if b[1]]
+        if not done: return f['ticker'], None
+        px = done[-1][1]
+        close_at = datetime.datetime.combine(datetime.date.fromisoformat(day(done[-1][0])), datetime.time(16, 0), TZ)
+        m = dict(m, regularMarketTime=int(close_at.timestamp()))   # that session's 4 PM close
+        ts = [b[0] for b in bars]
     hist = history([(t, c) for t, c, _, _ in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
     # the 52-week range uses the last year of the 5-year history
     if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 365 * 86400]
