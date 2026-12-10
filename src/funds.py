@@ -184,6 +184,18 @@ def fetch(f):
 with ThreadPoolExecutor(max_workers=4) as ex:
     got = dict(ex.map(fetch, listing))
 
+# a CDR pays when its US company does, but Yahoo often has only the CDR's latest payment: take the payment
+# schedule (payments a year) from the US listing's own dividend record
+def us_ppy(f):
+    g = got.get(f['ticker']) or {}
+    nm = (g.get('quote') or {}).get('longName') or ((g.get('chart') or {}).get('meta') or {}).get('longName') or ''
+    if kind_of(g.get('quote') or {}, nm, f['ticker']) != 'CDR': return f['ticker'], None
+    try:
+        r = json.loads(get('https://query2.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(f['ticker'].split('.')[0]) + '?range=2y&interval=1mo&events=div'))['chart']['result'][0]
+        ds = sorted(day(v['date']) for v in ((r.get('events') or {}).get('dividends') or {}).values() if v.get('date'))
+        return f['ticker'], infer_ppy(ds)
+    except Exception: return f['ticker'], None
+
 # ---------------------------------------------------------------- one fund
 USDCAD = (old.get('fx') or {}).get('usdCad') or 1.37
 def dist_fx(f, ccy):   # distributions declared in another currency than the units trade in (distCurrency)
@@ -209,6 +221,7 @@ def yahoo_lag(q, s):
     return None, (day(xd) if xd else None), None
 
 def build(f, lag_default):
+    """One fund in the catalog's shape, or None if Yahoo has no price for it."""
     t = f['ticker']; g = got.get(t) or {}
     res = g.get('chart')
     if not res: return None
@@ -222,15 +235,18 @@ def build(f, lag_default):
     # Cboe Canada USD units: Yahoo's bars can be in CAD while the last trade is in USD (prices.py fixes the bars)
     divs = sorted(((day(v['date']), v['amount']) for v in ((res.get('events') or {}).get('dividends') or {}).values()
                    if v.get('date') and isinstance(v.get('amount'), (int, float)) and v['amount'] > 0))
+    if f.get('distScale'): divs = [(d, round(a * f['distScale'], 4)) for d, a in divs]   # see data/funds.json
     lag, xd, pd = yahoo_lag(q, s)
     lag = lag if lag is not None else lag_default
     dists = [dict(exDate=d.isoformat(), payDate=(d + datetime.timedelta(days=lag)).isoformat(), amount=round(a, 6),
                   projected=False, payEst=True) for d, a in divs]
     if dists and xd and pd and dists[-1]['exDate'] == xd.isoformat():
         dists[-1]['payDate'] = pd.isoformat(); dists[-1].pop('payEst')
-    ppy = infer_ppy([d for d, _ in divs])
+    ppy = infer_ppy([d for d, _ in divs]) or cdr_ppy.get(t)
+    if f.get('frequency'): ppy = {v: k for k, v in PERIODS.items()}.get(f['frequency'], ppy)   # kept by hand
     freq = PERIODS.get(ppy, '') if ppy else ''
-    ppy = ppy or 12                     # one payment so far: most of these funds pay monthly (shown as unknown)
+    known = bool(ppy)
+    ppy = ppy or 12                     # one payment so far: estimates assume monthly, yield is left blank
     latest = dists[-1]['amount'] if dists else None
     if divs and (TODAY - divs[-1][0]).days <= 400:
         est, step, last = [], 365 / ppy, divs[-1][0]
@@ -262,7 +278,7 @@ def build(f, lag_default):
     out = dict(ticker=t, name=name, provider=provider_of(q, s, name, kind), exchange=f.get('exchange') or 'TSX',
         category=cat, sectors=[cat], strategy=strategy_of(name, kind), currency=ccy, currencyHedging=hedging_of(name, ccy),
         price=round(px, 4), prevClose=None, wkHigh=None, wkLow=None,
-        distributionYield=round(latest * dist_fx(f, ccy) * ppy / px * 100, 2) if latest else None,
+        distributionYield=round(latest * dist_fx(f, ccy) * ppy / px * 100, 2) if latest and known else None,
         mer=round(er, 2) if er is not None else None, aum=round(aum) if aum else None, aumCurrency=ccy if aum else 'CAD',
         coverage=None, coverageText='', moneyness='', moneynessOtmPct=None, leverage=lev, leverageText=levText,
         frequency=freq, latestDist=latest, distStreak=None,
@@ -289,6 +305,9 @@ for f in listing:
         lags.setdefault(prov_pre(f), []).append(l)
 prov_lag = {p: round(statistics.median(v)) for p, v in lags.items() if len(v) >= 2}
 
+with ThreadPoolExecutor(max_workers=4) as ex:
+    cdr_ppy = {t: v for t, v in ex.map(us_ppy, listing) if v}
+
 funds, kept, failed = [], 0, []
 for f in listing:
     r = build(f, prov_lag.get(prov_pre(f), 7))
@@ -301,12 +320,30 @@ for f in listing:
     for k in ('prevClose', 'wkHigh', 'wkLow', 'priceDate'):
         if o.get(k) is not None: r[k] = o[k]
     if o.get('price') and o.get('priceDate'): r['price'] = o['price']
-    if r['latestDist'] and r['price']:
-        ppy = {v: k for k, v in PERIODS.items()}.get(r['frequency'], 12)
+    if r['latestDist'] and r['price'] and r['frequency']:
+        ppy = {v: k for k, v in PERIODS.items()}[r['frequency']]
         r['distributionYield'] = round(r['latestDist'] * dist_fx(r, r['currency']) * ppy / r['price'] * 100, 2)
     funds.append(r)
 # other classes of the same fund (X, X.U, X.B, X.F): Yahoo often gives the fund's net assets on one class only
 by_t = {r['ticker']: r for r in funds}
+# A class whose Yahoo record has big holes (e.g. Global X's USD units) follows its main class: the main class's
+# ex-dates, with amounts scaled by the two classes' payments on their latest shared ex-date (both from Yahoo).
+year_ago = (TODAY - datetime.timedelta(days=365)).isoformat()
+def paid(r): return [d for d in r['distributions'] if not d.get('projected')]
+for r in funds:
+    b = by_t.get(r['ticker'].split('.')[0])
+    if '.' not in r['ticker'] or not b or b is r or r.get('manual') or r.get('distScale'): continue
+    mine, base = paid(r), paid(b)
+    n, nb = sum(d['exDate'] >= year_ago for d in mine), sum(d['exDate'] >= year_ago for d in base)
+    if nb < 4 or n >= 0.75 * nb or not mine: continue
+    shared = next(((m, x) for m in mine for x in base if m['exDate'] == x['exDate'] and x['amount']), None)
+    if not shared: continue
+    k = shared[0]['amount'] / shared[1]['amount']
+    r['distributions'] = [dict(d, amount=round(d['amount'] * k, 6), payEst=True) for d in b['distributions']]
+    r['frequency'], r['latestDist'], r['distFollows'] = b['frequency'], round(b['latestDist'] * k, 6), b['ticker']
+    if r['price'] and r['frequency']:
+        r['distributionYield'] = round(r['latestDist'] * {v: q for q, v in PERIODS.items()}[r['frequency']] / r['price'] * 100, 2)
+    print(f"  {r['ticker']}: Yahoo has {n} payments in the last year vs {nb} for {b['ticker']}: follows {b['ticker']} x {k:.4f}")
 for r in funds:
     if r.get('aum') or r.get('manual'): continue
     base = r['ticker'].split('.')[0]
