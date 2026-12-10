@@ -24,16 +24,34 @@ jobs:
               print(len(j), 'results', sum(1 for q in j if q.get('last')), 'with last')
               for q in j[:show]: print({k:q.get(k) for k in ('symbol','code','last','previous_day_closing','last_time','currencyCode','realTime','exchange','high','low','change')})
             except Exception as e: print('ERR', e)
-          p(['ZWC-T','ZWH.U-T','ZWH-U-T','HYLD.U-T','BTCY.B-T','QQC.F-T','EBNK.B-T','CAD=','USDCAD=','CAD=X'])
-          p(['NVDA-NE','NVDA-NEO','NVDA.NE','QDAY-NE','BCCC.U-NE','BCCC-U-NE','QDAY-NEO','BDAY-NE','RSCL-NE'])
-          p(['NVDA-CA','QDAY-CA','QDAY','BDAY-T','QDAY-T','RSCL-T','QDAY-V','QDAY-CN'])
+          def found(syms):
+            out={}
+            for i in range(0,len(syms),150):
+              url = Q + urllib.parse.quote('|'.join(syms[i:i+150]), safe='')
+              j = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'}), timeout=20))['FormattedQuoteResult']['FormattedQuote']
+              if isinstance(j, dict): j=[j]
+              for q in j:
+                if q.get('last'): out[q['symbol']]=q
+            return out
+          p(['ZWH/U-T','ZWHu-T','ZWH.UN-T','ZWH-U','ZWH.U','ZWH_U-T','ZWH:U-T','ZWH.U-CA','ZWH-U-CA','ZWH/U-CA','ZWHU-T','ZWH.U.TO','ZWH-U.TO','ZWH.U-TSX'], 20)
           c = json.load(open('data/catalog.json'))['funds']
-          t = [x['ticker']+'-T' for x in c if x.get('exchange')=='TSX']
-          p(t[:50], 3); p(t[:100], 3); p(t[:200], 3); p(t, 3)
-          missing=[]
-          for i in range(0, len(t), 50):
-            url = Q + urllib.parse.quote('|'.join(t[i:i+50]), safe='')
-            j = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'}), timeout=20))['FormattedQuoteResult']['FormattedQuote']
-            got = {q['symbol'] for q in j if q.get('last')}
-            missing += [s for s in t[i:i+50] if s not in got]
-          print('TSX missing', len(missing), missing)
+          left = [x for x in c]
+          res = {}
+          for suf in ['-T','-CA','-NE','-CN','-V','-TSX','-NEO']:
+            for form in ['{t}', '{t2}', '{t3}']:
+              cand = {}
+              for x in left:
+                t = x['ticker']; v = form.format(t=t, t2=t.replace('.','/'), t3=t.replace('.','')) + suf
+                cand[v] = t
+              got = found(list(cand))
+              for v,q in got.items():
+                if cand[v] not in res: res[cand[v]] = (v, q.get('currencyCode'), q.get('exchange'), q.get('last'))
+              left = [x for x in left if x['ticker'] not in res]
+              print(suf, form, 'found', len(got), 'still missing', len(left))
+          ok = [x for x in c if x['ticker'] in res]
+          print('MAP', json.dumps({t:v for t,v in res.items() if not v[0].endswith('-T') or '/' in v[0] or v[0]!=t+'-T'}))
+          for x in c:
+            if x['ticker'] in res:
+              r=res[x['ticker']]
+              if abs(float(r[3])/x['price']-1)>0.1: print('PRICE MISMATCH', x['ticker'], x.get('exchange'), x['price'], r)
+          print('MISSING', [(x['ticker'],x.get('exchange')) for x in left])
