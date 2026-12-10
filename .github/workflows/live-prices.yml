@@ -1,19 +1,23 @@
-# Intraday prices (Yahoo Finance, delayed about 15 minutes) for copies of the app that can't fetch them
+# Intraday prices (Yahoo Finance, delayed up to about 15 minutes) for copies of the app that can't fetch them
 # themselves: desktop app 1.0.4 and the page in a browser. See src/live.py.
-# Each run refreshes every minute for about 16 minutes while the Toronto market is open, then stops;
-# runs start every 15 minutes and queue behind the one running, so the file keeps updating without gaps
-# (GitHub can start or skip scheduled runs late, so this is best effort).
+# While the Toronto market is open, each run refreshes every minute for about 16 minutes, then starts the
+# next run itself (workflow_dispatch), so the file keeps updating. GitHub's scheduled starts turned out to be
+# unreliable (none fired on Dec 10 2026), so they are only a backup. When the market is closed, a run waits
+# (up to 5 hours at a time) until the next open, then starts the next run, so the chain keeps going.
+# Concurrency keeps one run going and at most one waiting, so duplicate chains fold into one.
+# To stop the chain, cancel the running run (a cancelled run doesn't start another) or disable the workflow.
 # The file goes on its own `live-prices` branch as a single commit, replaced each time, so main's history
-# and the website build aren't touched. The page reads it from raw.githubusercontent.com.
+# and the website build aren't touched. The page reads it through GitHub's API.
 name: Live prices
 
 on:
   schedule:
-    - cron: '*/15 13-21 * * 1-5'   # 13:00-21:45 UTC Mon-Fri covers 9:30 AM-4:20 PM Toronto, summer and winter
+    - cron: '*/15 13-21 * * 1-5'   # backup starts: 13:00-21:45 UTC Mon-Fri covers the Toronto session
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write   # to start the next run
 
 concurrency:
   group: live-prices
@@ -22,7 +26,7 @@ concurrency:
 jobs:
   live:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 320
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,13 +39,24 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Refresh every minute while the market is open
+      - name: Refresh every minute while the market is open, or wait for the next open
         run: |
           open_now() {   # Mon-Fri 9:30 AM to 4:30 PM Toronto (the close settles a few minutes after 4)
             local d=$(TZ=America/Toronto date +%u) m=$(( 10#$(TZ=America/Toronto date +%H) * 60 + 10#$(TZ=America/Toronto date +%M) ))
             [ "$d" -le 5 ] && [ "$m" -ge 570 ] && [ "$m" -lt 990 ]
           }
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && ! open_now; then echo "Market closed."; exit 0; fi
+          if ! open_now; then
+            # seconds until the next 9:30 AM Toronto on a weekday, waiting at most 5 hours in this run
+            wait=$(python3 -c "
+          import datetime as dt; from zoneinfo import ZoneInfo
+          tz = ZoneInfo('America/Toronto'); now = dt.datetime.now(tz); t = now.replace(hour=9, minute=30, second=0, microsecond=0)
+          if t <= now: t += dt.timedelta(days=1)
+          while t.weekday() >= 5: t += dt.timedelta(days=1)
+          print(min(int((t - now).total_seconds()) + 30, 5 * 3600))")
+            echo "Market closed: waiting ${wait}s before starting the next run."
+            sleep "$wait"
+            exit 0
+          fi
           git config --global user.name 'github-actions[bot]'
           git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
           out="$RUNNER_TEMP/live.json"
@@ -55,5 +70,11 @@ jobs:
             fi
             [ $(( $(date +%s) + 60 )) -lt "$end" ] || break
             sleep 60
-            open_now || [ "${{ github.event_name }}" = "workflow_dispatch" ] || break
+            open_now || break
           done
+
+      - name: Start the next run
+        if: success() || failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/live-prices.yml/dispatches" -f ref=main
