@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T18:06:41Z">
+<meta name="ccp-build" content="2026-12-10T20:08:31Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2196,6 +2196,16 @@ function priceSeries(f, hist, fxh, v){
       let k = 1;
       if(v.converted){ const r = closeOn(fxh, iso); const rate = r ? r.close : FX; k = v.nat==="USD" ? rate : 1/rate; }
       rows.push(ohl ? [iso, c*k, hist.open[i]*k, hist.high[i]*k, hist.low[i]*k] : [iso, c*k, null, null, null]); });
+    // Yahoo's record has the odd bad print: a single day far from both neighbours, which agree with each other
+    // (BLOV, Oct 12 2023: 12.81 between 20.38 and 20.26). Leave those days out.
+    for(let i=rows.length-2;i>=1;i--){ const a = rows[i-1][1], b = rows[i+1][1], c = rows[i][1];
+      if(Math.abs(b/a-1) < 0.05 && Math.abs(c/a-1) > 0.2) rows.splice(i,1); }
+    // and the odd open, high or low in another unit: keep the candle within reach of its close
+    rows.forEach((r,i)=>{ if(!isNum(r[2])) return; const p = i ? rows[i-1][1] : r[1];
+      if(Math.abs(r[2]/r[1]-1) > 0.2 && Math.abs(r[2]/p-1) > 0.2) r[2] = p;
+      const top = Math.max(r[1], r[2]), bot = Math.min(r[1], r[2]);
+      if(!isNum(r[3]) || r[3] > top*1.2 || r[3] < top) r[3] = top;
+      if(!isNum(r[4]) || r[4] < bot*0.8 || r[4] > bot) r[4] = bot; });
     // Yahoo has only a closing price for some days (Cboe Canada funds before their volume is reported, thinly
     // traded days, securities with closes only): open, high and low all equal the close, or are missing.
     // Draw those days from the previous close to the close, and mark them (r[5]) so the chart can say so.
@@ -2308,7 +2318,7 @@ function lineChart(el, rows, f, v){
     hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hov.setAttribute("opacity",0); hideTip(); });
     const head = document.getElementById("pcHead");
     if(head){ const a = pts0[0][1], b = pts0[pts0.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
-      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${PC_STYLE==="candles"&&pts0.some(r=>r[5])?" · on days Yahoo Finance has only a closing price, the candle runs from the previous close to that close":""}</span>`; }
+      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${(Date.parse(rows[0][0]) - Date.parse(from))/864e5 > 20 ? ` · prices from ${esc(fmt.date(rows[0][0]))}` : ""}${PC_STYLE==="candles"&&pts0.filter(r=>r[5]).length > pts0.length*0.1?" · on days Yahoo Finance has only a closing price, the candle runs from the previous close to that close":""}</span>`; }
   };
   draw();
   let lastW = el.clientWidth;
@@ -2329,7 +2339,12 @@ async function mountPriceChart(f){
   const [hist, fxh] = await Promise.all([f.userEntered ? null : loadCloses(f.ticker), v.converted ? loadCloses("USDCAD") : null]);
   if(!host.isConnected) return;   // the page changed meanwhile
   const rows = priceSeries(f, hist, fxh, v);
-  if(rows.length < 2){ host.innerHTML = `<div class="tv-wait">${hist ? "Not enough price history to draw a chart yet." : "The price history couldn’t load (are you offline?)."} Use the links above to see it on Yahoo Finance or TradingView.</div>`; return; }
+  if(rows.length < 5){
+    const head = document.getElementById("pcHead");
+    if(head) head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="lab">latest ${esc(pricesAsOf(true))}</span>`;
+    host.innerHTML = `<div class="tv-wait">${!hist ? "The price history couldn’t load (are you offline?)."
+      : `Yahoo Finance has only ${rows.length===1?"one day":rows.length+" days"} of prices for ${esc(f.ticker)} (from ${esc(fmt.date(rows[0][0]))}), not enough for a chart yet. The app keeps each day’s prices, so the chart fills in as days pass.`}
+      Use the links above to see its full history on TradingView or Yahoo Finance.</div>`; return; }
   host.innerHTML = "";
   observers.push(lineChart(host, rows, f, v));
 }
@@ -3342,10 +3357,12 @@ const CLOSES_VER = ((document.querySelector('meta[name="ccp-build"]')||{}).conte
 function loadCloses(name){
   const sf = byTicker.get(name);   // a security from the wider list: its closes are in its own file
   if(sf && sf.yahooLive) return BRIDGE() ? yJSON(`/v8/finance/chart/${encodeURIComponent(sf.yahoo)}?range=5y&interval=1d`).then(j=>{
-    const r = j.chart.result[0], ts = r.timestamp||[], cl = r.indicators.quote[0].close||[];
-    const rows = ts.map((t,i)=>[isoDay(new Date(t*1000)), cl[i]]).filter(x=>isNum(x[1])); if(!rows.length) return null;
+    const r = j.chart.result[0], ts = r.timestamp||[], q = r.indicators.quote[0], cl = q.close||[];
+    const g = (a,i) => a && isNum(a[i]) && a[i]>0 ? a[i] : cl[i];
+    const rows = ts.map((t,i)=>[isoDay(new Date(t*1000)), cl[i], g(q.open,i), g(q.high,i), g(q.low,i)]).filter(x=>isNum(x[1])); if(!rows.length) return null;
     const d0 = Date.parse(rows[0][0]+"T00:00:00Z");
-    return {ccy:sf.currency, from:rows[0][0], days:rows.map(x=>Math.round((Date.parse(x[0]+"T00:00:00Z")-d0)/864e5)), close:rows.map(x=>x[1])};
+    return {ccy:sf.currency, from:rows[0][0], days:rows.map(x=>Math.round((Date.parse(x[0]+"T00:00:00Z")-d0)/864e5)), close:rows.map(x=>x[1]),
+      open:rows.map(x=>x[2]), high:rows.map(x=>Math.max(x[3],x[1],x[2])), low:rows.map(x=>Math.min(x[4],x[1],x[2]))};
   }).catch(()=>null) : Promise.resolve(null);
   if(sf && sf.universe) return loadSecurity(name).then(j=>j && j.closes && Array.isArray(j.closes.days) ? j.closes : null);
   if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?b=" + encodeURIComponent(CLOSES_VER), {cache:"no-cache"})

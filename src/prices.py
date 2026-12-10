@@ -186,9 +186,33 @@ json.dump(cat, open(path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_
 os.makedirs(closes_dir, exist_ok=True)
 def save(name, h):
     json.dump(h, open(os.path.join(closes_dir, name + '.json'), 'w', encoding='utf-8'), separators=(',', ':'))
+
+def rows_of(h):
+    """{iso day: (close, open, high, low)} from a saved history (open/high/low = close where it has none)."""
+    d0 = datetime.date.fromisoformat(h['from']); c = h['close']; ohl = len(h.get('open') or []) == len(c)
+    return {(d0 + datetime.timedelta(days=x)).isoformat(): (c[i], h['open'][i] if ohl else c[i], h['high'][i] if ohl else c[i], h['low'][i] if ohl else c[i])
+            for i, x in enumerate(h['days'])}
+
+def merged(name, h):
+    """Yahoo keeps only a few weeks of prices for some listings (Cboe Canada CDRs such as NVDA, new units such as
+    SPAY.U): keep the days saved on earlier nights that Yahoo no longer returns, so their charts grow day by day.
+    A single day far from both neighbours that agree with each other is a bad print (BLOV, Oct 12 2023): left out."""
+    try: old = json.load(open(os.path.join(closes_dir, name + '.json'), encoding='utf-8'))
+    except Exception: old = None
+    # only for short histories: a long one is Yahoo's own (split-adjusted) record, kept as Yahoo gives it
+    rows = rows_of(old) if old and old.get('ccy') == h.get('ccy') and len(h['close']) < 250 else {}
+    rows = {d: r for d, r in rows.items() if d < h['from']}
+    rows.update(rows_of(h))
+    days = sorted(rows)
+    keep = [d for i, d in enumerate(days) if not (0 < i < len(days) - 1 and
+            abs(rows[days[i+1]][0] / rows[days[i-1]][0] - 1) < 0.05 and abs(rows[d][0] / rows[days[i-1]][0] - 1) > 0.2)]
+    d0 = datetime.date.fromisoformat(keep[0])
+    return {'ccy': h['ccy'], 'from': keep[0], 'days': [(datetime.date.fromisoformat(d) - d0).days for d in keep],
+            'close': [rows[d][0] for d in keep], 'open': [rows[d][1] for d in keep], 'high': [rows[d][2] for d in keep], 'low': [rows[d][3] for d in keep]}
+
 n = 0
 for t, v in ok.items():
-    if v.get('hist'): save(t, v['hist']); n += 1
+    if v.get('hist'): save(t, merged(t, v['hist'])); n += 1
 if fx_hist: save('USDCAD', fx_hist)
 print(f'close history saved for {n} funds' + (' and USD/CAD' if fx_hist else ''))
 print(f"prices as of {cat['updated']} ({cat['asOf']}), USD/CAD {cat['fx'].get('usdCad')}")
