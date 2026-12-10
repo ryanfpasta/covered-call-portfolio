@@ -106,8 +106,12 @@ CATS = [  # first match wins; name keywords -> category
     (r'international|global|world|europe|emerging|eafe|japan|china|india', 'Global & International'),
 ]
 SINGLE = re.compile(r'shares etf|highshares|coreshares|-linked|\blinked\b|yield shares|single', re.I)
+BRANDS = re.compile(r'^(global x|bmo|ci|harvest|evolve|purpose|hamilton|ninepoint|brompton|ishares|vanguard|cibc|rbc|td|'
+                    r'jpmorgan|j\.p\. morgan|fidelity|middlefield|mulvihill|national bank|nbi|desjardins|mackenzie|invesco)\b\s*', re.I)
+BROAD_SHARES = re.compile(r'diversified|equity shares|income shares etf class|index|portfolio|canadian|u\.?s\.? |global', re.I)
 def category_of(name, kind):
-    if kind in ('CDR', 'Stock') or SINGLE.search(name): return 'Single Stock'
+    name = BRANDS.sub('', name)
+    if kind in ('CDR', 'Stock') or (SINGLE.search(name) and not BROAD_SHARES.search(name)): return 'Single Stock'
     for pat, c in CATS:
         if re.search(pat, name, re.I): return c
     return 'Broad Equity'
@@ -231,7 +235,8 @@ def build(f, lag_default):
     if not px or px <= 0: return None
     name = clean_name(q.get('longName') or meta.get('longName') or q.get('shortName') or t)
     kind = kind_of(q, name, t)
-    ccy = (meta.get('currency') or q.get('currency') or 'CAD').upper()
+    # .U units trade in US dollars (Yahoo labels some Cboe Canada ones CAD)
+    ccy = 'USD' if t.endswith('.U') else (meta.get('currency') or q.get('currency') or 'CAD').upper()
     # Cboe Canada USD units: Yahoo's bars can be in CAD while the last trade is in USD (prices.py fixes the bars)
     divs = sorted(((day(v['date']), v['amount']) for v in ((res.get('events') or {}).get('dividends') or {}).values()
                    if v.get('date') and isinstance(v.get('amount'), (int, float)) and v['amount'] > 0))
@@ -269,9 +274,10 @@ def build(f, lag_default):
     if kind != 'Fund': aum = None
     # inception: Yahoo's fund inception date, else its first trade date (Yahoo's own data for many TSX listings
     # starts on 2012-01-24, so a first trade on or before then says nothing)
-    first = num(ks.get('fundInceptionDate')) or None
-    ft = meta.get('firstTradeDate')
-    if ft and day(ft) > datetime.date(2012, 1, 31) and (not first or ft < first): first = ft
+    # (BMO's fund inception dates on Yahoo are often a 2026 reorganization, so the earlier date wins)
+    cands = [v for v in (num(ks.get('fundInceptionDate')), meta.get('firstTradeDate')) if v]
+    first = min(cands) if cands else None
+    before = bool(first) and day(first) <= datetime.date(2012, 1, 31)   # Yahoo's TSX data starts in Jan 2012
     lev, levText = leverage_of(name) if kind == 'Fund' else (0, 'None')
     cat = category_of(name, kind)
     yurl = 'https://finance.yahoo.com/quote/' + urllib.parse.quote(ysym(f)) + '/'
@@ -282,7 +288,7 @@ def build(f, lag_default):
         mer=round(er, 2) if er is not None else None, aum=round(aum) if aum else None, aumCurrency=ccy if aum else 'CAD',
         coverage=None, coverageText='', moneyness='', moneynessOtmPct=None, leverage=lev, leverageText=levText,
         frequency=freq, latestDist=latest, distStreak=None,
-        inception=day(first).isoformat() if first else None, holdingsCount=None,
+        inception=day(first).isoformat() if first else None, **({'inceptionBefore': True} if before else {}), holdingsCount=None,
         website=None, shares=None, url=yurl, sourceName='Yahoo Finance', src='yahoo', payLag=lag,
         distributions=dists)
     # hand-kept facts in data/funds.json win
@@ -411,7 +417,10 @@ if args.check:
         if b:
             nb = sum(1 for d in b['distributions'] if not d.get('projected') and d['exDate'] >= (TODAY - datetime.timedelta(days=365)).isoformat())
             print(f"  {f['ticker']}: {f['latestDist']} {n} {f['frequency']} | {b['latestDist']} {nb} {b['frequency']} px {f['price']}/{b['price']} ccy {f['currency']}/{b['currency']} ref {(ref.get(f['ticker']) or {}).get('latestDist')}")
-    for t in ('RSCL', 'ATDY', 'HURA', 'NVDA', 'COST', 'ECHI', 'TECY'):
+    for t in ('NVDA', 'COIN', 'ATD', 'SU', 'PIC.A', 'HURA', 'KILO', 'HGGG', 'HHIS', 'HHIH', 'TDHE', 'HMAX', 'ZWU', 'BCCC.U'):
+        x = by_t.get(t) or {}
+        print('  ', t, '|', x.get('name'), '|', x.get('provider'), '|', x.get('category'), '|', x.get('strategy'), '|', x.get('currency'), x.get('distributionYield'), x.get('inception'), x.get('inceptionBefore'))
+    for t in ('RSCL', 'ATDY'):
         if t in by_t: print(' ', t, [(d['exDate'], d['amount']) for d in by_t[t]['distributions'] if not d.get('projected')][:10], '| ref', [(d['exDate'], d['amount']) for d in (ref.get(t) or {}).get('distributions', []) if not d.get('projected')][:8])
     print('\nCOMPARISON (field: compared, agree, missing here)')
     for k, (n, ok, miss) in stats.items():
