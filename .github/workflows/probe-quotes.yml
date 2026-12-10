@@ -8,15 +8,32 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: |
+      - uses: actions/checkout@v4
+      - shell: python
+        run: |
+          import json, urllib.request, urllib.parse
           Q='https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&symbols='
-          p() { echo "=== $1"; curl -s -m 20 -H 'Origin: null' "$Q$1" | python3 -c "
-          import json,sys
-          j=json.load(sys.stdin)['FormattedQuoteResult']['FormattedQuote']
-          print(len(j),'results')
-          for q in j[:40]: print({k:q.get(k) for k in ('symbol','code','last','previous_day_closing','last_time','currencyCode','realTime','exchange','high','low','change','countryCode')})
-          "; }
-          p 'ZWC-T|ZWH.U-T|ZWH-U-T|HYLD.U-T|BTCY.B-T|QQC.F-T|EBNK.B-T|CAD=|USDCAD=|CAD=X'
-          p 'NVDA-NE|NVDA-NEO|NVDA.NE|QDAY-NE|BCCC.U-NE|BCCC-U-NE|QDAY-AQ|QDAY-NEO|BDAY-NE'
-          p 'NVDA-CA|QDAY-CA|QDAY|BDAY-T|QDAY-T|RSCL-NE|RSCL-T'
-          p 'HMAX-T%7CZWB-T%7CZWU-T%7CZWC-T%7CENCC-T%7CHHL-T%7CHTA-T%7CHDIF-T%7CVFV-T%7CXIU-T%7CXEQT-T%7CZSP-T%7CZAG-T%7CHYLD-T%7CGLCL-T%7CRMAX-T%7CPAYG-T%7CECHI-T%7CQQCL-T%7CCCBD-T%7CHIND-T%7CRUDC.U-T%7CCCDC-T%7CETSX-T%7CJEPQ-T%7CCBNK-T%7CETHY-T%7CCMAX-T%7CIMAX-T%7CSMAX-T%7CSMAX.U-T%7CHYLD.U-T%7CHDIV-T%7CHBIL-T%7CHBIL.U-T%7CHBND-T%7CHBND.U-T%7CUMAX-T%7CQMAX-T%7CQMAX.U-T%7CAMAX-T%7CEMAX-T%7CLMAX-T%7CFMAX-T%7CBANK-T%7CVSP-T%7CEDGF-T%7CBFIN-T%7CBFIN.U-T%7CBDIV-T%7CHIG-T%7CHIG.U-T%7CBGIE-T%7CBLOV-T%7CBMAX-T%7CTLF-T%7CTLF.U-T%7CPAYU-T%7CPAYI-T%7CBTCY-T%7CBTCY.B-T%7CBNC-T%7CPHW-T%7CHHIS-T%7CQQC-T%7CQQC.F-T%7CTDHI-T%7CNRGI-T%7CTXF-T%7CSUHI-T%7CSHHI-T%7CRYHI-T%7CENHI-T%7CCRHI-T%7CCQHI-T%7CCCHI-T%7CBCHI-T%7CABHI-T%7CCSUC-T%7CCSHI-T%7CCLHI-T%7CKGHI-T%7CNVHI-T%7CTSHI-T%7CPLHI-T%7CGOHI-T%7CINHI-T%7CSXHI-T%7CBKCC-T%7CBKCL-T%7CENCL-T%7CRNCC-T%7CRNCL-T%7CGRCC-T%7CEQCC-T%7CEQCL-T%7CHGY-T%7CGLCC-T%7CQQCC-T%7CQQCC.U-T'
+          def p(syms, show=40):
+            url = Q + urllib.parse.quote('|'.join(syms), safe='')
+            print('===', len(syms), syms[:12], len(url))
+            try:
+              r = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0','Origin':'null'}), timeout=20)
+              print('ACAO', r.headers.get('access-control-allow-origin'))
+              j = json.load(r)['FormattedQuoteResult']['FormattedQuote']
+              if isinstance(j, dict): j=[j]
+              print(len(j), 'results', sum(1 for q in j if q.get('last')), 'with last')
+              for q in j[:show]: print({k:q.get(k) for k in ('symbol','code','last','previous_day_closing','last_time','currencyCode','realTime','exchange','high','low','change')})
+            except Exception as e: print('ERR', e)
+          p(['ZWC-T','ZWH.U-T','ZWH-U-T','HYLD.U-T','BTCY.B-T','QQC.F-T','EBNK.B-T','CAD=','USDCAD=','CAD=X'])
+          p(['NVDA-NE','NVDA-NEO','NVDA.NE','QDAY-NE','BCCC.U-NE','BCCC-U-NE','QDAY-NEO','BDAY-NE','RSCL-NE'])
+          p(['NVDA-CA','QDAY-CA','QDAY','BDAY-T','QDAY-T','RSCL-T','QDAY-V','QDAY-CN'])
+          c = json.load(open('data/catalog.json'))['funds']
+          t = [x['ticker']+'-T' for x in c if x.get('exchange')=='TSX']
+          p(t[:50], 3); p(t[:100], 3); p(t[:200], 3); p(t, 3)
+          missing=[]
+          for i in range(0, len(t), 50):
+            url = Q + urllib.parse.quote('|'.join(t[i:i+50]), safe='')
+            j = json.load(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'Mozilla/5.0'}), timeout=20))['FormattedQuoteResult']['FormattedQuote']
+            got = {q['symbol'] for q in j if q.get('last')}
+            missing += [s for s in t[i:i+50] if s not in got]
+          print('TSX missing', len(missing), missing)
