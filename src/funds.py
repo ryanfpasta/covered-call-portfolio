@@ -108,7 +108,7 @@ CATS = [  # first match wins; name keywords -> category
 SINGLE = re.compile(r'shares etf|highshares|coreshares|-linked|\blinked\b|yield shares|single', re.I)
 BRANDS = re.compile(r'^(global x|bmo|ci|harvest|evolve|purpose|hamilton|ninepoint|brompton|ishares|vanguard|cibc|rbc|td|'
                     r'jpmorgan|j\.p\. morgan|fidelity|middlefield|mulvihill|national bank|nbi|desjardins|mackenzie|invesco)\b\s*', re.I)
-BROAD_SHARES = re.compile(r'diversified|equity shares|income shares etf class|index|portfolio|canadian|u\.?s\.? |global', re.I)
+BROAD_SHARES = re.compile(r'diversified|equity shares|index|portfolio|\bu\.s\.|\bus\b', re.I)
 def category_of(name, kind):
     name = BRANDS.sub('', name)
     if kind in ('CDR', 'Stock') or (SINGLE.search(name) and not BROAD_SHARES.search(name)): return 'Single Stock'
@@ -117,8 +117,10 @@ def category_of(name, kind):
     return 'Broad Equity'
 
 CC_WORDS = re.compile(r'covered call|call|yield|premium|enhanced|income|highpay|maximi[sz]er|option|buy.?write|0dte|split', re.I)
-def kind_of(q, name, ticker):
+def kind_of(q, name, ticker, exchange=''):
     qt = q.get('quoteType') or ''
+    # a company (not a fund) listed on Cboe Canada is a Canadian Depositary Receipt
+    if exchange == 'CBOE' and not re.search(r'\b(etf|fund|trust|portfolio|shares)\b', name, re.I): return 'CDR'
     if re.search(r'\bCDR\b|depositary receipt', name, re.I): return 'CDR'
     if qt == 'EQUITY' and not re.search(r'\b(etf|fund|trust|split|corp\.? class a)\b', name, re.I): return 'Stock'
     return 'Fund'
@@ -193,7 +195,7 @@ with ThreadPoolExecutor(max_workers=4) as ex:
 def us_ppy(f):
     g = got.get(f['ticker']) or {}
     nm = (g.get('quote') or {}).get('longName') or ((g.get('chart') or {}).get('meta') or {}).get('longName') or ''
-    if kind_of(g.get('quote') or {}, nm, f['ticker']) != 'CDR': return f['ticker'], None
+    if kind_of(g.get('quote') or {}, nm, f['ticker'], f.get('exchange')) != 'CDR': return f['ticker'], None
     try:
         r = json.loads(get('https://query2.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(f['ticker'].split('.')[0]) + '?range=2y&interval=1mo&events=div'))['chart']['result'][0]
         ds = sorted(day(v['date']) for v in ((r.get('events') or {}).get('dividends') or {}).values() if v.get('date'))
@@ -234,7 +236,7 @@ def build(f, lag_default):
     px = meta.get('regularMarketPrice')
     if not px or px <= 0: return None
     name = clean_name(q.get('longName') or meta.get('longName') or q.get('shortName') or t)
-    kind = kind_of(q, name, t)
+    kind = kind_of(q, name, t, f.get('exchange'))
     # .U units trade in US dollars (Yahoo labels some Cboe Canada ones CAD)
     ccy = 'USD' if t.endswith('.U') else (meta.get('currency') or q.get('currency') or 'CAD').upper()
     # Cboe Canada USD units: Yahoo's bars can be in CAD while the last trade is in USD (prices.py fixes the bars)
@@ -301,7 +303,7 @@ def build(f, lag_default):
 def prov_pre(f):
     g = got.get(f['ticker']) or {}; q = g.get('quote') or {}
     nm = q.get('longName') or ((g.get('chart') or {}).get('meta') or {}).get('longName') or ''
-    return provider_of(q, g.get('summary') or {}, nm, kind_of(q, nm, f['ticker']))
+    return provider_of(q, g.get('summary') or {}, nm, kind_of(q, nm, f['ticker'], f.get('exchange')))
 # a provider's usual pay-date gap, from the funds Yahoo has both dates for
 lags = {}
 for f in listing:

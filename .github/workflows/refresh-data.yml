@@ -1,8 +1,8 @@
 # Refreshes prices, 52-week ranges and USD/CAD from Yahoo Finance once a day (src/prices.py),
 # rebuilds app/dashboard.html and app/version.json, and pushes to main so the website (and the desktop app,
 # which reads app/version.json on start-up) pick up the new data. Runs on GitHub, so no PC needs to be on.
-# Distributions still come from coveredcalldirectory.com (src/convert.py, run by hand): that site
-# doesn't allow downloads from GitHub's servers.
+# First rebuilds the fund catalog itself from Yahoo Finance (src/funds.py: names, distributions, yields,
+# expense ratios, net assets), so new distributions show up the evening they go ex-dividend.
 # Can also be run by hand: Actions > Refresh data > Run workflow.
 name: Refresh data
 
@@ -34,8 +34,9 @@ jobs:
 
       - name: Refresh prices and rebuild
         run: |
+          python3 src/funds.py | tee -a "$GITHUB_STEP_SUMMARY"
           python3 src/prices.py | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 src/extra_funds.py | tee -a "$GITHUB_STEP_SUMMARY"   # funds the directory doesn't list (BK): new distributions
+          python3 src/extra_funds.py | tee -a "$GITHUB_STEP_SUMMARY"   # funds added by hand (BK): new distributions
           if git diff --quiet -- data/catalog.json; then
             echo "No new prices since the last refresh." | tee -a "$GITHUB_STEP_SUMMARY"
             echo "CHANGED=0" >> "$GITHUB_ENV"
@@ -49,6 +50,6 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/catalog.json data/closes app/dashboard.html app/version.json version.json
+          git add data/catalog.json data/funds.json data/closes app/dashboard.html app/version.json version.json
           git commit -m "Daily price refresh: prices as of $(python3 -c "import json; print(json.load(open('data/catalog.json'))['asOf'])")"
           git push

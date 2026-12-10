@@ -1,17 +1,30 @@
-# Temporary (branch only): dry run of src/funds.py against the current catalog. Prints a comparison; commits nothing.
-name: Dev funds dry run
+# Temporary (branch only): build the Yahoo-based catalog on this branch for review, with a comparison
+# against the previous catalog in the run log. Removed before merging.
+name: Dev catalog build
 on:
   push:
     branches: [claude/project-thread-7zkz1r]
     paths: [src/funds.py, data/funds.json, .github/workflows/dev-yahoo-fetch.yml]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: dev-catalog
+  cancel-in-progress: true
 jobs:
-  dry:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
-      - run: python3 src/funds.py --check data/catalog.json --out /tmp/new.json
+      - run: |
+          git show origin/main:data/catalog.json > /tmp/old.json 2>/dev/null || git fetch -q origin main && git show FETCH_HEAD:data/catalog.json > /tmp/old.json
+          python3 src/funds.py --check /tmp/old.json
+          python3 src/prices.py
+          python3 src/extra_funds.py
+          python3 src/build.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/catalog.json data/closes app/dashboard.html app/version.json version.json
+          git commit -q -m "Review build: catalog from Yahoo Finance" && git push

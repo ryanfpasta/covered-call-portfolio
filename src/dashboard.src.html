@@ -2704,7 +2704,7 @@ function renderDetail(ticker){
         <dt>Annualized per unit</dt><dd>${h.annualPerUnit?fmt.money(h.annualPerUnit*K,4)+" "+show:"—"}</dd>
         <dt>Trailing 12 months paid, per unit</dt><dd>${ttm?fmt.money(ttm*K,4)+" "+show:"—"}</dd>
         <dt>Next pay date</dt><dd>${nextPay?fmt.date(nextPay):"—"}</dd>
-        <dt>Inception</dt><dd>${f.inception?fmt.date(f.inception):"—"}</dd>
+        <dt>Inception</dt><dd>${f.inceptionBefore?`Before ${String(f.inception).slice(0,4)}`:f.inception?fmt.date(f.inception):"—"}</dd>
         <dt>Underlying holdings</dt><dd>${isNum(f.holdingsCount)?f.holdingsCount:"—"}</dd>
         <dt>Provider site</dt><dd>${host?`<a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(host)} ↗</a>`:"—"}</dd>
         ${f.note?`<dt>About this listing</dt><dd style="font-size:13px;line-height:1.5">${esc(f.note)}</dd>`:""}
@@ -3492,7 +3492,7 @@ function scrDetail(r){
         <dt>Leverage</dt><dd>${esc(levText(f))}</dd>
         <dt>MER</dt><dd>${fmt.pct(f.mer,2)}</dd>
         <dt>AUM</dt><dd>${fmt.aum(isNum(f.aum)?f.aum*toD(f.aumCurrency):f.aum)} ${DISP()}</dd>
-        <dt>Inception</dt><dd>${f.inception?fmt.date(f.inception):"—"}</dd>
+        <dt>Inception</dt><dd>${f.inceptionBefore?`Before ${String(f.inception).slice(0,4)}`:f.inception?fmt.date(f.inception):"—"}</dd>
       </dl>
       <div class="acts">
         ${r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(f.ticker)}" ${scrTarget().id===STATE.active?"":"data-openpf"}>Open in ${esc(scrTarget().name)}</a>`:`<button class="btn sm primary" data-addc="${esc(f.ticker)}">+ Add to ${esc(scrTarget().name)}</button>`}
