@@ -24,7 +24,10 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      # Only what the app build needs: data/universe has files Windows can't create (e.g. sec/CON.US.json).
+      # Only what the app build needs: data/universe has file names Windows reserves (e.g. sec/CON.US.json).
+      # Git refuses them even in the index unless protectNTFS is off; sparse checkout never writes them.
+      - name: Allow Windows-reserved names in the index
+        run: git config --global core.protectNTFS false
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
@@ -82,7 +85,10 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      # Only what the app build needs: data/universe has files Windows can't create (e.g. sec/CON.US.json).
+      # Only what the app build needs: data/universe has file names Windows reserves (e.g. sec/CON.US.json).
+      # Git refuses them even in the index unless protectNTFS is off; sparse checkout never writes them.
+      - name: Allow Windows-reserved names in the index
+        run: git config --global core.protectNTFS false
       - uses: actions/checkout@v4
         with:
           sparse-checkout: |
