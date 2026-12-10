@@ -1,0 +1,58 @@
+# Intraday prices (Yahoo Finance, delayed about 15 minutes) for copies of the app that can't fetch them
+# themselves: desktop app 1.0.4 and the page in a browser. See src/live.py.
+# Each run refreshes every 2 minutes for about 14 minutes while the Toronto market is open, then stops;
+# runs start every 15 minutes (GitHub can start or skip scheduled runs late, so this is best effort).
+# The file goes on its own `live-prices` branch as a single commit, replaced each time, so main's history
+# and the website build aren't touched. The page reads it from raw.githubusercontent.com.
+name: Live prices
+
+on:
+  schedule:
+    - cron: '*/15 13-21 * * 1-5'   # 13:00-21:45 UTC Mon-Fri covers 9:30 AM-4:20 PM Toronto, summer and winter
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-prices
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src
+            data/catalog.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Refresh every 2 minutes while the market is open
+        run: |
+          open_now() {   # Mon-Fri 9:30 AM to 4:30 PM Toronto (the close settles a few minutes after 4)
+            local d=$(TZ=America/Toronto date +%u) m=$(( 10#$(TZ=America/Toronto date +%H) * 60 + 10#$(TZ=America/Toronto date +%M) ))
+            [ "$d" -le 5 ] && [ "$m" -ge 570 ] && [ "$m" -lt 990 ]
+          }
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && ! open_now; then echo "Market closed."; exit 0; fi
+          git config --global user.name 'github-actions[bot]'
+          git config --global user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          out="$RUNNER_TEMP/live.json"
+          end=$(( $(date +%s) + 14 * 60 ))
+          while :; do
+            if python3 src/live.py "$out"; then
+              blob=$(git hash-object -w "$out")
+              tree=$(printf '100644 blob %s\tlive.json\n' "$blob" | git mktree)
+              commit=$(git commit-tree "$tree" -m "Intraday prices $(date -u +%FT%TZ)")
+              git push -q -f origin "$commit:refs/heads/live-prices" && echo "published"
+            fi
+            [ $(( $(date +%s) + 120 )) -lt "$end" ] || break
+            sleep 120
+            open_now || [ "${{ github.event_name }}" = "workflow_dispatch" ] || break
+          done
