@@ -1,0 +1,44 @@
+# Builds the "any security" universe (src/universe.py): every TSX, TSX Venture and US-listed stock, ETF,
+# trust or preferred share paying distributions, from Yahoo Finance, as static files under data/universe/.
+# The dashboard reads them from the website when someone searches for or holds a security that isn't one of
+# the covered call funds. Nothing in the dashboard page itself changes, so no rebuild is needed.
+# Can also be run by hand: Actions > Refresh securities > Run workflow.
+name: Refresh securities
+
+on:
+  schedule:
+    - cron: '50 22 * * 1-5'  # 22:50 UTC Mon-Fri = 5:50 PM Toronto in winter, after the price refresh
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['src/universe.py', '.github/workflows/universe.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data   # one data job at a time, so pushes to main don't collide
+  cancel-in-progress: false
+
+jobs:
+  universe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Refresh the securities universe
+        run: python3 src/universe.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/universe
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -q -m "Securities refresh: $(python3 -c "import json; j=json.load(open('data/universe/index.json')); print(j['count'], 'payers as of', j['asOf'])")"
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done
