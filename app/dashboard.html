@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T17:25:07Z">
+<meta name="ccp-build" content="2026-12-10T17:26:44Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1450,10 +1450,20 @@ async function securityFromYahoo(sym, hint={}){
   const ts = res.timestamp||[], cl = (((res.indicators||{}).quote||[])[0]||{}).close||[];
   const closes = ts.map((t,i)=>[t?dayOf(t):null, cl[i]]).filter(([d,c])=>d && isNum(c));
   const year = closes.filter(([d])=>Date.parse(TODAY)-Date.parse(d) <= 365*864e5).map(([,c])=>c);
-  const recent = divs.filter(d=>Date.parse(TODAY)-Date.parse(d.ex) <= 380*864e5).length;
-  const span = (Date.parse(divs[divs.length-1].ex)-Date.parse(divs[0].ex))/864e5;
-  const n = recent>=2 && span>=330 ? recent : divs.length>1 ? 365/(span/(divs.length-1)) : 1;
-  const ppy = [52,24,12,4,2,1].reduce((b,k)=>Math.abs(k-n)<Math.abs(b-n)?k:b, 12);
+  // payments a year: as src/universe.py infer_ppy (median of the last four gaps, unless they're irregular)
+  const gaps = divs.slice(1).map((d,i)=>(Date.parse(d.ex)-Date.parse(divs[i].ex))/864e5).filter(g=>g>0).slice(-4).sort((a,b)=>a-b);
+  const gm = gaps.length>>1, med = gaps.length ? (gaps.length%2 ? gaps[gm] : (gaps[gm-1]+gaps[gm])/2) : 0;
+  let ppy;
+  if(gaps.length>=3 && gaps.filter(g=>g>=0.65*med && g<=1.5*med).length>=3)
+    ppy = [52,24,12,4,2,1].reduce((b,k)=>Math.abs(Math.log(k*med/365))<Math.abs(Math.log(b*med/365))?k:b, 12);
+  else {
+    const recent = divs.filter(d=>Date.parse(TODAY)-Date.parse(d.ex) <= 380*864e5).length;
+    const span = (Date.parse(divs[divs.length-1].ex)-Date.parse(divs[0].ex))/864e5;
+    const n = recent>=2 && span>=330 ? recent : divs.length>1 ? 365/(span/(divs.length-1)) : 1;
+    ppy = [52,24,12,4,2,1].reduce((b,k)=>Math.abs(k-n)<Math.abs(b-n)?k:b, 12);
+  }
+  const holes = ppy>=4 && divs.length>=3 ? divs.slice(1).map((d,i)=>{ const g = (Date.parse(d.ex)-Date.parse(divs[i].ex))/864e5, n = Math.round(g*ppy/365)-1;
+    return g>1.75*365/ppy && n>=1 ? [divs[i].ex, d.ex, n] : null; }).filter(Boolean) : [];
   const freq = Object.keys(PERIODS).find(k=>PERIODS[k]===ppy);
   const type = String(meta.instrumentType||hint.type||"");
   const kind = /ETF/i.test(type) || /\bETF\b/.test(hint.name||"") ? "ETF" : /MUTUAL|fund/i.test(type) ? "Fund" : /\.PR\./.test(keyFromYahoo(sym)) ? "Preferred share" : /\.UN$/.test(keyFromYahoo(sym)) ? "Trust units" : "Stock";
@@ -1472,7 +1482,8 @@ async function securityFromYahoo(sym, hint={}){
     priceDate: meta.regularMarketTime ? dayOf(meta.regularMarketTime) : null,
     distributionYield: Math.round(latest*ppy/px*1e4)/100, mer:null, aum:null, aumCurrency:ccy,
     frequency:freq, latestDist:latest, website:`https://finance.yahoo.com/quote/${encodeURIComponent(sym)}/`, url:`https://finance.yahoo.com/quote/${encodeURIComponent(sym)}/`,
-    sourceName:"Yahoo Finance", yahoo:sym, tv:String(sym).replace(/\.(TO|V|NE)$/,"").replace(/-/g,"."), universe:true, yahooLive:true, payLag:lag,
+    sourceName:"Yahoo Finance", yahoo:sym, tv:(/\.V$/.test(sym)?"TSXV:":/\.NE$/.test(sym)?"NEO:":/\.TO$/.test(sym)?"TSX:":"")+(/\.(TO|V|NE)$/.test(sym)?key:String(sym).replace(/-/g,".")), universe:true, yahooLive:true, payLag:lag,
+    ...(holes.length?{holes}:{}),
     distributions:dists, fetched:TODAY};
 }
 const SEC_RAW = new Map();   // the record each added security was registered from, as saved with the portfolios
@@ -2057,7 +2068,16 @@ function wireTaxCard(f, h){
 // Yahoo Finance: TSX listings end in .TO, Cboe Canada in .NE; a class suffix like HBF.U becomes HBF-U
 // (securities from the wider list carry their own Yahoo and TradingView symbols)
 const yahooSym = f => f.yahoo || String(f.ticker).replace(/\./g,"-") + (f.exchange==="CBOE" ? ".NE" : ".TO");
-const tvSym = f => f.tv || (f.exchange==="CBOE" ? "NEO:" : "TSX:") + String(f.ticker);
+// TradingView writes TSX preferreds like the TSX (TSX:FTN.PR.A), not like Yahoo (FTN-PA): records saved before
+// this was fixed carry TSX:FTN.PA, which TradingView doesn't know
+const tvSym = f => /\.PR\.[A-Z0-9]+$/.test(String(f.ticker)) ? (/:/.test(f.tv||"") ? String(f.tv).split(":")[0] : "TSX") + ":" + String(f.ticker)
+  : f.tv || (f.exchange==="CBOE" ? "NEO:" : "TSX:") + String(f.ticker);
+// Yahoo's record for some securities skips payments (FTN.PR.A: about a year of monthly payments); say so
+function holeNote(f){
+  const h = (f.holes||[]).filter(x=>Array.isArray(x) && x[2]>0); if(!h.length) return "";
+  const n = h.reduce((a,x)=>a+x[2],0);
+  return ` Yahoo Finance’s record is missing about ${n} payment${n===1?"":"s"} (${h.map(x=>`${fmt.date(x[0])} to ${fmt.date(x[1])}`).join("; ")}), so past income here is understated for that stretch.`;
+}
 const GF_EX = {TSX:"TSE", TSXV:"CVE", CBOE:"NEO", Nasdaq:"NASDAQ", NYSE:"NYSE", "NYSE Arca":"NYSEARCA", "NYSE American":"NYSEAMERICAN", "Cboe BZX":"BATS", IEX:"NYSE"};
 const quoteLinks = f => [
   {label:"Yahoo Finance", href:`https://finance.yahoo.com/quote/${encodeURIComponent(yahooSym(f))}/`},
@@ -2684,7 +2704,7 @@ function renderDetail(ticker){
         <div>
           <span class="eyebrow">Distribution history</span>
           <h2 style="margin-top:6px">Per unit, by pay date</h2>
-          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. ${f.userEntered?"Estimates from the payment you entered.":`Actual payments, then ${f.manual||f.universe?"estimates that repeat the latest payment":"the site’s projected estimates"}.`}${f.universe?" Yahoo Finance lists ex-dividend dates, so most pay dates are estimated from them.":""}</div>
+          <div class="lab" style="margin-top:4px">In ${show}${cv.converted?` (converted from ${ccy} at today’s rate)`:""}. ${f.userEntered?"Estimates from the payment you entered.":`Actual payments, then ${f.manual||f.universe?"estimates that repeat the latest payment":"the site’s projected estimates"}.`}${f.universe?" Yahoo Finance lists ex-dividend dates, so most pay dates are estimated from them.":""}${holeNote(f)}</div>
         </div>
         <div style="text-align:right">
           <div class="big num">${latest?fmt.money(latest.amount*K,4):"—"}</div>

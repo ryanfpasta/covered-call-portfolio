@@ -20,7 +20,7 @@ Yahoo gives ex-dividend dates, not pay dates. A pay date is estimated from the s
 Yahoo's latest ex-date and pay date (dividendDate) when it has one, else 5 days for funds and 15 for stocks;
 those rows carry payEst: true. Estimates repeat the latest payment, like the hand-added funds (extra_funds.py).
 """
-import argparse, datetime, zlib, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, datetime, math, zlib, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
@@ -37,6 +37,8 @@ PERIODS = {52: 'Weekly', 24: 'Semi-Monthly', 12: 'Monthly', 4: 'Quarterly', 2: '
 ap = argparse.ArgumentParser()
 ap.add_argument('--max-charts', type=int, default=7000, help='most Yahoo charts to fetch in one run')
 ap.add_argument('--refresh-days', type=int, default=7, help='re-fetch a payer\'s chart at least this often')
+ap.add_argument('--offline', action='store_true',
+                help='no network: re-derive frequency, yield, estimates and chart symbols of the saved files only')
 args = ap.parse_args()
 
 jar = http.cookiejar.CookieJar()
@@ -110,6 +112,7 @@ for x in load(os.path.join(root, 'data', 'extra-funds.json'), {'funds': []})['fu
 old_syms = load(os.path.join(out_dir, 'symbols.json'), {})
 syms = {}
 for name, fn in (('canada', canada), ('us', us)):
+    if args.offline: syms[name] = old_syms.get(name) or []; continue
     try:
         got = fn(); print(f'{name}: {len(got)} listed symbols')
         if len(got) < 500: raise RuntimeError('list looks truncated')
@@ -117,19 +120,20 @@ for name, fn in (('canada', canada), ('us', us)):
     except Exception as e:
         print(f'{name}: symbol list failed ({e}); using the last saved list', file=sys.stderr)
         syms[name] = old_syms.get(name) or []
-dump(os.path.join(out_dir, 'symbols.json'), {'updated': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), **syms})
+if not args.offline: dump(os.path.join(out_dir, 'symbols.json'), {'updated': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), **syms})
 listed = [s for lst in syms.values() for s in lst if s['key'] not in catalog]
 by_key = {s['key']: s for s in listed}
 print(f'{len(listed)} symbols to check (covered call catalog funds left out)')
 
 # ---------------------------------------------------------------- Yahoo quotes (batches of 100, needs a crumb)
 crumb = None
-try:
+if not args.offline:
+  try:
     try: get('https://fc.yahoo.com/', tries=1)
     except Exception: pass   # a 404 that still sets the cookie
     crumb = get('https://query2.finance.yahoo.com/v1/test/getcrumb', tries=2).decode().strip()
     if not crumb or '<' in crumb or len(crumb) > 40: crumb = None
-except Exception as e:
+  except Exception as e:
     print(f'no Yahoo crumb ({e}): quotes skipped, charts only', file=sys.stderr)
 
 FIELDS = ('quoteType,longName,shortName,currency,regularMarketPrice,regularMarketPreviousClose,regularMarketTime,'
@@ -174,20 +178,78 @@ for s in listed:
     # each payer's own day of the week, so about a seventh are re-fetched each night instead of all at once
     elif age >= args.refresh_days or (age >= 1 and zlib.crc32(k.encode()) % 7 == TODAY.weekday()): want.append((1, k))
 want.sort()
-todo = [k for _, k in want][:args.max_charts]
+todo = [] if args.offline else [k for _, k in want][:args.max_charts]
 print(f'{len(want)} charts due, fetching {len(todo)}')
 
 # ---------------------------------------------------------------- charts -> detail files
 def day(ts): return datetime.datetime.fromtimestamp(ts, TZ).date()
 
 def infer_ppy(exdates):
+    """Payments per year from the typical (median) gap between the latest ex-dates. A median of the last four
+    gaps shrugs off a hole in Yahoo's record (FTN.PR.A: a year of monthly payments missing) and one-off
+    specials, and follows a change of schedule (monthly to quarterly), which a count over the last year or an
+    average over the whole span don't: they made monthly payers look quarterly or semi-annual."""
     if len(exdates) < 2: return 1 if exdates else None
+    gaps = [(b - a).days for a, b in zip(exdates, exdates[1:]) if (b - a).days > 0][-4:]
+    gaps.sort()
+    if not gaps: return 1
+    m = len(gaps) // 2
+    med = gaps[m] if len(gaps) % 2 else (gaps[m - 1] + gaps[m]) / 2
+    if len(gaps) >= 3 and sum(1 for g in gaps if 0.65 * med <= g <= 1.5 * med) >= 3:
+        return min(PERIODS, key=lambda k: abs(math.log(k * med / 365)))
+    # too few regular gaps to trust (two payments close together each December, say): count the last year's
     yr = [d for d in exdates if (TODAY - d).days <= 380]
-    if len(yr) >= 2 and (TODAY - exdates[-1]).days < 600 and (exdates[-1] - exdates[0]).days >= 330:
-        n = len(yr)
-    else:
-        n = 365 / max(1, (exdates[-1] - exdates[0]).days / (len(exdates) - 1))
+    if len(yr) >= 2 and (TODAY - exdates[-1]).days < 600 and (exdates[-1] - exdates[0]).days >= 330: n = len(yr)
+    else: n = 365 / max(1, (exdates[-1] - exdates[0]).days / (len(exdates) - 1))
     return min(PERIODS, key=lambda k: abs(k - n))
+
+def holes(exdates, ppy):
+    """Stretches where Yahoo's record skips regular payments: [last ex-date before, first after, about how many missing]."""
+    if not ppy or ppy < 4 or len(exdates) < 3: return []
+    step, out = 365 / ppy, []
+    for a, b in zip(exdates, exdates[1:]):
+        n = round((b - a).days / step) - 1
+        if (b - a).days > 1.75 * step and n >= 1: out.append([a.isoformat(), b.isoformat(), n])
+    return out
+
+def estimates(last, nxt, ppy, lag, amount):
+    est, step = [], 365 / (ppy or 1)
+    for i in range(3 if (ppy or 1) >= 12 else 2 if (ppy or 1) >= 4 else 1):
+        e = nxt if (i == 0 and nxt) else last + datetime.timedelta(days=round(step))
+        if e.weekday() >= 5: e -= datetime.timedelta(days=e.weekday() - 4)
+        est.append(dict(exDate=e.isoformat(), payDate=(e + datetime.timedelta(days=lag)).isoformat(), amount=amount,
+                        projected=True, payEst=True))
+        last = e
+    return est
+
+def tv_symbol(key, exch, ysym):
+    """TradingView symbol. TradingView writes TSX preferreds like the TSX does (TSX:FTN.PR.A), not like Yahoo (FTN-PA)."""
+    tv = {'TSX': 'TSX', 'TSXV': 'TSXV', 'Nasdaq': 'NASDAQ', 'NYSE': 'NYSE', 'NYSE American': 'AMEX',
+          'NYSE Arca': 'AMEX', 'Cboe BZX': 'CBOE', 'IEX': 'NYSE'}.get(exch, 'NYSE')
+    if key.endswith('.US'): return tv + ':' + ysym.replace('-', '.')
+    return tv + ':' + key
+
+def refit(f):
+    """Re-derive frequency, yield, estimates, holes and the chart symbol from a saved record's own payments,
+    so fixes reach every saved security each night without fetching its chart again."""
+    acts = sorted((x for x in f.get('distributions') or [] if not x.get('projected')), key=lambda x: x['exDate'])
+    if not acts: return f
+    ex = [datetime.date.fromisoformat(x['exDate']) for x in acts]
+    ppy = infer_ppy(ex)
+    old_ppy = {v: k for k, v in PERIODS.items()}.get(f.get('frequency'))
+    est = [x for x in f['distributions'] if x.get('projected')]
+    if ppy != old_ppy or not est:
+        est = estimates(ex[-1], None, ppy, f.get('payLag') or 15, acts[-1]['amount'])
+    f['distributions'] = sorted(est + acts, key=lambda d: d['exDate'], reverse=True)
+    f['frequency'] = PERIODS.get(ppy, '')
+    f['latestDist'] = acts[-1]['amount']
+    if f.get('price'): f['distributionYield'] = round(f['latestDist'] * (ppy or 1) / f['price'] * 100, 2)
+    h = holes(ex, ppy)
+    if h: f['holes'] = h
+    else: f.pop('holes', None)
+    s = by_key.get(f['ticker'])
+    f['tv'] = tv_symbol(f['ticker'], s['ex'] if s else f.get('exchange'), f.get('yahoo') or '')
+    return f
 
 TYPE = {'EQUITY': 'Stock', 'ETF': 'ETF', 'MUTUALFUND': 'Fund', 'CLOSEDEND': 'Closed-end fund'}
 def kind_of(s, q, meta):
@@ -242,15 +304,8 @@ def build(k):
     if xd and pd and dists and dists[-1]['exDate'] == day(xd).isoformat():
         dists[-1]['payDate'] = day(pd).isoformat(); dists[-1].pop('payEst')
     latest = dists[-1]['amount']
-    est, step = [], 365 / (ppy or 1)
     nxt = day(xd) if xd and day(xd) > divs[-1][0] else None     # next ex-date Yahoo already knows
-    last = divs[-1][0]
-    for i in range(3 if (ppy or 1) >= 12 else 2 if (ppy or 1) >= 4 else 1):
-        e = nxt if (i == 0 and nxt) else last + datetime.timedelta(days=round(step))
-        if e.weekday() >= 5: e -= datetime.timedelta(days=e.weekday() - 4)
-        est.append(dict(exDate=e.isoformat(), payDate=(e + datetime.timedelta(days=lag)).isoformat(), amount=latest,
-                        projected=True, payEst=True))
-        last = e
+    est = estimates(divs[-1][0], nxt, ppy, lag, latest)
     dists = sorted(est + dists, key=lambda d: d['exDate'], reverse=True)
     ccy = (meta.get('currency') or q.get('currency') or ('CAD' if not k.endswith('.US') else 'USD')).upper()
     name = q.get('longName') or q.get('shortName') or s['name']
@@ -258,9 +313,6 @@ def build(k):
         m = re.search(r'\.PR\.([A-Z0-9]+)$', k)
         name += f" (preferred shares{', series ' + m.group(1) if m else ''})"
     exch = s['ex']
-    tv = {'TSX': 'TSX', 'TSXV': 'TSXV', 'Nasdaq': 'NASDAQ', 'NYSE': 'NYSE', 'NYSE American': 'AMEX',
-          'NYSE Arca': 'AMEX', 'Cboe BZX': 'CBOE', 'IEX': 'NYSE'}.get(exch, 'NYSE')
-    sym = s['y'].rsplit('.', 1)[0] if not k.endswith('.US') else s['y']
     f = {
         'ticker': k, 'symbol': k[:-3] if k.endswith('.US') else k, 'name': name,
         'provider': q.get('fundFamily') or kind, 'exchange': exch, 'category': kind, 'sectors': [kind],
@@ -278,9 +330,11 @@ def build(k):
         'inception': None, 'holdingsCount': None,
         'website': 'https://finance.yahoo.com/quote/' + urllib.parse.quote(s['y']) + '/',
         'url': 'https://finance.yahoo.com/quote/' + urllib.parse.quote(s['y']) + '/', 'sourceName': 'Yahoo Finance',
-        'yahoo': s['y'], 'tv': tv + ':' + sym.replace('-', '.'), 'universe': True, 'payLag': lag,
+        'yahoo': s['y'], 'tv': tv_symbol(k, exch, s['y']), 'universe': True, 'payLag': lag,
         'distributions': dists, 'fetched': TODAY.isoformat(),
     }
+    h = holes(ex_dates, ppy)
+    if h: f['holes'] = h
     return k, f, hist
 
 def row(f):   # index row: key, name, kind, exchange, currency, price, yield %, frequency
@@ -302,6 +356,7 @@ print(f'charts: {done} saved, {dropped} not paying, {fails} failed')
 
 # ---------------------------------------------------------------- index + prices from every detail file, today's quote on top
 rows, prices = [], {}
+old_prices = load(os.path.join(out_dir, 'prices.json'), {}).get('prices') or {}
 for fn_ in sorted(os.listdir(sec_dir)):
     if not fn_.endswith('.json'): continue
     f = load(os.path.join(sec_dir, fn_), None)
@@ -309,7 +364,12 @@ for fn_ in sorted(os.listdir(sec_dir)):
         try: os.remove(os.path.join(sec_dir, fn_))
         except Exception: pass
         continue
+    refit(f)   # saved only when the fix changes something, not for today's price (that's prices.json)
+    if json.dumps(f, separators=(',', ':'), ensure_ascii=False) != open(os.path.join(sec_dir, fn_), encoding='utf-8').read():
+        dump(os.path.join(sec_dir, fn_), f)
     q = quotes.get(f['yahoo'])
+    if args.offline and f['ticker'] in old_prices:   # keep the last run's prices
+        p = old_prices[f['ticker']]; q = {'regularMarketPrice': p[0], 'regularMarketPreviousClose': p[1]}
     if q and q.get('regularMarketPrice'):
         px = q['regularMarketPrice']
         f['price'] = round(px, 4)
@@ -320,8 +380,9 @@ for fn_ in sorted(os.listdir(sec_dir)):
     rows.append(row(f))
     prices[f['ticker']] = [f['price'], f.get('prevClose'), f.get('priceDate')]
 rows.sort(key=lambda r: r[0])
-meta = {'updated': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), 'asOf': TODAY.isoformat(), 'source': 'Yahoo Finance', 'count': len(rows)}
+meta = {'updated': old_index.get('updated'), 'asOf': old_index.get('asOf'), 'source': 'Yahoo Finance', 'count': len(rows)} \
+    if args.offline else {'updated': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), 'asOf': TODAY.isoformat(), 'source': 'Yahoo Finance', 'count': len(rows)}
 dump(os.path.join(out_dir, 'index.json'), {**meta, 'cols': ['key', 'name', 'kind', 'exchange', 'currency', 'price', 'yield', 'frequency'], 'rows': rows})
-dump(os.path.join(out_dir, 'prices.json'), {**meta, 'prices': prices})
+if not args.offline: dump(os.path.join(out_dir, 'prices.json'), {**meta, 'prices': prices})
 print(f'universe: {len(rows)} distribution payers ({sum(1 for r in rows if r[0].endswith(".US"))} US, '
       f'{sum(1 for r in rows if not r[0].endswith(".US"))} Canadian), as of {TODAY}')
