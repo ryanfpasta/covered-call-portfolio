@@ -388,6 +388,7 @@ tbody tr:hover .chev{transform:translateX(3px);color:var(--brass)}
 .pc-head .pc-last{font-size:22px;color:var(--ink)}
 .pc-head .lab{color:var(--ink-3);font-size:12px}
 .pc-host{height:380px}
+.pc-tag text{fill:var(--card);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums} .pc-hov{pointer-events:none}
 .pc-c line{stroke-width:1} .pc-c.up line{stroke:var(--up)} .pc-c.up rect{fill:var(--up)} .pc-c.dn line{stroke:var(--down)} .pc-c.dn rect{fill:var(--down)}
 .tv-bar .pc-ranges + .pc-ranges{margin-left:10px;padding-left:10px;border-left:1px solid var(--rule)}
 .pc-host svg .grid line{stroke:var(--rule)} .pc-host svg .axis text{fill:var(--ink-3);font-size:11px}
@@ -2229,7 +2230,7 @@ function lineChart(el, rows, f, v){
     const from = span[0]==="YTD" ? last.slice(0,4)+"-01-01" : new Date(Date.parse(last+"T00:00:00Z") - span[1]*864e5).toISOString().slice(0,10);
     let s = rows.filter(r=>r[0] >= from); if(s.length < 2) s = rows.slice(-2);
     const candles = PC_STYLE==="candles" && hasOHL;
-    const m = {t:14,r:14,b:28,l:58}, iw = W-m.l-m.r, ih = H-m.t-m.b;
+    const m = {t:14,r:72,b:28,l:58}, iw = W-m.l-m.r, ih = H-m.t-m.b;   // the right margin holds the price tags
     const pts0 = s;   // the period's first and last closes, for the change in the header
     if(candles) s = groupCandles(s, Math.max(20, Math.floor(iw/5)));
     const vals = candles ? s.flatMap(r=>[r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1]]) : s.map(r=>r[1]);
@@ -2266,13 +2267,21 @@ function lineChart(el, rows, f, v){
         <circle r="4.5" cx="${xi(n-1)}" cy="${y(s[n-1][1])}" fill="${col}" stroke="var(--card)" stroke-width="2"/>`;
     }
     const lastY = y(s[n-1][1]);
+    // the latest price as a tag on the right edge (the same number as the unit price), coloured like its candle
+    const lr = s[n-1], lo0 = candles && isNum(lr[2]) ? lr[2] : (n>1 ? s[n-2][1] : lr[1]);
+    const tagCol = !candles ? col : lr[1] >= lo0 ? "var(--up)" : "var(--down)";
+    const tagTxt = fmt.money(f.price*v.k);
+    const tag = (cls, yy, fill, txt) => `<g class="${cls}" transform="translate(${W-m.r+4},${yy.toFixed(1)})"><rect x="0" y="-10" width="${m.r-6}" height="20" rx="3" fill="${fill}"/><text x="${(m.r-6)/2}" y="4" text-anchor="middle">${txt}</text></g>`;
     el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(f.ticker)} price, ${esc(PC_RANGE)}, ${candles?"candlesticks":"line"}">
       ${g}${ax}${marks}
       <line x1="${m.l}" x2="${W-m.r}" y1="${lastY}" y2="${lastY}" stroke="${col}" stroke-dasharray="1 3" opacity=".6"/>
       <line class="pc-x" x1="0" x2="0" y1="${m.t}" y2="${m.t+ih}" stroke="var(--ink-3)" stroke-dasharray="3 3" opacity="0"/>
       <circle class="pc-dot" r="4" fill="${col}" stroke="var(--card)" stroke-width="2" opacity="0"/>
+      ${tag("pc-tag", lastY, tagCol, tagTxt)}
+      <g class="pc-hov" opacity="0"><line class="pc-y" x1="${m.l}" x2="${W-m.r}" y1="0" y2="0" stroke="var(--ink-3)" stroke-dasharray="3 3"/>${tag("pc-tag pc-tag-h", 0, "var(--ink)", "")}</g>
       <rect x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent" class="pc-hit"/></svg>`;
     const hit = el.querySelector(".pc-hit"), vx = el.querySelector(".pc-x"), dot = el.querySelector(".pc-dot");
+    const hov = el.querySelector(".pc-hov"), hy = el.querySelector(".pc-y"), htag = el.querySelector(".pc-tag-h");
     const money = val => fmt.money(val) + (v.show==="USD"?" USD":"");
     const at = ev => { const r = el.getBoundingClientRect(), px = ev.clientX - r.left;
       let best = 0;
@@ -2280,12 +2289,16 @@ function lineChart(el, rows, f, v){
       else { const want = t0 + (px-m.l)/iw*(t1-t0); s.forEach((row,i)=>{ if(Math.abs(Date.parse(row[0])-want) < Math.abs(Date.parse(s[best][0])-want)) best = i; }); }
       const row = s[best], cx = xi(best), cy = y(row[1]), isLast = best===n-1;
       vx.setAttribute("x1",cx); vx.setAttribute("x2",cx); vx.setAttribute("opacity",1);
+      // the price under the pointer, on the right edge too
+      const my = Math.max(m.t, Math.min(m.t+ih, ev.clientY - r.top)), mv = lo + (m.t+ih-my)/ih*(hi-lo);
+      hy.setAttribute("y1",my); hy.setAttribute("y2",my); htag.setAttribute("transform",`translate(${W-m.r+4},${my})`);
+      htag.querySelector("text").textContent = fmt.money(mv); hov.setAttribute("opacity",1);
       if(!candles){ dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1); }
       const when = isLast ? `Latest · ${esc(pricesAsOf(true))}` : row.grouped ? `${esc(fmt.date(row.from))} – ${esc(fmt.date(row[0]))}` : esc(fmt.date(row[0]));
       const body = candles && isNum(row[2]) ? `Open ${money(row[2])}<br>High ${money(row[3])}<br>Low ${money(row[4])}<br><b>${isLast?"Now":"Close"} ${money(row[1])}</b>` : `<b>${money(row[1])}</b>${isLast?"":" close"}`;
       showTip(`${when}<br>${body}`, r.left + cx + scrollX, r.top + cy + scrollY); };
     hit.addEventListener("mousemove", at); hit.addEventListener("click", at);
-    hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hideTip(); });
+    hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hov.setAttribute("opacity",0); hideTip(); });
     const head = document.getElementById("pcHead");
     if(head){ const a = pts0[0][1], b = pts0[pts0.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
       head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${PC_STYLE==="candles"&&!hasOHL?" · no daily highs and lows for this one, so it’s shown as a line":""}</span>`; }
