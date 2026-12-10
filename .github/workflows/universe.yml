@@ -9,9 +9,6 @@ on:
   schedule:
     - cron: '50 22 * * 1-5'  # 22:50 UTC Mon-Fri = 5:50 PM Toronto in winter, after the price refresh
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths: ['src/universe.py', '.github/workflows/universe.yml']
 
 permissions:
   contents: write
@@ -32,7 +29,7 @@ jobs:
           python-version: '3.12'
 
       - name: Refresh the securities universe
-        run: python3 src/universe.py $([ "$GITHUB_EVENT_NAME" = push ] && echo --refresh-days 0) | tee -a "$GITHUB_STEP_SUMMARY"   # a test push re-fetches everything
+        run: python3 src/universe.py | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Publish
         run: |

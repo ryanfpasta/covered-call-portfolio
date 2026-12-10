@@ -1765,7 +1765,8 @@ function portfolioSentence(){
   const top = P.holdings.slice().sort((a,b)=>b.incomeShare-a.incomeShare)[0];
   const merCost = isNum(P.mer.value) ? P.mer.value/100*P.totalValue : null;
   const basis = P.mode==="equal" ? (n===1 ? `On every ${fmt.money(NOTIONAL,0)} invested` : `On every ${fmt.money(NOTIONAL,0)} spread evenly across them`) : `On the ${fmt.money(P.totalValue,0)} you hold`;
-  const head = `${cap(word(n))} covered-call fund${n===1?"":"s"} yielding <em>${fmt.pct(P.yield.value,2)}</em>${isNum(P.mer.value)?` at ${n===1?"a cost":"a blended cost"} of <em>${fmt.pct(P.mer.value,2)}</em>`:""}.`;
+  const allCC = FUNDS.every(isCC);
+  const head = `${cap(word(n))} ${allCC?"covered-call fund":"holding"}${n===1?"":"s"} yielding <em>${fmt.pct(P.yield.value,2)}</em>${isNum(P.mer.value)?` at ${n===1?"a cost":"a blended cost"} of <em>${fmt.pct(P.mer.value,2)}</em>`:""}.`;
   const cov = isNum(P.coverage.value) ? `Calls are written on about ${fmt.pct(P.coverage.value,0)} of the underlying holdings${P.coverage.n<n?` (among the ${word(P.coverage.n)} that publish a figure)`:""}` : `Coverage is left to the managers`;
   const mny = isNum(P.moneyness.value) ? `, with strikes on average ${moneyText(P.moneyness.value)}` : "";
   const levS = n===1 ? (lev ? "it uses leverage" : "it uses no leverage") : lev ? `${word(lev)} of the ${word(n)} use${lev===1?"s":""} leverage` : "none uses leverage";
@@ -2139,7 +2140,7 @@ function renderSummary(){
   const levered = P.holdings.filter(h=>isNum(h.fund.leverage) && h.fund.leverage>0).map(h=>h.fund.ticker);
   const S = portfolioSentence();
   const byShare = P.holdings.slice().sort((a,b)=>b.incomeShare-a.incomeShare);
-  const unp = (get, txt) => P.holdings.filter(h=>!isNum(get(h.fund))).map(h=>({ticker:h.fund.ticker, color:colorOf(h.c), text:txt(h.fund)}));
+  const unp = (get, txt) => P.holdings.filter(h=>isCC(h.fund) && !isNum(get(h.fund))).map(h=>({ticker:h.fund.ticker, color:colorOf(h.c), text:txt(h.fund)}));
   const fallbackIncome = P.holdings.filter(h=>h.incomeBasis==="yield").map(h=>h.fund.ticker);
   const noIncome = P.holdings.filter(h=>h.incomeBasis==="none").map(h=>h.fund.ticker);
   const oneOffs = P.holdings.filter(h=>h.fund._oneOff).map(h=>h.fund.ticker);

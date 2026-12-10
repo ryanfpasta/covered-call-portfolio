@@ -20,7 +20,7 @@ Yahoo gives ex-dividend dates, not pay dates. A pay date is estimated from the s
 Yahoo's latest ex-date and pay date (dividendDate) when it has one, else 5 days for funds and 15 for stocks;
 those rows carry payEst: true. Estimates repeat the latest payment, like the hand-added funds (extra_funds.py).
 """
-import argparse, datetime, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
+import argparse, datetime, zlib, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
@@ -171,7 +171,8 @@ for s in listed:
     new_ex = bool(qex) and datetime.datetime.fromtimestamp(qex, TZ).date().isoformat() > last_ex and \
         datetime.datetime.fromtimestamp(qex, TZ).date() <= TODAY
     if new_ex: want.append((0, k))
-    elif age >= args.refresh_days: want.append((1, k))
+    # each payer's own day of the week, so about a seventh are re-fetched each night instead of all at once
+    elif age >= args.refresh_days or (age >= 1 and zlib.crc32(k.encode()) % 7 == TODAY.weekday()): want.append((1, k))
 want.sort()
 todo = [k for _, k in want][:args.max_charts]
 print(f'{len(want)} charts due, fetching {len(todo)}')
