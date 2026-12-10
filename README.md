@@ -1,6 +1,6 @@
 # Covered Call Portfolio
 
-A dashboard for a portfolio of Canadian covered call ETFs, built on data from [coveredcalldirectory.com](https://coveredcalldirectory.com/).
+A dashboard for a portfolio of Canadian covered call ETFs, built on data from Yahoo Finance and fund providers.
 
 **https://coveredcallportfolio.com/** (GitHub Pages, custom domain set by the `CNAME` file) is the download page for the Windows app on the Microsoft Store (`index.html`, images in `site/`). The dashboard itself is `app/dashboard.html`: the desktop app downloads it from there, and opened in a web browser it sends visitors to the home page. (The repository is public, so this only keeps casual visitors on the download page.)
 
@@ -42,9 +42,10 @@ The app lives in `desktop/` (Electron). `.github/workflows/desktop.yml` builds t
 - `version.json` — for desktop apps v1.0.3 and older, which read it and `index.html`: it keeps their last build id so they keep their dashboard, and tells them a new app version is out
 - `src/build.py` — embeds `data/catalog.json` into the page and writes `app/dashboard.html`, `app/version.json` and `version.json`: `cd src && python3 build.py`
 - `desktop/` — the Windows app (`main.js`, `preload.js`); `npm install && npm start` runs it from source
-- `src/convert.py` — turns a raw directory snapshot into `data/catalog.json`
-- `data/catalog.json` — fund catalog snapshot (the directory's 484 funds plus any added by hand)
-- `data/extra-funds.json` — funds the directory doesn't list, added by hand from the provider's own site (Canadian Banc Corp., BK). `convert.py` and `build.py` merge them into the catalog, `src/prices.py` refreshes their prices and `src/extra_funds.py` adds each new distribution
+- `data/funds.json` — the funds we list, plus facts kept by hand (category, coverage, moneyness, leverage, website)
+- `src/funds.py` — rebuilds `data/catalog.json` from `data/funds.json` and Yahoo Finance each evening (names, distributions, yields, expense ratios, net assets)
+- `data/catalog.json` — the fund catalog the page embeds
+- `data/extra-funds.json` — funds added by hand with their own data from the provider's site (Canadian Banc Corp., BK). `funds.py` and `build.py` keep them in the catalog, `src/prices.py` refreshes their prices and `src/extra_funds.py` adds each new distribution
 - `data/tax-extra.json` — official tax breakdowns the yearly scraper doesn't collect (BK's, from its T5 filing on CDS); `build.py` lays them over `data/tax.json`
 
 Figures are indicative and for information only. They are not investment advice.

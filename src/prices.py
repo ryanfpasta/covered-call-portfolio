@@ -1,13 +1,13 @@
 """Refresh prices, 52-week ranges and the USD/CAD rate in ../data/catalog.json from Yahoo Finance.
 
 Usage:  python3 prices.py      (then run build.py)
-Also adds each fund's older distributions from Yahoo (distOlder: about 2 years back, before the directory's own
-record starts; the distribution calendar uses them). Also writes ../data/closes/<TICKER>.json (5 years of daily closes per fund, plus USDCAD.json), which the
+Also adds each fund's older distributions from Yahoo (distOlder: about 2 years back, before the catalog's own
+record starts, e.g. for funds added by hand; the distribution calendar uses them). Also writes ../data/closes/<TICKER>.json (5 years of daily closes per fund, plus USDCAD.json), which the
 holding editor reads to default a cost per share to the close on the purchase date the investor picks.
-Run after each trading day's close (about 4:25 PM Toronto, with later retries) by .github/workflows/refresh-data.yml. Distributions, MERs and the rest still come
-from coveredcalldirectory.com (convert.py), which doesn't allow downloads from GitHub's servers.
+Run after each trading day's close (about 4:25 PM Toronto, with later retries) by .github/workflows/refresh-data.yml. Distributions, expense ratios and the rest
+come from funds.py, which runs just before this.
 A fund's distribution yield is rescaled to the new price (latest distribution x payments per year
-over price, as the directory computes it). Nothing is written if fewer than 80% of prices came back.
+over price). Nothing is written if fewer than 80% of prices came back.
 """
 import datetime, glob, json, os, sys, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -98,9 +98,9 @@ def quote(f):
         time=when, session=ts[-1] if ts else None, hist=hist, older=older_dists(f, res))
 
 def older_dists(f, res):
-    """Distributions from before the directory's record starts, back to about 26 months ago, from Yahoo's dividend
+    """Distributions from before the catalog's record starts, back to about 26 months ago, from Yahoo's dividend
     events (ex-dates and amounts). Yahoo has no pay dates: each is the ex-date plus the fund's usual gap between
-    ex-date and pay date in the directory's record (payEst). Amounts are put on the directory's footing by the
+    ex-date and pay date in the catalog's record (payEst). Amounts are put on the record's footing by the
     median ratio over the ex-dates both sources have (this also covers units Yahoo reports in the other currency);
     a fund whose overlap doesn't agree gets none."""
     ev = ((res.get('events') or {}).get('dividends') or {}).values()
@@ -145,7 +145,7 @@ for f in funds:
     if not v: continue
     old = f.get('price')
     if old and f.get('currency') == 'USD' and FX and abs(old / v['price'] / FX - 1) < 0.04:
-        old = old / FX   # the directory lists some USD units (Cboe Canada .U) at a CAD price
+        old = old / FX   # an older catalog listed some USD units (Cboe Canada .U) at a CAD price
     if old and f.get('distributionYield') is not None:
         f['distributionYield'] = round(f['distributionYield'] * old / v['price'], 2)
     if v.get('older'): f['distOlder'] = v['older']

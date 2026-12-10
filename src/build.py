@@ -4,7 +4,7 @@ The website's home page (../index.html) is a hand-written download page for the 
 the dashboard itself lives at app/dashboard.html, which the desktop app (v1.0.4 and later) downloads.
 
 Usage:  python3 build.py [catalog.json]
-Default catalog: ../data/catalog.json (coveredcalldirectory.com export produced by convert.py).
+Default catalog: ../data/catalog.json (built from Yahoo Finance by funds.py).
 The catalog is the list of ALL available funds; the user's holdings are chosen inside the dashboard.
 
 Every build gets a build id (UTC time, e.g. 2026-11-29T18:05:00Z) written into the page's
@@ -23,7 +23,7 @@ src_path = os.path.join(here, 'dashboard.src.html')
 data_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, 'data', 'catalog.json')
 data = json.load(open(data_path, encoding='utf-8'))
 assert isinstance(data.get('funds'), list) and data['funds'], 'catalog has no funds'
-# funds the directory doesn't list (data/extra-funds.json), in case the catalog predates them
+# funds added by hand (data/extra-funds.json), in case the catalog predates them
 extra_path = os.path.join(root, 'data', 'extra-funds.json')
 if os.path.exists(extra_path):
     have = {f['ticker'] for f in data['funds']}
