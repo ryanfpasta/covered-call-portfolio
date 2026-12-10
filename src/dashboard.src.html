@@ -1297,7 +1297,7 @@ async function ensureSecurity(k){
 }
 // on start-up: today's prices and any new distributions for the added securities the portfolios hold
 async function refreshSecurities(){
-  const keys = Object.keys(STATE.securities).filter(k=>STATE.securities[k].universe);
+  const keys = Object.keys(STATE.securities).filter(k=>STATE.securities[k].universe);   // includes ones looked up on Yahoo
   if(!keys.length) return;
   const px = await fetch(UNI_URL + "prices.json?d=" + uniFresh()).then(r=>r.ok?r.json():null).catch(()=>null);
   let changed = false;
@@ -1305,8 +1305,9 @@ async function refreshSecurities(){
     const old = STATE.securities[k];
     let r = old;
     if(!px || (old.fetched||"") < (px.asOf||"")){   // newer details on the website
-      const j = await loadSecurity(k);
+      const j = old.yahooLive ? null : await loadSecurity(k);
       if(j){ r = {...j}; delete r.closes; }
+      else if(old.yahooLive && BRIDGE() && (old.fetched||"") < TODAY){ try{ r = await securityFromYahoo(old.yahoo); }catch(e){} }
     }
     const p = px && px.prices && px.prices[k];
     if(p && isNum(p[0]) && p[0]>0){
@@ -1318,6 +1319,58 @@ async function refreshSecurities(){
   if(changed){ saveState(); const y = window.scrollY; rebuild(); quiet = true; route(); quiet = false; window.scrollTo(0,y); if(editorOpen()) renderEditor(); }
 }
 // put a security from the wider list (or entered by hand) into the catalog, replacing an older copy
+/* ---- any Yahoo Finance ticker, looked up live: desktop app 1.0.5 and later (window.ccpDesktop.yahoo) ----
+   For a listing the nightly list doesn't have (another exchange, a new listing, a fund Yahoo's quote marks oddly).
+   The record is built the same way as src/universe.py builds the list's, and saved with the portfolios. */
+const BRIDGE = () => !!(window.ccpDesktop && typeof window.ccpDesktop.yahoo==="function");
+const yJSON = async path => JSON.parse(await window.ccpDesktop.yahoo(path));
+// Yahoo symbol -> our key: TSX/TSXV/Cboe Canada keep the TSX form (REI-UN.TO -> REI.UN, BCE-PA.TO -> BCE.PR.A), US gets .US
+function keyFromYahoo(sym){
+  sym = String(sym).toUpperCase(); const m = /^(.+)\.(TO|V|NE)$/.exec(sym);
+  if(m) return m[1].replace(/-P([A-Z0-9]+)$/,".PR.$1").replace(/-/g,".");
+  if(!/[.=^]/.test(sym)) return sym.replace(/-/g,".") + ".US";
+  return sym;
+}
+async function yahooSearch(q){
+  const j = await yJSON(`/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=10&newsCount=0&listsCount=0`);
+  return (j.quotes||[]).filter(x=>x.symbol && /^(EQUITY|ETF|MUTUALFUND|CLOSEDEND)$/.test(x.quoteType||""))
+    .map(x=>({sym:x.symbol, key:keyFromYahoo(x.symbol), name:x.longname||x.shortname||x.symbol, exch:x.exchDisp||x.exchange||"", type:x.typeDisp||x.quoteType}));
+}
+async function securityFromYahoo(sym, hint={}){
+  const j = await yJSON(`/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1d&events=div%7Csplit`);
+  const res = j && j.chart && j.chart.result && j.chart.result[0]; if(!res) throw new Error("not found");
+  const meta = res.meta||{}, px = meta.regularMarketPrice; if(!isNum(px) || !(px>0)) throw new Error("no price");
+  const dayOf = t => isoDay(new Date(t*1000)), add = (iso,n) => isoDay(new Date(Date.parse(iso+"T12:00:00")+n*864e5));
+  const divs = Object.values((res.events||{}).dividends||{}).filter(v=>isNum(v.amount)&&v.amount>0).map(v=>({ex:dayOf(v.date), amt:v.amount})).sort((a,b)=>a.ex.localeCompare(b.ex));
+  if(!divs.length) throw new Error("no distributions");
+  const ts = res.timestamp||[], cl = (((res.indicators||{}).quote||[])[0]||{}).close||[];
+  const closes = ts.map((t,i)=>[t?dayOf(t):null, cl[i]]).filter(([d,c])=>d && isNum(c));
+  const year = closes.filter(([d])=>Date.parse(TODAY)-Date.parse(d) <= 365*864e5).map(([,c])=>c);
+  const recent = divs.filter(d=>Date.parse(TODAY)-Date.parse(d.ex) <= 380*864e5).length;
+  const span = (Date.parse(divs[divs.length-1].ex)-Date.parse(divs[0].ex))/864e5;
+  const n = recent>=2 && span>=330 ? recent : divs.length>1 ? 365/(span/(divs.length-1)) : 1;
+  const ppy = [52,24,12,4,2,1].reduce((b,k)=>Math.abs(k-n)<Math.abs(b-n)?k:b, 12);
+  const freq = Object.keys(PERIODS).find(k=>PERIODS[k]===ppy);
+  const type = String(meta.instrumentType||hint.type||"");
+  const kind = /ETF/i.test(type) || /\bETF\b/.test(hint.name||"") ? "ETF" : /MUTUAL|fund/i.test(type) ? "Fund" : /\.PR\./.test(keyFromYahoo(sym)) ? "Preferred share" : /\.UN$/.test(keyFromYahoo(sym)) ? "Trust units" : "Stock";
+  const lag = kind==="Stock"||kind==="Preferred share"||kind==="Trust units" ? 15 : 5;
+  const latest = divs[divs.length-1].amt;
+  const dists = divs.map(d=>({exDate:d.ex, payDate:add(d.ex,lag), amount:+d.amt.toFixed(6), projected:false, payEst:true}));
+  let last = divs[divs.length-1].ex;
+  for(let i=0;i<(ppy>=12?3:ppy>=4?2:1);i++){ last = add(last, Math.round(365/ppy)); dists.push({exDate:last, payDate:add(last,lag), amount:latest, projected:true, payEst:true}); }
+  dists.sort((a,b)=>b.exDate.localeCompare(a.exDate));
+  const ccy = String(meta.currency||"USD").toUpperCase()==="CAD" ? "CAD" : "USD";
+  const key = keyFromYahoo(sym);
+  return {ticker:key, symbol:key.replace(/\.US$/,""), name:meta.longName||hint.name||meta.shortName||sym, provider:kind, exchange:hint.exch||meta.fullExchangeName||meta.exchangeName||"",
+    category:kind, sectors:[kind], kind, currency:ccy, price:+px.toFixed(4),
+    prevClose: closes.length>1 ? closes[closes.length-2][1] : null,
+    wkHigh: year.length ? Math.max(...year, px) : meta.fiftyTwoWeekHigh, wkLow: year.length ? Math.min(...year, px) : meta.fiftyTwoWeekLow,
+    priceDate: meta.regularMarketTime ? dayOf(meta.regularMarketTime) : null,
+    distributionYield: Math.round(latest*ppy/px*1e4)/100, mer:null, aum:null, aumCurrency:ccy,
+    frequency:freq, latestDist:latest, website:`https://finance.yahoo.com/quote/${encodeURIComponent(sym)}/`, url:`https://finance.yahoo.com/quote/${encodeURIComponent(sym)}/`,
+    sourceName:"Yahoo Finance", yahoo:sym, tv:String(sym).replace(/\.(TO|V|NE)$/,"").replace(/-/g,"."), universe:true, yahooLive:true, payLag:lag,
+    distributions:dists, fetched:TODAY};
+}
 const SEC_RAW = new Map();   // the record each added security was registered from, as saved with the portfolios
 // save a copy of an added security with the portfolios once one holds it
 function keepSecurity(t){ const r = SEC_RAW.get(String(t).toUpperCase()); if(r) STATE.securities[String(t).toUpperCase()] = r; }
@@ -2556,11 +2609,25 @@ function renderResults(){
       <span class="pv">${mark(f.provider,q)}${isNum(f.mer)?` · MER ${fmt.pct(f.mer,2)}`:""}${f.category&&f.category!==f.provider?` · ${esc(f.category)}`:""}</span></button></li>`; }).join("")
       + (r.total>resItems.length?`<li class="res-more">${r.total-resItems.length} more match${r.total-resItems.length===1?"":"es"}; keep typing to narrow</li>`:"")
     : `<li class="res-empty">Nothing matches “${esc(q)}”${UNI?"":uniLoading?" yet (still loading stocks and ETFs)":" (the list of stocks and ETFs couldn’t load: are you offline?)"}.</li>`;
+  // desktop app 1.0.5+: also ask Yahoo Finance, for listings neither list has
+  if(BRIDGE()){
+    clearTimeout(yT); const asked = q;
+    yT = setTimeout(async()=>{
+      let list = []; try{ list = await yahooSearch(asked); }catch(e){ return; }
+      if(drQ.value.trim()!==asked || !editorOpen()) return;
+      const shown = new Set(resItems.map(f=>String(f.ticker).toUpperCase()));
+      list = list.filter(x=>!shown.has(x.key) && !byTicker.has(x.key)).slice(0,6);
+      if(!list.length) return;
+      drRes.querySelector(".res-empty")?.remove();
+      drRes.insertAdjacentHTML("beforeend", `<li class="res-more">More from Yahoo Finance</li>` + list.map(x=>`<li><button class="res" data-yadd="${esc(x.sym)}" data-yname="${esc(x.name)}" data-yexch="${esc(x.exch)}" data-ytype="${esc(x.type)}" tabindex="-1">
+        <span class="t">${esc(x.key)}</span><span class="nm">${esc(x.name)}</span><span class="y num"><small>${esc(x.type)}</small></span><span class="pv">${esc(x.exch)} · Yahoo ${esc(x.sym)}</span></button></li>`).join(""));
+    }, 350);
+  }
   // not in either list: enter it by hand
   const Q = q.toUpperCase(), mine = byTicker.get(Q);
   if(mine && mine.userEntered)
     drRes.innerHTML += `<li class="res-more"><button class="btn sm" data-manual="${esc(Q)}">Edit ${esc(Q)}…</button> change the price or distribution you entered</li>`;
-  else if(SEC_KEY_RE.test(Q) && !mine && !(UNI && UNI.rows.some(f=>f.ticker===Q || f.ticker===Q+".US")))
+  else if(!resItems.length && SEC_KEY_RE.test(Q) && !mine && !(UNI && UNI.rows.some(f=>f.ticker===Q || f.ticker===Q+".US")))
     drRes.innerHTML += `<li class="res-more"><button class="btn sm" data-manual="${esc(Q)}">Add ${esc(Q)} by hand…</button> not listed? Enter its price and distribution yourself</li>`;
   if(activeRes>=0) drQ.setAttribute("aria-activedescendant","res-0"); else drQ.removeAttribute("aria-activedescendant");
 }
@@ -2607,11 +2674,20 @@ drQ.addEventListener("keydown", e=>{
 });
 drRes.addEventListener("mousedown", e=>e.preventDefault()); // keep focus in the search box
 drRes.addEventListener("click", e=>{
+  const y = e.target.closest("[data-yadd]");
+  if(y){ (async()=>{
+    toast(`Getting ${y.dataset.yadd} from Yahoo Finance…`);
+    try{ const r = await securityFromYahoo(y.dataset.yadd, {name:y.dataset.yname, exch:y.dataset.yexch, type:y.dataset.ytype});
+      if(!byTicker.has(r.ticker) || byTicker.get(r.ticker).yahooLive) registerSecurity(r);
+      addFund(r.ticker); }
+    catch(err){ toast(/no distributions/.test(err.message) ? `${y.dataset.yadd} hasn’t paid a distribution in the last 2 years, so it can’t be added` : `Couldn’t get ${y.dataset.yadd} from Yahoo Finance. Try again in a moment`); }
+  })(); return; }
   const m = e.target.closest("[data-manual]"); if(m){ const f = byTicker.get(m.dataset.manual); openManual(m.dataset.manual, f && f.userEntered ? f : null); return; }
   const b=e.target.closest("[data-add]"); if(b && b.getAttribute("aria-disabled")!=="true") addFund(b.dataset.add); });
 /* a security that isn't in either list (e.g. a foreign or over-the-counter listing): the investor enters its
    price and distribution, and estimates repeat that payment. Saved with the portfolios; edit by entering it again. */
 const drManual = document.getElementById("drManual");
+let yT = 0;
 function openManual(t, prev){
   const f = prev || byTicker.get(t) || {};
   const ccy = f.currency || HOME(), freq = f.frequency || "Monthly";
@@ -2700,6 +2776,12 @@ const CLOSES_URL = SITE_ROOT + "data/closes/";
 const closesCache = new Map();
 function loadCloses(name){
   const sf = byTicker.get(name);   // a security from the wider list: its closes are in its own file
+  if(sf && sf.yahooLive) return BRIDGE() ? yJSON(`/v8/finance/chart/${encodeURIComponent(sf.yahoo)}?range=5y&interval=1d`).then(j=>{
+    const r = j.chart.result[0], ts = r.timestamp||[], cl = r.indicators.quote[0].close||[];
+    const rows = ts.map((t,i)=>[isoDay(new Date(t*1000)), cl[i]]).filter(x=>isNum(x[1])); if(!rows.length) return null;
+    const d0 = Date.parse(rows[0][0]+"T00:00:00Z");
+    return {ccy:sf.currency, from:rows[0][0], days:rows.map(x=>Math.round((Date.parse(x[0]+"T00:00:00Z")-d0)/864e5)), close:rows.map(x=>x[1])};
+  }).catch(()=>null) : Promise.resolve(null);
   if(sf && sf.universe) return loadSecurity(name).then(j=>j && j.closes && Array.isArray(j.closes.days) ? j.closes : null);
   if(!closesCache.has(name)) closesCache.set(name, fetch(CLOSES_URL + encodeURIComponent(name) + ".json?d=" + encodeURIComponent(DATA.asOf||""))
     .then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{ if(!j) closesCache.delete(name); return j; }));
