@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T02:21:52Z">
+<meta name="ccp-build" content="2026-12-10T02:25:43Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2801,20 +2801,23 @@ function moveFund(t, d){
 }
 function searchCatalog(q, limit=8){
   q = q.trim().toLowerCase(); if(!q) return {items:[], total:0};
+  /* Ticker matches first (exact, starts with, contains), then names: a name that starts with what was typed
+     ("Microsoft" -> Microsoft Corporation) ahead of one that only mentions it ("Harvest Microsoft ... ETF").
+     A US listing (KEY.US) matches its plain ticker as exactly as a Canadian one. Ties: the company's own shares
+     (a stock, the shortest name) first, then the covered call funds, then the larger fund. */
+  const words = q.split(/\s+/).filter(Boolean);
+  const nameScore = n0 => { const n = n0.replace(/^the /,""); return n.startsWith(q) ? 50 : n.includes(" "+q) ? 42 : n.includes(q) ? 34
+    : words.length>1 && words.every(w=>n.includes(w)) ? 30 : 0; };
+  const score = (f, t) => t===q||f._lcT===q ? 100 : t.startsWith(q) ? 80 : t.includes(q) ? 60 : nameScore(f._lcN) || (f._lcP.includes(q) ? 25 : 0);
+  const stockish = f => /^(Stock|Trust units)$/.test(f.kind||"") || f.strategy==="Underlying Equity" ? 1 : 0;
   const scored = [];
-  for(const f of CATALOG){
-    const s = f._lcT===q?100 : f._lcT.startsWith(q)?80 : f._lcT.includes(q)?60 : (f._lcN.startsWith(q)||f._lcN.includes(" "+q))?45 : f._lcN.includes(q)?35 : f._lcP.includes(q)?25 : 0;
-    if(s) scored.push([s,f]);
-  }
-  // the wider list of stocks, ETFs and trusts (once loaded): same scoring, a step behind the covered call funds;
-  // a US listing (KEY.US) matches its plain ticker as exactly as a Canadian one
+  for(const f of CATALOG){ const s = score(f, f._lcT); if(s) scored.push([s,f]); }
   if(UNI) for(const f of UNI.rows){
     if(byTicker.has(f.ticker)) continue;
-    const t = f._lcT.endsWith(".us") ? f._lcT.slice(0,-3) : f._lcT;
-    const s = (t===q||f._lcT===q)?99 : t.startsWith(q)?79 : t.includes(q)?58 : (f._lcN.startsWith(q)||f._lcN.includes(" "+q))?44 : f._lcN.includes(q)?33 : 0;
-    if(s) scored.push([s,f]);
+    const s = score(f, f._lcT.endsWith(".us") ? f._lcT.slice(0,-3) : f._lcT); if(s) scored.push([s - (s>=60?1:0), f]);   // a catalog fund wins a ticker tie
   }
-  scored.sort((a,b)=>b[0]-a[0] || (b[1]._stub?0:1)-(a[1]._stub?0:1) || (b[1].aum||0)-(a[1].aum||0) || a[1].ticker.length-b[1].ticker.length);
+  scored.sort((a,b)=>b[0]-a[0] || (b[0]<60 ? stockish(b[1])-stockish(a[1]) || a[1]._lcN.length-b[1]._lcN.length : 0)
+    || (b[1]._stub?0:1)-(a[1]._stub?0:1) || (b[1].aum||0)-(a[1].aum||0) || a[1].ticker.length-b[1].ticker.length);
   return {items:scored.slice(0,limit).map(x=>x[1]), total:scored.length};
 }
 const mark = (text, q) => { const t=String(text||""), i=t.toLowerCase().indexOf(q.toLowerCase()); return !q||i<0?esc(t):esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+q.length))+"</mark>"+esc(t.slice(i+q.length)); };
