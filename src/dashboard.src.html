@@ -1169,9 +1169,10 @@ const TODAY = isoDay(new Date());
 let PRICES_AT = DATA.updated && !isNaN(Date.parse(DATA.updated)) ? new Date(DATA.updated) : null;
 // the trading day the prices are for (live prices move it forward)
 let MKT_DAY = DATA.asOf || TODAY;
-/* Live prices (see "live prices" near the end): only in desktop app v1.0.5+, which can reach Yahoo Finance. */
-const LIVE = {on: !!(window.ccpDesktop && typeof window.ccpDesktop.yahoo==="function"),
-  fetchedAt:0, fullAt:0, quoteTime:0, busy:false, failing:false, pending:false};
+/* Live prices (see "live prices" near the end): desktop app v1.0.5+ asks Yahoo Finance itself ("app");
+   older copies and browsers read the intraday file the website publishes every few minutes ("feed"). */
+const LIVE = {on: true, src: (window.ccpDesktop && typeof window.ccpDesktop.yahoo==="function") ? "app" : "feed",
+  feedAt:0, fetchedAt:0, fullAt:0, quoteTime:0, busy:false, failing:false, pending:false};
 let TV_KEEP = null;   // the TradingView chart kept across a live-price repaint
 let DATA_AGE = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(MKT_DAY))/864e5));   // days
 const pricesAsOf = (short) => PRICES_AT
@@ -1665,7 +1666,7 @@ const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let quiet = false;           // true while re-rendering after an edit: skip entrance animations
 let reduceMotion = prefersReduced;
 function renderFootSrc(){ document.getElementById("footSrc").innerHTML =
-  `Fund data from ${esc(DATA.source||"Yahoo Finance")} and fund providers' published documents, prices as of ${esc(pricesAsOf())}${LIVE.on?" (live prices from Yahoo Finance, delayed about 15 minutes)":""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
+  `Fund data from ${esc(DATA.source||"Yahoo Finance")} and fund providers' published documents, prices as of ${esc(pricesAsOf())}${LIVE.quoteTime?` (live prices from Yahoo Finance, delayed about ${LIVE.src==="app"?15:20} minutes)`:""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
 
 // CAD/USD switches (header, fund page, chart): one choice for the whole app
 document.addEventListener("click", e=>{
@@ -1936,7 +1937,7 @@ function positionsSection(){
       <p>Prices as of ${esc(pricesAsOf())}, in ${DISP()}${P.hasUSD?` (converted at ${FX.toFixed(4)} CAD per USD)`:""}. ${costNote()}</p></div>
       <button class="btn" data-edit>Edit shares &amp; ${cost()}</button></div>
     <div class="card metrics pos-strip rise">
-      <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(P.totalValue,0)}</div><div class="d ${gainCls(P.day.pct)}" title="Change since the previous trading day’s close${LIVE.on?"":", from the last daily price refresh"}">${isNum(P.day.pct)?`${signMoney(P.day.change)} (${signPct(P.day.pct,2)}) ${MKT_DAY===TODAY?"today":"on "+esc(fmt.date(MKT_DAY))}`:`${word(P.holdings.filter(h=>h.shares).length)} position${P.holdings.filter(h=>h.shares).length===1?"":"s"}`}</div></div>
+      <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(P.totalValue,0)}</div><div class="d ${gainCls(P.day.pct)}" title="Change since the previous trading day’s close${LIVE.quoteTime?"":", from the last daily price refresh"}">${isNum(P.day.pct)?`${signMoney(P.day.change)} (${signPct(P.day.pct,2)}) ${MKT_DAY===TODAY?"today":"on "+esc(fmt.date(MKT_DAY))}`:`${word(P.holdings.filter(h=>h.shares).length)} position${P.holdings.filter(h=>h.shares).length===1?"":"s"}`}</div></div>
       <div class="metric"><div class="k">${COST()}</div><div class="v num">${B.n?fmt.money(B.cost,0):"—"}</div><div class="d">${B.n===B.of?"All holdings":B.n?`${word(B.n)} of ${word(B.of)} holdings`:"Not entered"}</div></div>
       <div class="metric"><div class="k">Unrealized gain/loss</div><div class="v num ${gainCls(B.n?B.gain:null)}">${B.n?signMoney(B.gain):"—"}</div><div class="d ${gainCls(B.gainPct)}">${B.n?signPct(B.gainPct):"Needs book cost"}</div></div>
       <div class="metric"><div class="k">Annual income</div><div class="v num">${fmt.money(P.annualIncome,0)}</div><div class="d">${fmt.money(P.annualIncome/12,0)} a month, projected</div></div>
@@ -3882,7 +3883,7 @@ document.getElementById("navSearch").addEventListener("click", openPalette);
   document.addEventListener("click", e=>{ if(!e.target.closest(".skin-wrap")) open(false); });
 })();
 
-/* ============ live prices (desktop app v1.0.5+) ============
+/* ============ live prices (desktop app v1.0.5+ directly; older copies and browsers through feedTick) ============
    While the Toronto market is open (Mon–Fri, 9:30 AM–4 PM Eastern, and 20 minutes after, for the delayed
    final trades), the app asks Yahoo Finance for delayed quotes (about 15 minutes behind):
    every minute for the funds held in any portfolio, every 10 minutes for the whole catalogue.
@@ -3897,8 +3898,10 @@ function liveBadge(){
   if(!LIVE.on || !LIVE.quoteTime) return "";
   const at = new Date(LIVE.quoteTime*1000).toLocaleTimeString(US()?"en-US":"en-CA",{hour:"numeric",minute:"2-digit"});
   if(marketOpen()){
-    const paused = LIVE.failing || Date.now()-LIVE.fetchedAt > 3*LIVE_EVERY;
-    return ` <span class="dl-live${paused?" paused":""}" title="${paused?"Can’t reach Yahoo Finance right now: showing the last prices received. It keeps trying.":"Prices from Yahoo Finance, delayed about 15 minutes, refreshed every minute while the market is open"}"><i></i>${paused?"Paused":"Live"} ${esc(at)}</span>`;
+    const paused = LIVE.src==="app" ? LIVE.failing || Date.now()-LIVE.fetchedAt > 3*LIVE_EVERY
+      : LIVE.failing || Date.now()-LIVE.fetchedAt > 3*FEED_EVERY || Date.now()-LIVE.feedAt*1000 > 25*60e3;
+    const how = LIVE.src==="app" ? "delayed about 15 minutes, refreshed every minute" : "delayed about 20 minutes, refreshed every few minutes";
+    return ` <span class="dl-live${paused?" paused":""}" title="${paused?"Can’t get new prices right now: showing the last prices received. It keeps trying.":`Prices from Yahoo Finance, ${how} while the market is open`}"><i></i>${paused?"Paused":"Live"} ${esc(at)}</span>`;
   }
   return ` <span class="dl-live paused" title="Market closed. Prices update every minute while the Toronto market is open."><i></i>${MKT_DAY===TODAY?"Close "+esc(at):"Last "+esc(fmt.date(MKT_DAY))}</span>`;
 }
@@ -3939,6 +3942,7 @@ function heldTickers(){ const set = new Set(); (STATE.portfolios||[]).forEach(p=
 async function liveTick(force){
   if(!LIVE.on || LIVE.busy) return;
   if(!force && (document.hidden || !marketOpen())) return;
+  if(LIVE.src==="feed") return feedTick(force);
   const now = Date.now(), full = force || now - LIVE.fullAt >= LIVE_FULL_EVERY;
   if(!force && !full && now - LIVE.fetchedAt < LIVE_EVERY - 5e3) return;
   const held = heldTickers();
@@ -3952,15 +3956,41 @@ async function liveTick(force){
     if(isNum(r) && r>1 && r<2 && r!==FX){ FX = r; changed++; }
     bySym.forEach((f,sym)=>{ if(applyQuote(f, res[sym])) changed++; });
     LIVE.fetchedAt = Date.now(); if(full) LIVE.fullAt = LIVE.fetchedAt; LIVE.failing = false;
-    if(LIVE.quoteTime){
-      PRICES_AT = new Date(LIVE.quoteTime*1000);
-      const d = torontoDay(LIVE.quoteTime*1000); if(d > MKT_DAY) MKT_DAY = d;
-      DATA_AGE = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(MKT_DAY))/864e5));
-    }
-    renderFootSrc();
-    if(changed) liveRepaint(); else renderDateline();
+    afterQuotes(changed);
   }catch(e){ LIVE.failing = true; renderDateline(); }
   finally{ LIVE.busy = false; }
+}
+/* Without the app's Yahoo bridge (desktop app 1.0.4, or a browser): the intraday file the website publishes
+   every few minutes while the market is open (src/live.py, on the live-prices branch; any origin may read it). */
+const FEED_URL = "https://raw.githubusercontent.com/ryanfpasta/covered-call-portfolio/live-prices/live.json";
+const FEED_EVERY = 2*60e3;
+async function feedTick(force){
+  const now = Date.now();
+  if(!force && now - LIVE.fetchedAt < FEED_EVERY - 5e3) return;
+  LIVE.busy = true;
+  try{
+    const r = await fetch(FEED_URL + "?t=" + Math.floor(now/60e3), {cache:"no-store"});
+    if(!r.ok) throw new Error("feed " + r.status);
+    const j = await r.json();
+    LIVE.fetchedAt = Date.now(); LIVE.failing = false;
+    if(!j || !j.q || !isNum(j.at) || j.at <= LIVE.feedAt){ renderDateline(); return; }
+    LIVE.feedAt = j.at;
+    let changed = 0;
+    if(isNum(j.fx) && j.fx>1 && j.fx<2 && j.fx!==FX){ FX = j.fx; changed++; }
+    CATALOG.forEach(f=>{ const q = j.q[String(f.ticker).toUpperCase()];
+      if(q && applyQuote(f, {close:[q[0]], timestamp:[q[1]], chartPreviousClose:q[2]})) changed++; });
+    afterQuotes(changed);
+  }catch(e){ LIVE.failing = !!LIVE.quoteTime; renderDateline(); }
+  finally{ LIVE.busy = false; }
+}
+function afterQuotes(changed){
+  if(LIVE.quoteTime){
+    PRICES_AT = new Date(LIVE.quoteTime*1000);
+    const d = torontoDay(LIVE.quoteTime*1000); if(d > MKT_DAY) MKT_DAY = d;
+    DATA_AGE = Math.max(0, Math.round((Date.parse(TODAY) - Date.parse(MKT_DAY))/864e5));
+  }
+  renderFootSrc();
+  if(changed) liveRepaint(); else renderDateline();
 }
 // Redraw the open page with the new prices, unless the person is in the middle of something
 // (typing, the editor, search or settings open, selecting text): then wait and redraw afterwards.
