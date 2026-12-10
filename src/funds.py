@@ -86,7 +86,7 @@ def provider_of(q, s, name, kind):
     fam = (q.get('fundFamily') or (s.get('fundProfile') or {}).get('family') or '') + ' | ' + name
     for pat, short in FAMILY:
         if re.search(pat, fam, re.I): return short
-    return (q.get('fundFamily') or name.split()[0]).split(' Inc')[0].strip()
+    return (q.get('fundFamily') or (name.split() or [''])[0]).split(' Inc')[0].strip()
 
 CATS = [  # first match wins; name keywords -> category
     (r'bitcoin|ether(eum)?\b|crypto|solana|\bxrp\b|blockchain', 'Cryptocurrency'),
