@@ -55,6 +55,12 @@ pkg = os.path.join(root, 'desktop', 'package.json')
 if os.path.exists(pkg):
     version['app'] = json.load(open(pkg, encoding='utf-8'))['version']
     version['appUrl'] = 'https://apps.microsoft.com/detail/9MZWH4NM1393'  # Microsoft Store page
+# the version the Microsoft Store has published: Store copies (v1.0.7+) offer an update on start-up when it's
+# newer than theirs. Bump store/live-version.json only once Partner Center shows the new version live.
+live = os.path.join(root, 'store', 'live-version.json')
+if os.path.exists(live):
+    version['storeApp'] = json.load(open(live, encoding='utf-8'))['version']
+    version['app'] = version['storeApp']  # installer copies are sent to the Store page too, so only offer what it has
 json.dump(version, open(os.path.join(root, 'app', 'version.json'), 'w', encoding='utf-8'), indent=2)
 # for desktop apps v1.0.3 and older (see above): their last dashboard build, plus the newest app version
 LEGACY_BUILD = '2026-12-03T04:25:23Z'
