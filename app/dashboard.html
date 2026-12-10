@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T17:36:40Z">
+<meta name="ccp-build" content="2026-12-10T17:42:17Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1235,7 +1235,7 @@ let PRICES_AT = DATA.updated && !isNaN(Date.parse(DATA.updated)) ? new Date(DATA
 // the trading day the prices are for (live prices move it forward)
 let MKT_DAY = DATA.asOf || TODAY;
 /* Live prices (see "live prices" near the end): desktop app v1.0.5+ asks Yahoo Finance itself ("app");
-   older copies and browsers read the intraday file the website publishes every few minutes ("feed"). */
+   older copies and browsers read the intraday file the website publishes every minute ("feed"). */
 const LIVE = {on: true, src: (window.ccpDesktop && typeof window.ccpDesktop.yahoo==="function") ? "app" : "feed",
   feedAt:0, fetchedAt:0, fullAt:0, quoteTime:0, busy:false, failing:false, pending:false};
 let TV_KEEP = null;   // the TradingView chart kept across a live-price repaint
@@ -1731,7 +1731,7 @@ const prefersReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let quiet = false;           // true while re-rendering after an edit: skip entrance animations
 let reduceMotion = prefersReduced;
 function renderFootSrc(){ document.getElementById("footSrc").innerHTML =
-  `Fund data from ${esc(DATA.source||"Yahoo Finance")} and fund providers' published documents, prices as of ${esc(pricesAsOf())}${LIVE.quoteTime?` (live prices from Yahoo Finance, delayed about ${LIVE.src==="app"?15:20} minutes)`:""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
+  `Fund data from ${esc(DATA.source||"Yahoo Finance")} and fund providers' published documents, prices as of ${esc(pricesAsOf())}${LIVE.quoteTime?` (live prices from Yahoo Finance, delayed up to about 15 minutes)`:""} · USD/CAD ${FX.toFixed(4)} · ${CATALOG.length} funds catalogued`; }
 
 // CAD/USD switches (header, fund page, chart): one choice for the whole app
 document.addEventListener("click", e=>{
@@ -4057,7 +4057,7 @@ function liveBadge(){
   if(marketOpen()){
     const paused = LIVE.src==="app" ? LIVE.failing || Date.now()-LIVE.fetchedAt > 3*LIVE_EVERY
       : LIVE.failing || Date.now()-LIVE.fetchedAt > 3*FEED_EVERY || Date.now()-LIVE.feedAt*1000 > 25*60e3;
-    const how = LIVE.src==="app" ? "delayed about 15 minutes, refreshed every minute" : "delayed about 20 minutes, refreshed every few minutes";
+    const how = "delayed up to about 15 minutes, refreshed every minute";
     return ` <span class="dl-live${paused?" paused":""}" title="${paused?"Can’t get new prices right now: showing the last prices received. It keeps trying.":`Prices from Yahoo Finance, ${how} while the market is open`}"><i></i>${paused?"Paused":"Live"} ${esc(at)}</span>`;
   }
   return ` <span class="dl-live paused" title="Market closed. Prices update every minute while the Toronto market is open."><i></i>${MKT_DAY===TODAY?"Close "+esc(at):"Last "+esc(fmt.date(MKT_DAY))}</span>`;
@@ -4103,6 +4103,7 @@ async function liveTick(force){
   const now = Date.now(), full = force || now - LIVE.fullAt >= LIVE_FULL_EVERY;
   if(!force && !full && now - LIVE.fetchedAt < LIVE_EVERY - 5e3) return;
   const held = heldTickers();
+  if(currentTicker) held.add(String(currentTicker).toUpperCase());   // the fund page that's open, held or not
   const funds = CATALOG.filter(f => full || held.has(String(f.ticker).toUpperCase()));
   const bySym = new Map(funds.map(f=>[yahooSym(f), f]));
   LIVE.busy = true;
@@ -4118,15 +4119,19 @@ async function liveTick(force){
   finally{ LIVE.busy = false; }
 }
 /* Without the app's Yahoo bridge (desktop app 1.0.4, or a browser): the intraday file the website publishes
-   every few minutes while the market is open (src/live.py, on the live-prices branch; any origin may read it). */
+   every minute while the market is open (src/live.py, on the live-prices branch; any origin may read it). */
 const FEED_URL = "https://raw.githubusercontent.com/ryanfpasta/covered-call-portfolio/live-prices/live.json";
-const FEED_EVERY = 2*60e3;
+const FEED_API = "https://api.github.com/repos/ryanfpasta/covered-call-portfolio/contents/live.json?ref=live-prices";
+const FEED_EVERY = 60e3;
 async function feedTick(force){
   const now = Date.now();
   if(!force && now - LIVE.fetchedAt < FEED_EVERY - 5e3) return;
   LIVE.busy = true;
   try{
-    const r = await fetch(FEED_URL + "?t=" + Math.floor(now/60e3), {cache:"no-store"});
+    // GitHub's API serves the newest copy (an unchanged one comes back as 304, which doesn't count against
+    // its hourly limit); raw.githubusercontent.com can be up to 5 minutes old, so it is only the fallback.
+    let r = await fetch(FEED_API, {cache:"no-cache", headers:{Accept:"application/vnd.github.raw"}}).catch(()=>null);
+    if(!r || !r.ok) r = await fetch(FEED_URL, {cache:"no-cache"});
     if(!r.ok) throw new Error("feed " + r.status);
     const j = await r.json();
     LIVE.fetchedAt = Date.now(); LIVE.failing = false;
