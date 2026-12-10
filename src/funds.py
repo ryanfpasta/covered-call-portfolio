@@ -195,7 +195,8 @@ def infer_ppy(exdates):
     """Payments a year, from the median gap between the latest ex-dates (robust to a missed or extra payment).
     None with fewer than two payments."""
     if len(exdates) < 2: return None
-    gaps = sorted((b - a).days for a, b in zip(exdates[-13:], exdates[-12:]))
+    tail = exdates[-13:]
+    gaps = sorted((b - a).days for a, b in zip(tail, tail[1:]))
     g = gaps[len(gaps) // 2]
     return 52 if g <= 10 else 24 if g <= 21 else 12 if g <= 45 else 4 if g <= 135 else 2 if g <= 250 else 1
 
@@ -329,6 +330,7 @@ print(f'wrote {args.out}: {len(funds)} funds')
 
 # ---------------------------------------------------------------- optional comparison with an older catalog
 if args.check:
+    holey = []
     ref = {f['ticker']: f for f in load(args.check, {'funds': []})['funds']}
     def rel(a, b): return abs(a - b) / max(abs(b), 1e-9)
     stats = {k: [0, 0, 0] for k in ('mer', 'aum', 'frequency', 'latestDist', 'yield', 'dists', 'inception', 'category')}
@@ -358,6 +360,9 @@ if args.check:
                     not any(near(d['exDate'], m['exDate']) and rel(m['amount'], d['amount']) <= 0.02 for m in mine)]
             paygap = [abs((datetime.date.fromisoformat(m['payDate']) - datetime.date.fromisoformat(d['payDate'])).days)
                       for d in theirs for m in mine if d.get('payDate') and near(d['exDate'], m['exDate'])]
+            past = [d for d in theirs if d['exDate'] <= TODAY.isoformat() and d['exDate'] >= (mine[-1]['exDate'] if mine else '9')]
+            holes = [d for d in past if not any(near(d['exDate'], m['exDate']) for m in mine)]
+            if holes: holey.append(f"{f['ticker']} {len(holes)}/{len(past)}")
             if not miss: stats['dists'][1] += 1
             else: bad['dists'].append(f'{f["ticker"]}: {len(miss)}/{len(theirs)} differ, e.g. {miss[0]["exDate"]} {miss[0]["amount"]}')
             f['_paygap'] = statistics.median(paygap) if paygap else None
@@ -376,5 +381,6 @@ if args.check:
         print(f'  {k:11s} {n:4d} compared, {ok:4d} agree, {miss:4d} missing, {n - ok - miss:4d} differ')
     gaps = [f['_paygap'] for f in funds if f.get('_paygap') is not None]
     print(f'  pay dates: median |gap| {statistics.median(gaps) if gaps else "-"} days; exact {sum(1 for x in gaps if x == 0)}, within 3 days {sum(1 for x in gaps if x <= 3)} of {len(gaps)}')
+    print(f'\nYahoo missing past payments the old record has: {len(holey)} funds:', ', '.join(holey))
     for k, v in bad.items():
         print(f'\n{k} differences ({len(v)}):'); [print('   ', x) for x in v[:40]]
