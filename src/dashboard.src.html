@@ -3833,13 +3833,18 @@ document.getElementById("navSearch").addEventListener("click", openPalette);
   let cur = ""; try{ const s = localStorage.getItem(KEY); if(SKINS.some(k=>k.id===s)) cur = s; }catch(e){}
   apply(cur);
   const REGIONS = [{id:"CA", name:"Canada", note:"Amounts in CAD, Canadian tax breakdowns"}, {id:"US", name:"United States", note:"Amounts in USD, US wording"}];
-  const dataItem = () => { if(!SYNC_OK) return ""; let i = {}; try{ i = DESKTOP.info()||{}; }catch(e){}
-    return `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Your data</div><button class="skin-opt" role="menuitem" data-sync="1"><span class="sw flag" aria-hidden="true">⇄</span><span class="nm">Use on more than one computer<small>${i.custom ? "Shared folder: " + esc(i.dataDir||"") : "Saved on this computer only"}</small></span></button>`; };
+  const dataItem = () => { let i = {}; if(SYNC_OK) try{ i = DESKTOP.info()||{}; }catch(e){}
+    return `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Your data</div>`
+      + `<button class="skin-opt" role="menuitem" data-io="export"><span class="sw flag" aria-hidden="true">↓</span><span class="nm">Export portfolios<small>Save every portfolio and tax breakdown to a file</small></span></button>`
+      + `<button class="skin-opt" role="menuitem" data-io="import"><span class="sw flag" aria-hidden="true">↑</span><span class="nm">Import portfolios<small>Add portfolios from an exported file</small></span></button>`
+      + (SYNC_OK ? `<button class="skin-opt" role="menuitem" data-sync="1"><span class="sw flag" aria-hidden="true">⇄</span><span class="nm">Use on more than one computer<small>${i.custom ? "Shared folder: " + esc(i.dataDir||"") : "Saved on this computer only"}</small></span></button>` : ""); };
   const draw = () => { menu.innerHTML = `<div class="hd">I invest from</div>` + REGIONS.map(r=>`<button class="skin-opt" role="menuitemradio" aria-checked="${r.id===REGION}" data-region="${r.id}"><span class="sw flag" aria-hidden="true">${r.id}</span><span class="nm">${r.name}<small>${r.note}</small></span></button>`).join("") + `<div class="hd" style="margin-top:6px;border-top:1px solid var(--rule);padding-top:12px">Look</div>` + SKINS.map(k=>`<button class="skin-opt" role="menuitemradio" aria-checked="${k.id===cur}" data-skin="${k.id}"><span class="sw">${k.sw.map(c=>`<i style="background:${c}"></i>`).join("")}</span><span class="nm">${k.name}<small>${k.note}</small></span></button>`).join("") + dataItem(); };
   const open = v => { menu.classList.toggle("open", v); btn.setAttribute("aria-expanded", v); if(v){ draw(); (menu.querySelector('[aria-checked="true"]')||menu.querySelector(".skin-opt")).focus(); } };
   btn.addEventListener("click", e=>{ e.stopPropagation(); open(!menu.classList.contains("open")); });
   menu.addEventListener("click", e=>{
     if(e.target.closest("[data-sync]")){ e.stopPropagation(); open(false); openSyncHelp(); return; }
+    const io = e.target.closest("[data-io]");
+    if(io){ e.stopPropagation(); open(false); if(io.dataset.io==="export") document.getElementById("drExport").click(); else document.getElementById("drFile").click(); return; }
     const r = e.target.closest("[data-region]");
     if(r){ e.stopPropagation(); setRegion(r.dataset.region); draw(); menu.querySelector(`[data-region="${REGION}"]`).focus(); return; }
     const o = e.target.closest("[data-skin]"); if(!o) return; e.stopPropagation();
