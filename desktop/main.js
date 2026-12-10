@@ -8,6 +8,8 @@
 //   or the dashboard's Settings), e.g. one that OneDrive, Dropbox, Google Drive or iCloud keeps
 //   in step between computers. The app watches the file, reloads when another computer saves
 //   it, and asks which copy to keep when both changed. Backups always stay on this computer.
+// - v1.0.7: on start-up the Microsoft Store copy also checks version.json's "storeApp" (the version the
+//   Store has published) and, when it is newer, offers to open the Store page to update.
 // - On start-up it reads the website's app/version.json. When the website has a
 //   newer build it downloads app/dashboard.html, checks it, and keeps it in the app's
 //   own folder. Offline, it uses the newest copy it already has (the one that
@@ -108,11 +110,28 @@ function semverGt(a, b) {
   for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); }
   return false;
 }
-async function maybeOfferAppUpdate(info, manual) {
-  if (STORE) {
-    if (manual) dialog.showMessageBox(win, { type: 'info', message: 'You have the latest dashboard.', detail: `App updates come from the Microsoft Store.\nDesktop app v${app.getVersion()} · dashboard ${currentBuild || 'unknown'}` });
+// Store page in the Microsoft Store app itself (it shows an Update button when there is one);
+// the web listing is the fallback if the Store app can't be opened.
+const STORE_APP_LINK = 'ms-windows-store://pdp/?productid=9MZWH4NM1393';
+async function maybeOfferStoreUpdate(info, manual) {
+  // info.storeApp = the version the Microsoft Store has published (store/live-version.json, via build.py).
+  // Windows also updates Store apps in the background, but that can take days or be turned off.
+  const latest = info && info.storeApp;
+  if (!latest || !semverGt(latest, app.getVersion())) {
+    if (manual) dialog.showMessageBox(win, { type: 'info', message: 'You have the latest version.', detail: `Desktop app v${app.getVersion()} (Microsoft Store) · dashboard ${currentBuild || 'unknown'}` });
     return;
   }
+  if (!manual && settings().skipApp === latest) return;
+  const r = await dialog.showMessageBox(win, {
+    type: 'info', buttons: ['Update in Microsoft Store', 'Later', 'Skip this version'], defaultId: 0, cancelId: 1,
+    message: `Version ${latest} of Covered Call Portfolio is available.`,
+    detail: `You have v${app.getVersion()}. The Microsoft Store page opens; click Update there, then start the app again. Your portfolios are not affected.`,
+  });
+  if (r.response === 0) shell.openExternal(STORE_APP_LINK).catch(() => shell.openExternal(RELEASES));
+  if (r.response === 2) setSetting('skipApp', latest);
+}
+async function maybeOfferAppUpdate(info, manual) {
+  if (STORE) return maybeOfferStoreUpdate(info, manual);
   if (!info || !info.app || !semverGt(info.app, app.getVersion())) {
     if (manual) dialog.showMessageBox(win, { type: 'info', message: 'You have the latest version.', detail: `Desktop app v${app.getVersion()} · dashboard ${currentBuild || 'unknown'}` });
     return;

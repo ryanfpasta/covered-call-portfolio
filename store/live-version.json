@@ -1,0 +1,4 @@
+{
+  "_readme": "The app version the Microsoft Store has PUBLISHED (live, not just submitted). Store copies v1.0.7+ read it from app/version.json on start-up and offer to update when it is newer than theirs. Bump it only after Partner Center shows the new version live, then run src/build.py.",
+  "version": "1.0.6"
+}
