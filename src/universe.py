@@ -273,18 +273,23 @@ def build(k):
     if not px or not divs or (TODAY - divs[-1][0]).days > 460:
         return k, False, None      # not a current payer
     ts = res.get('timestamp') or []
-    cl = ((res.get('indicators') or {}).get('quote') or [{}])[0].get('close') or []
-    rows, seen = [], set()
-    for t, c in zip(ts, cl):
+    qd = ((res.get('indicators') or {}).get('quote') or [{}])[0]
+    cl = qd.get('close') or []
+    op, hi, lo = qd.get('open') or [], qd.get('high') or [], qd.get('low') or []
+    rows, seen, ohl = [], set(), []
+    for i, (t, c) in enumerate(zip(ts, cl)):
         if not t or not c: continue
         d = day(t).isoformat()
         if d in seen: continue
-        seen.add(d); rows.append((d, round(c, 4)))
+        g = lambda a: round(a[i], 4) if i < len(a) and a[i] else round(c, 4)
+        seen.add(d); rows.append((d, round(c, 4))); ohl.append((g(op), max(g(hi), g(op), round(c, 4)), min(g(lo), g(op), round(c, 4))))
     hist = None
     if rows:
         d0 = datetime.date.fromisoformat(rows[0][0])
+        # open/high/low too, for the fund page's candlestick chart
         hist = {'ccy': meta.get('currency') or 'USD', 'from': rows[0][0],
-                'days': [(datetime.date.fromisoformat(d) - d0).days for d, _ in rows], 'close': [c for _, c in rows]}
+                'days': [(datetime.date.fromisoformat(d) - d0).days for d, _ in rows], 'close': [c for _, c in rows],
+                'open': [x[0] for x in ohl], 'high': [x[1] for x in ohl], 'low': [x[2] for x in ohl]}
     year = [c for d, c in rows if (TODAY - datetime.date.fromisoformat(d)).days <= 365]
     prev = rows[-2][1] if len(rows) >= 2 else None
     if rows and rows[-1][0] < day(meta.get('regularMarketTime') or 0).isoformat(): prev = rows[-1][1]
@@ -340,6 +345,19 @@ def build(k):
 def row(f):   # index row: key, name, kind, exchange, currency, price, yield %, frequency
     return [f['ticker'], f['name'], f['kind'], f['exchange'], f['currency'], f['price'], f['distributionYield'], f['frequency']]
 
+def keep_old_days(old, new):
+    """Yahoo keeps only a few weeks of prices for some listings (FTN.PR.A, TRP.PR.A): keep the days saved on
+    earlier nights that Yahoo no longer returns, so their charts grow day by day."""
+    if not new or not old or old.get('ccy') != new.get('ccy') or len(new['close']) >= 250: return new
+    def rows(h):
+        d0 = datetime.date.fromisoformat(h['from']); c = h['close']; o = len(h.get('open') or []) == len(c)
+        return {(d0 + datetime.timedelta(days=x)).isoformat(): (c[i], h['open'][i] if o else c[i], h['high'][i] if o else c[i], h['low'][i] if o else c[i])
+                for i, x in enumerate(h['days'])}
+    r = {d: v for d, v in rows(old).items() if d < new['from']}; r.update(rows(new))
+    days = sorted(r); d0 = datetime.date.fromisoformat(days[0])
+    return {'ccy': new['ccy'], 'from': days[0], 'days': [(datetime.date.fromisoformat(d) - d0).days for d in days],
+            'close': [r[d][0] for d in days], 'open': [r[d][1] for d in days], 'high': [r[d][2] for d in days], 'low': [r[d][3] for d in days]}
+
 done = fails = dropped = 0
 os.makedirs(sec_dir, exist_ok=True)
 with ThreadPoolExecutor(max_workers=6) as ex:
@@ -350,7 +368,7 @@ with ThreadPoolExecutor(max_workers=6) as ex:
             try: os.remove(os.path.join(sec_dir, fname(k)))
             except FileNotFoundError: pass
             continue
-        f['closes'] = extra
+        f['closes'] = keep_old_days(load(os.path.join(sec_dir, fname(k)), {}).get('closes'), extra)
         dump(os.path.join(sec_dir, fname(k)), f); done += 1
 print(f'charts: {done} saved, {dropped} not paying, {fails} failed')
 
