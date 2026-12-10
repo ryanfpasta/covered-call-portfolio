@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T02:11:20Z">
+<meta name="ccp-build" content="2026-12-10T02:11:27Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -930,6 +930,84 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .pf-card h3{padding-right:28px}
 .pf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .facts .add-cta{margin:4px 0 14px;font-size:13px;color:var(--ink-2);line-height:1.5}
+/* Distribution calendar (summary page): a wall-calendar month plus a statement of what's paid and coming */
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.cal-main{padding:22px 24px 22px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.cal-head .m{font-family:var(--serif);font-size:32px;line-height:1;font-weight:500}
+.cal-head .m em{color:var(--brass);font-style:italic;font-weight:400}
+.cal-head .m small{font-family:var(--sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-left:12px;vertical-align:.5em}
+.cal-nav{display:flex;align-items:center;gap:6px}
+.cal-nav .navb{width:34px;height:34px;border:1px solid var(--rule-strong);border-radius:50%;display:grid;place-items:center;color:var(--ink-2);background:transparent;cursor:pointer;padding:0}
+.cal-nav .navb:hover:not(:disabled){border-color:var(--brass);color:var(--brass)}
+.cal-nav .navb:disabled{opacity:.35;cursor:default}
+.cal-nav .btn{padding:7px 12px}
+.cal-nav button:focus-visible,.cal-ledger button:focus-visible,.pchip:focus-visible,.cal-row:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.cal-grid .dh{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);padding:7px 9px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--bg-deep)}
+.cal-grid .dc{min-height:86px;padding:6px 7px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-grid .dc.wk{background:color-mix(in srgb,var(--bg-deep) 35%,transparent)}
+.cal-grid .dc.out{background:color-mix(in srgb,var(--bg-deep) 55%,transparent)}
+.cal-grid .dc.out .dn{opacity:.4}
+.cal-grid .dn{font-size:12px;color:var(--ink-2);font-weight:600;align-self:flex-start}
+.cal-grid .dc.today .dn{background:var(--brass);color:var(--card);border-radius:999px;padding:0 7px}
+.pchip{all:unset;box-sizing:border-box;cursor:pointer;font-size:11px;line-height:1.35;border-radius:6px;padding:3px 6px;display:flex;justify-content:space-between;gap:6px;font-weight:600;background:var(--cc);color:var(--card);min-width:0}
+.pchip span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pchip.declared{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--cc)}
+.pchip.est{background:transparent;color:var(--ink-2);font-weight:500;outline:1.5px dashed var(--cc);outline-offset:-1.5px}
+.pchip:hover{filter:brightness(1.08)}
+.cal-more{font-size:10.5px;color:var(--ink-3);padding-left:2px}
+.cal-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
+.cal-key i{display:inline-block;width:12px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0;background:var(--ink-2)}
+.cal-key i.d{background:color-mix(in srgb,var(--ink-2) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--ink-2)}
+.cal-key i.e{background:transparent;outline:1.5px dashed var(--ink-2);outline-offset:-1.5px}
+.cal-stmt{margin-top:20px}
+.cal-stmt .hd{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px solid var(--rule-strong)}
+.cal-stmt .hd b{font-family:var(--serif);font-size:18px;font-weight:500}
+.cal-row{display:grid;grid-template-columns:46px 8px minmax(0,1fr) auto 96px;gap:12px;align-items:center;padding:7px 4px;font-size:13px;border-bottom:1px dotted var(--rule);cursor:pointer;border-radius:6px}
+.cal-row:hover{background:var(--bg-deep)}
+.cal-row .day{font-family:var(--serif);font-size:20px;line-height:1;text-align:center}
+.cal-row .day small{display:block;font-family:var(--sans);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:2px}
+.cal-row .sw{width:8px;height:28px;border-radius:3px}
+.cal-row .tk{font-weight:700;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal-row .tk small{font-weight:400;color:var(--ink-3);margin-left:8px;letter-spacing:0}
+.cal-row .am{text-align:right;font-family:var(--serif);font-size:17px}
+.ctag{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:99px;font-weight:600;white-space:nowrap}
+.ctag.declared{background:var(--green-soft);color:var(--green)}
+.ctag.est{border:1px dashed var(--rule-strong);color:var(--ink-3)}
+.ctag.paid{background:var(--bg-deep);color:var(--ink-2)}
+.cal-side{display:flex;flex-direction:column;gap:14px}
+.cal-side .card{padding:18px 20px}
+.cal-cd{display:flex;align-items:baseline;gap:12px}
+.cal-cd .n{font-family:var(--serif);font-size:54px;line-height:.9;color:var(--brass);font-weight:400}
+.cal-cd .t{font-family:var(--serif);font-size:18px;line-height:1.25}
+.cal-cd .t small{display:block;font-family:var(--sans);font-size:12px;color:var(--ink-3);margin-top:3px}
+.cal-today{font-size:12.5px;color:var(--ink-2);margin-top:10px;padding-top:10px;border-top:1px solid var(--rule)}
+.cal-tot{font-family:var(--serif);font-size:38px;line-height:1.05;margin-top:6px}
+.cal-tot.f{color:var(--brass);font-style:italic}
+.cal-split{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:12px 0 8px;background:var(--bg-deep)}
+.cal-split i{display:block}
+.cal-ledger{list-style:none;margin:0;padding:0}
+.cal-ledger button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:58px 1fr 70px;align-items:center;gap:10px;padding:5px 6px;border-radius:7px;font-size:12.5px}
+.cal-ledger button:hover{background:color-mix(in srgb,var(--bg-deep) 60%,transparent)}
+.cal-ledger button.on{background:var(--bg-deep);font-weight:700}
+.cal-ledger .bar{display:block;height:6px;border-radius:9px;background:var(--ink-2)}
+.cal-ledger .f{color:var(--ink-2)}
+.cal-ledger .f .bar{background:transparent;outline:1px dashed var(--brass);outline-offset:-1px}
+.cal-ledger .v{text-align:right}
+.cal-ledger .sep{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:8px 6px 3px;display:flex;justify-content:space-between}
+.cal-ledger .sep b{font-family:var(--serif);font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink);font-weight:500}
+.cal-ledger .sep.f b{color:var(--brass);font-style:italic}
+@media (max-width:1080px){ .cal-wrap{grid-template-columns:1fr} .cal-side{display:grid;grid-template-columns:1fr 1fr} .cal-side .card:last-child{grid-column:1 / -1} }
+@media (max-width:760px){
+  .cal-main{padding:16px 14px}
+  .cal-grid .dc{min-height:64px;padding:4px}
+  .cal-grid .dh{padding:6px 4px;letter-spacing:.06em}
+  .pchip{font-size:0;padding:0;height:6px;border-radius:3px}
+  .cal-side{grid-template-columns:1fr}
+  .cal-row{grid-template-columns:40px 6px minmax(0,1fr) 84px}
+  .cal-row .ctag{display:none}
+}
 </style>
 </head>
 <body>
@@ -2130,6 +2208,124 @@ function renderEmpty(app){
   </section>`;
 }
 
+/* ============ DISTRIBUTION CALENDAR (summary page) ============
+   Six months back and six ahead, by pay date, on current holdings (or per $10,000 in equal-weight mode).
+   Past and declared payments come from the fund's record; months the record doesn't reach yet are
+   projected from the fund's pay schedule (payments a year), repeating its latest projected or usual payout. */
+let CAL_MONTH = null;   // "YYYY-MM" the calendar is showing (null: this month); kept across live-price repaints
+const calLoc = () => US() ? "en-US" : "en-CA";
+const monthAdd = (k, n) => { const [y,m] = k.split("-").map(Number), t = y*12 + (m-1) + n; return `${Math.floor(t/12)}-${String(t%12+1).padStart(2,"0")}`; };
+const dayAdd = (iso, n) => new Date(Date.parse(iso+"T00:00:00Z") + n*864e5).toISOString().slice(0,10);
+const monthsAddDate = (iso, n) => { const [y,m,d] = iso.split("-").map(Number); const k = monthAdd(iso.slice(0,7), n), [ky,km] = k.split("-").map(Number);
+  return `${k}-${String(Math.min(d, new Date(ky, km, 0).getDate())).padStart(2,"0")}`; };
+function calRange(){ const cur = TODAY.slice(0,7), from = monthAdd(cur,-6), to = monthAdd(cur,6);
+  const [ty,tm] = to.split("-").map(Number); return {cur, from, to, start:from+"-01", end:`${to}-${String(new Date(ty,tm,0).getDate()).padStart(2,"0")}`}; }
+function calEvents(){
+  const R = calRange(), out = [];
+  P.holdings.forEach(h=>{
+    const f = h.fund, ds = f.distributions || []; if(!h.units || !ds.length) return;
+    const push = (date, ps, st) => { if(date>=R.start && date<=R.end) out.push({h, t:f.ticker, date, ps:ps*h.fx, amt:ps*h.fx*h.units, st}); };
+    ds.forEach(d=>push(d.payDate, d.amount, d.status));
+    // extend the schedule to the end of the window, if the fund is still paying
+    const last = ds.reduce((m,d)=>d.payDate>m.payDate?d:m, ds[0]), ppy = f._ppy || 12;
+    if(last.payDate >= R.end || last.payDate < dayAdd(TODAY, -Math.round(2*365/ppy + 45))) return;
+    const amt = last.status==="est" ? last.amount : (isNum(f._usual) ? f._usual : last.amount);
+    const dates = [];
+    if(ppy >= 52) for(let k=1; k<=60; k++) dates.push(dayAdd(last.payDate, 7*k));
+    else if(ppy >= 24){ const prev = ds.filter(d=>d.payDate<last.payDate).reduce((m,d)=>!m||d.payDate>m.payDate?d:m, null);
+      for(let k=1; k<=14; k++){ dates.push(monthsAddDate(last.payDate,k)); if(prev) dates.push(monthsAddDate(prev.payDate,k)); } }
+    else { const step = Math.max(1, Math.round(12/ppy)); for(let k=1; k<=Math.ceil(14/step); k++) dates.push(monthsAddDate(last.payDate, k*step)); }
+    const have = new Set(ds.map(d=>d.payDate));
+    dates.filter(d=>d>last.payDate && !have.has(d)).sort().forEach(d=>push(d, amt, "est"));
+  });
+  return out.sort((a,b)=>a.date.localeCompare(b.date) || b.amt-a.amt);
+}
+function calendarSection(per){
+  return `<section class="section" id="calSec">
+    <div class="section-head"><div><span class="eyebrow">Distribution calendar</span><h2 style="margin-top:6px">When your distributions arrive</h2>
+      <p>By pay date, ${per}, in ${DISP()}. Six months back and six ahead; months not yet declared are estimated from each fund’s pay schedule.</p></div>
+      <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span></div></div>
+    <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
+  </section>`;
+}
+function renderCalendar(){
+  const wrap = document.getElementById("calWrap"); if(!wrap) return;
+  const R = calRange(), ev = calEvents(), loc = calLoc();
+  let k = CAL_MONTH && CAL_MONTH>=R.from && CAL_MONTH<=R.to ? CAL_MONTH : R.cur;
+  const [y,m] = k.split("-").map(Number), first = new Date(y,m-1,1).getDay(), dim = new Date(y,m,0).getDate(), prevDim = new Date(y,m-1,0).getDate();
+  const sum = a => a.reduce((s,e)=>s+e.amt,0);
+  const inMonth = ev.filter(e=>e.date.startsWith(k));
+  const wd = i => new Date(2026,10,1+i).toLocaleDateString(loc,{weekday:"short"});   // Nov 1 2026 is a Sunday
+  const chip = e => `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} · ${fmt.money(e.amt)} · ${e.st==="paid"?"paid":e.st==="declared"?"declared, not yet paid":"estimate"}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`;
+  let cells = [0,1,2,3,4,5,6].map(i=>`<div class="dh">${wd(i)}</div>`).join("");
+  for(let i=0;i<first;i++) cells += `<div class="dc out"><span class="dn">${prevDim-first+1+i}</span></div>`;
+  for(let d=1; d<=dim; d++){
+    const ds = `${k}-${String(d).padStart(2,"0")}`, w = (first+d-1)%7, pe = inMonth.filter(e=>e.date===ds);
+    const show = pe.length>4 ? pe.slice(0,3) : pe;
+    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}"><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${show.map(chip).join("")}${pe.length>show.length?`<span class="cal-more">+${pe.length-show.length} more · ${fmt.money(sum(pe.slice(3)),0)}</span>`:""}</div>`;
+  }
+  const tail = (7 - (first+dim)%7) % 7;
+  for(let i=1;i<=tail;i++) cells += `<div class="dc out"><span class="dn">${i}</span></div>`;
+  const monthName = new Date(y,m-1,1).toLocaleDateString(loc,{month:"long"});
+  const isCur = k===R.cur, fut = k>R.cur;
+  const tot = sum(inMonth), paid = sum(inMonth.filter(e=>e.st==="paid")), toCome = tot - paid;
+  const showUnits = P.mode==="shares";
+  const unitTxt = e => showUnits ? `${(+e.h.units).toLocaleString(loc,{maximumFractionDigits:3})} × ${fmtUnit(e.ps.toFixed(6))}` : `${fmtUnit(e.ps.toFixed(6))} a unit`;
+  const stLab = {paid:"Paid", declared:"Declared", est:"Estimate"};
+  const rows = inMonth.map(e=>{ const dt = new Date(e.date+"T12:00:00"); return `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><div class="day num">${dt.getDate()}<small>${dt.toLocaleDateString(loc,{weekday:"short"})}</small></div><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`; }).join("");
+  // next payment countdown
+  const upcoming = ev.filter(e=>e.date>TODAY), todays = ev.filter(e=>e.date===TODAY);
+  let cd = "";
+  if(upcoming.length){
+    const nd = upcoming[0].date, same = upcoming.filter(e=>e.date===nd), days = Math.round((Date.parse(nd)-Date.parse(TODAY))/864e5);
+    const names = same.map(e=>esc(e.t)), who = names.length>2 ? `${names.slice(0,-1).join(", ")} and ${names.at(-1)}` : names.join(" and ");
+    const next30 = sum(upcoming.filter(e=>e.date>nd && e.date<=dayAdd(TODAY,30)));
+    cd = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px">Next distribution</div>
+      <div class="cal-cd"><span class="n num">${days}</span><span class="t">day${days===1?"":"s"} until ${who} pay${same.length===1?"s":""} <span class="num">${fmt.money(sum(same))}</span>
+      <small>${new Date(nd+"T12:00:00").toLocaleDateString(loc,{weekday:"long",month:"long",day:"numeric"})}${same.every(e=>e.st==="est")?" · estimated":""}${next30>0?` · then ${fmt.money(next30,0)} more within 30 days`:""}</small></span></div>
+      ${todays.length?`<div class="cal-today">Paying today: ${todays.map(e=>`<b>${esc(e.t)}</b> ${fmt.money(e.amt)}`).join(", ")}</div>`:""}</div>`;
+  } else cd = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">Next distribution</div><p style="margin:8px 0 0;color:var(--ink-2);font-size:13px">No upcoming payments in the next six months.</p></div>`;
+  // month total
+  const mt = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${esc(monthName)} ${y} ${fut?"expected":isCur?"income":"received"}</div>
+    <div class="cal-tot num${fut?" f":""}">${fut&&tot?"≈ ":""}${fmt.money(tot,0)}</div>
+    ${isCur&&tot?`<div class="cal-split"><i style="width:${paid/tot*100}%;background:var(--ink)"></i><i style="width:${toCome/tot*100}%;background:var(--brass-soft)"></i></div><div style="font-size:12.5px;display:flex;justify-content:space-between;gap:8px"><span><b class="num">${fmt.money(paid,0)}</b> received</span><span style="color:var(--ink-3)"><b class="num" style="color:var(--brass)">${fmt.money(toCome,0)}</b> to come</span></div>`
+      :`<div style="font-size:12.5px;color:var(--ink-3);margin-top:4px">${inMonth.length} payment${inMonth.length===1?"":"s"}${fut&&inMonth.some(e=>e.st==="declared")?" · some already declared":""}</div>`}</div>`;
+  // 13-month ledger, doubles as month picker
+  const months = []; for(let q=R.from; q<=R.to; q=monthAdd(q,1)) months.push(q);
+  const mtot = q => sum(ev.filter(e=>e.date.startsWith(q)));
+  const mShort = q => { const [qy,qm] = q.split("-").map(Number); return new Date(qy,qm-1,1).toLocaleDateString(loc,{month:"short"}); };
+  const mx = Math.max(1, ...months.map(mtot));
+  const pastSum = sum(ev.filter(e=>e.st==="paid")), futSum = sum(ev.filter(e=>e.date.slice(0,7)>R.cur));
+  const li = q => { const t = mtot(q), [qy,qm] = q.split("-").map(Number);
+    return `<li><button class="${q===k?"on":""}${q>R.cur?" f":""}" data-m="${q}" aria-pressed="${q===k}"><span>${new Date(qy,qm-1,1).toLocaleDateString(loc,{month:"short"})} ’${String(qy).slice(2)}</span><span><span class="bar" style="width:${t/mx*100}%"></span></span><span class="v num">${q>R.cur&&t?"≈ ":""}${fmt.money(t,0)}</span></button></li>`; };
+  const ledger = `<div class="card" style="padding:14px 14px"><ul class="cal-ledger">
+    <li class="sep"><span>Received · ${esc(mShort(R.from))}–${esc(mShort(R.cur))}</span><b class="num">${fmt.money(pastSum,0)}</b></li>${months.filter(q=>q<=R.cur).map(li).join("")}
+    <li class="sep f"><span>Expected · ${esc(mShort(monthAdd(R.cur,1)))}–${esc(mShort(R.to))}</span><b class="num">≈ ${fmt.money(futSum,0)}</b></li>${months.filter(q=>q>R.cur).map(li).join("")}</ul></div>`;
+  wrap.innerHTML = `<div class="card cal-main">
+      <div class="cal-head"><div class="m">${esc(monthName)} <em>${y}</em>${isCur?"<small>This month</small>":""}</div>
+        <div class="cal-nav">${isCur?"":`<button class="btn" data-cal="today">This month</button>`}<button class="navb" data-cal="-1" aria-label="Previous month"${k<=R.from?" disabled":""}>‹</button><button class="navb" data-cal="1" aria-label="Next month"${k>=R.to?" disabled":""}>›</button></div></div>
+      <div class="cal-grid" role="grid" aria-label="${esc(monthName)} ${y} distributions">${cells}</div>
+      <div class="cal-stmt"><div class="hd"><span class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${esc(monthName)} schedule</span><b class="num">${fmt.money(tot)}</b></div>
+        ${rows || `<p style="color:var(--ink-3);font-size:13px;margin:12px 0 0">No distributions ${fut?"expected":"paid"} this month.</p>`}</div>
+    </div>
+    <div class="cal-side">${cd}${mt}${ledger}</div>`;
+}
+function wireCalendar(){
+  const wrap = document.getElementById("calWrap"); if(!wrap) return;
+  renderCalendar();
+  const R = () => calRange();
+  wrap.addEventListener("click", e=>{
+    const nav = e.target.closest("[data-cal]"), mb = e.target.closest("[data-m]"), t = e.target.closest("[data-t]");
+    if(nav){ const r = R(), cur = CAL_MONTH && CAL_MONTH>=r.from && CAL_MONTH<=r.to ? CAL_MONTH : r.cur;
+      CAL_MONTH = nav.dataset.cal==="today" ? null : monthAdd(cur, +nav.dataset.cal);
+      if(CAL_MONTH && (CAL_MONTH<r.from || CAL_MONTH>r.to)) CAL_MONTH = cur;
+      const sel = nav.dataset.cal; renderCalendar(); const again = wrap.querySelector(`[data-cal="${sel}"]:not(:disabled)`) || wrap.querySelector(".navb:not(:disabled)"); again && again.focus(); return; }
+    if(mb){ CAL_MONTH = mb.dataset.m===R().cur ? null : mb.dataset.m; renderCalendar(); const b = wrap.querySelector(`[data-m="${mb.dataset.m}"]`); b && b.focus(); return; }
+    if(t) go(t.dataset.t);
+  });
+  wrap.addEventListener("keydown", e=>{ const r = e.target.closest(".cal-row"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); go(r.dataset.t); } });
+}
+
 function renderSummary(){
   const cameFromDetail = currentTicker!=null && !quiet;
   cleanup(); currentTicker = null;
@@ -2197,6 +2393,8 @@ function renderSummary(){
     <div class="metric"><div class="k">Moneyness</div><div class="v num">${esc(formatMoneyness(P.moneyness.value))}</div><div class="d">${discl(P.moneyness)||mixTxt}</div></div>
     <div class="metric"><div class="k">Leverage</div><div class="v num">${fmt.pct(P.leverage.value,1)}</div><div class="d">${levered.length} of ${FUNDS.length} fund${FUNDS.length===1?"":"s"} levered</div></div>
   </section>
+
+  ${calendarSection(per)}
 
   <section class="section">
     <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">How the portfolio writes its calls</h2></div>
@@ -2319,6 +2517,7 @@ function renderSummary(){
   lg.querySelectorAll("li").forEach(l=>bindLink(l, l.dataset.t));
   cl.querySelectorAll("span[data-t]").forEach(l=>bindLink(l, l.dataset.t));
   wireGauge(app);
+  wireCalendar();
 
   renderHoldings();
   document.querySelectorAll("#holdHead th[data-k] button").forEach(b=>b.addEventListener("click",()=>{
