@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T20:08:31Z">
+<meta name="ccp-build" content="2026-12-10T20:18:29Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2191,6 +2191,13 @@ function priceSeries(f, hist, fxh, v){
   const rows = [], ohl = hist && Array.isArray(hist.open) && hist.open.length===hist.close.length;
   if(hist && Array.isArray(hist.days)){
     const d0 = Date.parse(hist.from + "T00:00:00Z");
+    // monthly bars from before the daily prices start (src/universe.py: Yahoo keeps only weeks of daily
+    // prices for some TSX preferreds, but years of monthly ones); each is marked .monthly
+    const mo = hist.months;
+    if(mo && Array.isArray(mo.to)) mo.to.forEach((iso,i)=>{ const c = mo.close[i]; if(!isNum(c) || iso >= hist.from) return;
+      let k = 1;
+      if(v.converted){ const r = closeOn(fxh, iso); const rate = r ? r.close : FX; k = v.nat==="USD" ? rate : 1/rate; }
+      rows.push(Object.assign([iso, c*k, mo.open[i]*k, mo.high[i]*k, mo.low[i]*k], {monthly:true})); });
     hist.days.forEach((d,i)=>{ const c = hist.close[i]; if(!isNum(c)) return;
       const iso = new Date(d0 + d*864e5).toISOString().slice(0,10);
       let k = 1;
@@ -2229,11 +2236,12 @@ function priceSeries(f, hist, fxh, v){
 }
 // many days for the width: one candle per week (or month), closing on its last day
 function groupCandles(s, maxN){
-  if(s.length <= maxN) return s;
-  const key = s.length/5 > maxN ? (iso => iso.slice(0,7)) : (iso => { const d = new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); });
+  const months = s.some(r=>r.monthly);   // monthly bars in view: make every candle a month, so they match
+  if(s.length <= maxN && !months) return s;
+  const key = months || s.length/5 > maxN ? (iso => iso.slice(0,7)) : (iso => { const d = new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay()+6)%7); return d.toISOString().slice(0,10); });
   const out = [];
   s.forEach(r=>{ const k = key(r[0]), g = out[out.length-1];
-    if(!g || g.k!==k) out.push({k, r:[r[0], r[1], isNum(r[2])?r[2]:r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1], !!r[5]], first:r[0]});
+    if(!g || g.k!==k) out.push({k, r:[r[0], r[1], isNum(r[2])?r[2]:r[1], isNum(r[3])?r[3]:r[1], isNum(r[4])?r[4]:r[1], !!r[5]], first:r.monthly ? r[0].slice(0,8)+"01" : r[0]});
     else { g.r[0] = r[0]; g.r[1] = r[1]; g.r[3] = Math.max(g.r[3], isNum(r[3])?r[3]:r[1]); g.r[4] = Math.min(g.r[4], isNum(r[4])?r[4]:r[1]); g.r[5] = g.r[5] || !!r[5]; } });
   return out.map(g=>Object.assign(g.r.slice(), {from:g.first, grouped:true}));
 }
@@ -2310,15 +2318,15 @@ function lineChart(el, rows, f, v){
       hy.setAttribute("y1",my); hy.setAttribute("y2",my); htag.setAttribute("transform",`translate(${W-m.r+4},${my})`);
       htag.querySelector("text").textContent = fmt.money(mv); hov.setAttribute("opacity",1);
       if(!candles){ dot.setAttribute("cx",cx); dot.setAttribute("cy",cy); dot.setAttribute("opacity",1); }
-      const when = isLast ? `Latest · ${esc(pricesAsOf(true))}` : row.grouped ? `${esc(fmt.date(row.from))} – ${esc(fmt.date(row[0]))}` : esc(fmt.date(row[0]));
-      const body = candles && isNum(row[2]) ? (row[5] && !row.grouped ? `Previous close ${money(row[2])}<br><b>Close ${money(row[1])}</b><br><small>Only a closing price on Yahoo Finance for this day</small>`
+      const when = isLast ? `Latest · ${esc(pricesAsOf(true))}` : row.monthly ? `Month to ${esc(fmt.date(row[0]))}` : row.grouped ? `${esc(fmt.date(row.from))} – ${esc(fmt.date(row[0]))}` : esc(fmt.date(row[0]));
+      const body = !candles && row.monthly ? `<b>${money(row[1])}</b> month-end close<br><small>Yahoo Finance has only monthly prices this far back</small>` : candles && isNum(row[2]) ? (row[5] && !row.grouped ? `Previous close ${money(row[2])}<br><b>Close ${money(row[1])}</b><br><small>Only a closing price on Yahoo Finance for this day</small>`
         : `Open ${money(row[2])}<br>High ${money(row[3])}<br>Low ${money(row[4])}<br><b>${isLast?"Now":"Close"} ${money(row[1])}</b>${row[5]?"<br><small>Some days had only a closing price</small>":""}`) : `<b>${money(row[1])}</b>${isLast?"":" close"}`;
       showTip(`${when}<br>${body}`, r.left + cx + scrollX, r.top + cy + scrollY); };
     hit.addEventListener("mousemove", at); hit.addEventListener("click", at);
     hit.addEventListener("mouseleave", ()=>{ vx.setAttribute("opacity",0); dot.setAttribute("opacity",0); hov.setAttribute("opacity",0); hideTip(); });
     const head = document.getElementById("pcHead");
     if(head){ const a = pts0[0][1], b = pts0[pts0.length-1][1], ch = b-a, pct = a ? ch/a*100 : 0;
-      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${(Date.parse(rows[0][0]) - Date.parse(from))/864e5 > 20 ? ` · prices from ${esc(fmt.date(rows[0][0]))}` : ""}${PC_STYLE==="candles"&&pts0.filter(r=>r[5]).length > pts0.length*0.1?" · on days Yahoo Finance has only a closing price, the candle runs from the previous close to that close":""}</span>`; }
+      head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="${gainCls(ch)}">${ch>=0?"+":"−"}${fmt.money(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)</span> <span class="lab">${esc(span[0]==="YTD"?"this year":"over "+span[0])} · latest ${esc(pricesAsOf(true))}${(Date.parse(rows[0][0]) - Date.parse(from))/864e5 > 20 ? ` · prices from ${esc(fmt.date(rows[0][0]))}` : ""}${pts0.some(r=>r.monthly) ? ` · monthly prices before ${esc(fmt.date((rows.find(r=>!r.monthly)||rows[rows.length-1])[0]))} (Yahoo Finance keeps only recent daily prices for ${esc(f.ticker)})` : ""}${PC_STYLE==="candles"&&pts0.filter(r=>r[5]).length > pts0.length*0.1?" · on days Yahoo Finance has only a closing price, the candle runs from the previous close to that close":""}</span>`; }
   };
   draw();
   let lastW = el.clientWidth;
@@ -2326,6 +2334,34 @@ function lineChart(el, rows, f, v){
   ro.observe(el);
   el._redraw = draw;
   return ro;
+}
+/* Yahoo Finance has only days or weeks of prices for a few securities (FTN.PR.A, Dec 2026) and no monthly
+   ones either. TradingView's free chart widget has their full history from the exchange, so those show it,
+   with a note: its latest price comes from TradingView and can differ a little from the unit price above. */
+function mountTradingView(host, f, v, rows){
+  const head = document.getElementById("pcHead");
+  if(head) head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="lab">latest ${esc(pricesAsOf(true))} · Yahoo Finance has only ${rows.length===1?"one day":rows.length+" days"} of prices for ${esc(f.ticker)}, so this chart is TradingView’s, with its full history. Its latest price is TradingView’s and can differ slightly from the unit price above.</span>`;
+  const css = getComputedStyle(document.documentElement);
+  const dark = css.colorScheme.trim()==="dark";
+  const bg = css.getPropertyValue("--card").trim() || (dark?"#171C20":"#FFFFFF");
+  const sym = !v.converted ? tvSym(f) : tvSym(f) + (v.nat==="USD" ? "*FX_IDC:USDCAD" : "/FX_IDC:USDCAD");
+  // a live-price repaint keeps the chart that is already showing (moved, not reloaded)
+  const kept = TV_KEEP; TV_KEEP = null;
+  if(kept && kept.dataset.sym===sym && kept.isConnected && typeof host.moveBefore==="function"){ host.innerHTML = ""; host.moveBefore(kept, null); return; }
+  if(kept) kept.remove();
+  const box = document.createElement("div"); box.className = "tradingview-widget-container"; box.style.height = "100%"; box.dataset.sym = sym;
+  const inner = document.createElement("div"); inner.className = "tradingview-widget-container__widget"; inner.style.height = "100%";
+  box.appendChild(inner);
+  const sc = document.createElement("script");
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"; sc.async = true;
+  sc.textContent = JSON.stringify({autosize:true, symbol:sym, interval:"D", range:({"1M":"1M","3M":"3M","6M":"6M","YTD":"YTD","1Y":"12M","5Y":"60M"})[PC_RANGE]||"12M",
+    timezone:"America/Toronto", theme: dark?"dark":"light", style: PC_STYLE==="line" ? "2" : "1", locale:"en", backgroundColor:bg,
+    gridColor:"rgba(127,127,127,0.12)", hide_top_toolbar:false, hide_legend:false, hide_side_toolbar:true, allow_symbol_change:false,
+    save_image:false, calendar:false, withdateranges:true, support_host:"https://www.tradingview.com"});
+  sc.onerror = () => { host.innerHTML = `<div class="tv-wait">Yahoo Finance has only ${rows.length===1?"one day":rows.length+" days"} of prices for ${esc(f.ticker)}, and TradingView’s chart couldn’t load (are you offline?). Use the links above to see its full history.</div>`; };
+  box.appendChild(sc);
+  host.innerHTML = ""; host.appendChild(box);
+  host._redraw = () => { host.innerHTML = ""; mountTradingView(host, f, v, rows); };   // period and style buttons
 }
 async function mountPriceChart(f){
   const host = document.getElementById("tvHost"); if(!host) return;
@@ -2339,6 +2375,8 @@ async function mountPriceChart(f){
   const [hist, fxh] = await Promise.all([f.userEntered ? null : loadCloses(f.ticker), v.converted ? loadCloses("USDCAD") : null]);
   if(!host.isConnected) return;   // the page changed meanwhile
   const rows = priceSeries(f, hist, fxh, v);
+  const spanDays = rows.length ? (Date.parse(rows[rows.length-1][0]) - Date.parse(rows[0][0]))/864e5 : 0;
+  if(hist && !f.userEntered && spanDays < 60){ mountTradingView(host, f, v, rows); return; }
   if(rows.length < 5){
     const head = document.getElementById("pcHead");
     if(head) head.innerHTML = `<span class="pc-last num">${fmt.money(f.price*v.k)}</span>${v.show==="USD"?" <small>USD</small>":""} <span class="lab">latest ${esc(pricesAsOf(true))}</span>`;
@@ -4337,7 +4375,8 @@ function liveRepaint(){
   if(tv){ let park = document.getElementById("tvPark"); if(!park){ park = document.createElement("div"); park.id = "tvPark"; park.setAttribute("aria-hidden","true"); document.body.appendChild(park); } park.moveBefore(tv, null); TV_KEEP = tv; }
   const y = window.scrollY, focusId = document.activeElement && document.activeElement.id;
   rebuild(); quiet = true; route(); quiet = false; window.scrollTo(0, y);
-  if(TV_KEEP){ TV_KEEP.remove(); TV_KEEP = null; }   // the page no longer shows that chart
+  // the page no longer shows that chart (its price history loads first, so give it a moment to take it back)
+  if(TV_KEEP){ const k = TV_KEEP; setTimeout(()=>{ if(TV_KEEP===k){ k.remove(); TV_KEEP = null; } }, 4000); }
   if(focusId){ const el = document.getElementById(focusId); if(el && el.focus) el.focus({preventScroll:true}); }
 }
 if(LIVE.on){

@@ -174,7 +174,9 @@ for s in listed:
     qex = q and q.get('exDividendDate')
     new_ex = bool(qex) and datetime.datetime.fromtimestamp(qex, TZ).date().isoformat() > last_ex and \
         datetime.datetime.fromtimestamp(qex, TZ).date() <= TODAY
+    cl = d.get('closes') or {}
     if new_ex: want.append((0, k))
+    elif len(cl.get('close') or []) < 250 and 'monthsTried' not in cl: want.append((1, k))   # look for monthly bars once
     # each payer's own day of the week, so about a seventh are re-fetched each night instead of all at once
     elif age >= args.refresh_days or (age >= 1 and zlib.crc32(k.encode()) % 7 == TODAY.weekday()): want.append((1, k))
 want.sort()
@@ -259,6 +261,33 @@ def kind_of(s, q, meta):
     if t == 'EQUITY' and re.search(r'\.UN$', s['key']): return 'Trust units'
     return TYPE.get(t, 'Stock')
 
+def monthly(ysym, before):
+    """Monthly bars (10 years) for a listing whose daily history on Yahoo is short: Yahoo keeps only weeks of
+    daily prices for some TSX preferreds (TRP.PR.A, BPYP.PR.A, BNPR.PR.C) but years of monthly ones. Each bar
+    is dated on its month's last day (or the day before the daily prices start) and carries that month's
+    open, high, low and close. None when Yahoo has fewer than three months before the daily prices."""
+    try:
+        r = json.loads(get('https://query2.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(ysym)
+                           + '?range=10y&interval=1mo', timeout=25))['chart']['result'][0]
+    except Exception:
+        return None
+    q = ((r.get('indicators') or {}).get('quote') or [{}])[0]
+    cl, op, hi, lo = (q.get(x) or [] for x in ('close', 'open', 'high', 'low'))
+    stop = datetime.date.fromisoformat(before)
+    out = {}
+    for i, t in enumerate(r.get('timestamp') or []):
+        c = cl[i] if i < len(cl) else None
+        if not t or not c: continue
+        d1 = day(t + 43200).replace(day=1)          # the bar's month (Yahoo stamps it at the month's start)
+        if d1 >= stop.replace(day=1): continue      # the daily prices cover this month
+        end = (d1.replace(day=28) + datetime.timedelta(days=4)).replace(day=1) - datetime.timedelta(days=1)
+        g = lambda a: round(a[i], 4) if i < len(a) and a[i] else round(c, 4)
+        out[min(end, stop - datetime.timedelta(days=1)).isoformat()] = (round(c, 4), g(op), max(g(hi), g(op), round(c, 4)), min(g(lo), g(op), round(c, 4)))
+    if len(out) < 3: return None
+    ds = sorted(out)
+    return {'to': ds, 'close': [out[d][0] for d in ds], 'open': [out[d][1] for d in ds],
+            'high': [out[d][2] for d in ds], 'low': [out[d][3] for d in ds]}
+
 def build(k):
     s = by_key[k]; q = quotes.get(s['y']) or {}
     try:
@@ -290,6 +319,10 @@ def build(k):
         hist = {'ccy': meta.get('currency') or 'USD', 'from': rows[0][0],
                 'days': [(datetime.date.fromisoformat(d) - d0).days for d, _ in rows], 'close': [c for _, c in rows],
                 'open': [x[0] for x in ohl], 'high': [x[1] for x in ohl], 'low': [x[2] for x in ohl]}
+    if hist is not None and len(rows) < 250:
+        m = monthly(s['y'], rows[0][0])
+        if m: hist['months'] = m
+        hist['monthsTried'] = TODAY.isoformat()
     year = [c for d, c in rows if (TODAY - datetime.date.fromisoformat(d)).days <= 365]
     prev = rows[-2][1] if len(rows) >= 2 else None
     if rows and rows[-1][0] < day(meta.get('regularMarketTime') or 0).isoformat(): prev = rows[-1][1]
@@ -345,6 +378,11 @@ def build(k):
 def row(f):   # index row: key, name, kind, exchange, currency, price, yield %, frequency
     return [f['ticker'], f['name'], f['kind'], f['exchange'], f['currency'], f['price'], f['distributionYield'], f['frequency']]
 
+def trim_months(m, before):
+    """Monthly bars dated before the daily prices start."""
+    keep = [i for i, d in enumerate(m['to']) if d < before]
+    return {x: [m[x][i] for i in keep] for x in m} if len(keep) >= 3 else None
+
 def keep_old_days(old, new):
     """Yahoo keeps only a few weeks of prices for some listings (FTN.PR.A, TRP.PR.A): keep the days saved on
     earlier nights that Yahoo no longer returns, so their charts grow day by day."""
@@ -355,8 +393,11 @@ def keep_old_days(old, new):
                 for i, x in enumerate(h['days'])}
     r = {d: v for d, v in rows(old).items() if d < new['from']}; r.update(rows(new))
     days = sorted(r); d0 = datetime.date.fromisoformat(days[0])
-    return {'ccy': new['ccy'], 'from': days[0], 'days': [(datetime.date.fromisoformat(d) - d0).days for d in days],
-            'close': [r[d][0] for d in days], 'open': [r[d][1] for d in days], 'high': [r[d][2] for d in days], 'low': [r[d][3] for d in days]}
+    out = {'ccy': new['ccy'], 'from': days[0], 'days': [(datetime.date.fromisoformat(d) - d0).days for d in days],
+           'close': [r[d][0] for d in days], 'open': [r[d][1] for d in days], 'high': [r[d][2] for d in days], 'low': [r[d][3] for d in days]}
+    if new.get('months'): out['months'] = trim_months(new['months'], out['from'])
+    if new.get('monthsTried'): out['monthsTried'] = new['monthsTried']
+    return out
 
 done = fails = dropped = 0
 os.makedirs(sec_dir, exist_ok=True)
@@ -368,7 +409,10 @@ with ThreadPoolExecutor(max_workers=6) as ex:
             try: os.remove(os.path.join(sec_dir, fname(k)))
             except FileNotFoundError: pass
             continue
-        f['closes'] = keep_old_days(load(os.path.join(sec_dir, fname(k)), {}).get('closes'), extra)
+        prior = load(os.path.join(sec_dir, fname(k)), {}).get('closes')
+        f['closes'] = keep_old_days(prior, extra)
+        if f['closes'] and len(f['closes']['close']) < 250 and not f['closes'].get('months') and (prior or {}).get('months'):
+            f['closes']['months'] = trim_months(prior['months'], f['closes']['from'])   # Yahoo's monthly bars didn't come back tonight: keep the last ones
         dump(os.path.join(sec_dir, fname(k)), f); done += 1
 print(f'charts: {done} saved, {dropped} not paying, {fails} failed')
 
