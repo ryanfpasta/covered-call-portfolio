@@ -24,7 +24,12 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
+      # Only what the app build needs: data/universe has files Windows can't create (e.g. sec/CON.US.json).
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            desktop
+            app
 
       - uses: actions/setup-node@v4
         with:
@@ -77,7 +82,12 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
+      # Only what the app build needs: data/universe has files Windows can't create (e.g. sec/CON.US.json).
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            desktop
+            app
 
       - uses: actions/setup-node@v4
         with:
