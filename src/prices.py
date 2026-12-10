@@ -1,7 +1,8 @@
 """Refresh prices, 52-week ranges and the USD/CAD rate in ../data/catalog.json from Yahoo Finance.
 
 Usage:  python3 prices.py      (then run build.py)
-Also writes ../data/closes/<TICKER>.json (5 years of daily closes per fund, plus USDCAD.json), which the
+Also adds each fund's older distributions from Yahoo (distOlder: about 2 years back, before the directory's own
+record starts; the distribution calendar uses them). Also writes ../data/closes/<TICKER>.json (5 years of daily closes per fund, plus USDCAD.json), which the
 holding editor reads to default a cost per share to the close on the purchase date the investor picks.
 Run after each trading day's close (about 4:25 PM Toronto, with later retries) by .github/workflows/refresh-data.yml. Distributions, MERs and the rest still come
 from coveredcalldirectory.com (convert.py), which doesn't allow downloads from GitHub's servers.
@@ -19,7 +20,7 @@ cat = json.load(open(path, encoding='utf-8'))
 UA = 'Mozilla/5.0 (compatible; covered-call-portfolio daily price refresh)'
 
 def chart(sym, rng='5y'):
-    url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=' + rng + '&interval=1d'
+    url = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(sym) + '?range=' + rng + '&interval=1d&events=div'
     for attempt in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=20) as r:
@@ -94,7 +95,34 @@ def quote(f):
         wkHigh=round(max(highs + [px]), 4) if highs else m.get('fiftyTwoWeekHigh'),
         wkLow=round(min(lows + [px]), 4) if lows else m.get('fiftyTwoWeekLow'),
         priceDate=day(when) if when else None,
-        time=when, session=ts[-1] if ts else None, hist=hist)
+        time=when, session=ts[-1] if ts else None, hist=hist, older=older_dists(f, res))
+
+def older_dists(f, res):
+    """Distributions from before the directory's record starts, back to about 26 months ago, from Yahoo's dividend
+    events (ex-dates and amounts). Yahoo has no pay dates: each is the ex-date plus the fund's usual gap between
+    ex-date and pay date in the directory's record (payEst). Amounts are put on the directory's footing by the
+    median ratio over the ex-dates both sources have (this also covers units Yahoo reports in the other currency);
+    a fund whose overlap doesn't agree gets none."""
+    ev = ((res.get('events') or {}).get('dividends') or {}).values()
+    yh = sorted((day(v['date']), v['amount']) for v in ev if v.get('date') and isinstance(v.get('amount'), (int, float)) and v['amount'] > 0)
+    rec = [d for d in f.get('distributions') or [] if not d.get('projected') and d.get('exDate') and d.get('amount')]
+    if not yh or len(rec) < 2: return []
+    def near(a, b): return abs((datetime.date.fromisoformat(a) - datetime.date.fromisoformat(b)).days) <= 3
+    ratios = sorted(d['amount'] / a for d in rec for x, a in yh if near(d['exDate'], x))
+    if len(ratios) < 2: return []
+    r = ratios[len(ratios) // 2]
+    if not 0.55 < r < 1.8 or sum(abs(q / r - 1) < 0.03 for q in ratios) < 0.6 * len(ratios): return []
+    gaps = sorted((datetime.date.fromisoformat(d['payDate']) - datetime.date.fromisoformat(d['exDate'])).days
+                  for d in rec if d.get('payDate') and d['payDate'] >= d['exDate'])
+    gap = gaps[len(gaps) // 2] if gaps else 7
+    first = min(d['exDate'] for d in rec)
+    since = (datetime.date.fromisoformat(TODAY_TO) - datetime.timedelta(days=800)).isoformat()
+    out = []
+    for x, a in yh:
+        if since <= x and x < first and not near(x, first):
+            out.append({'exDate': x, 'payDate': (datetime.date.fromisoformat(x) + datetime.timedelta(days=gap)).isoformat(),
+                        'amount': round(a * r, 6), 'payEst': True})
+    return out[::-1]
 
 fx = chart('USDCAD=X')
 FX = fx.get('meta', {}).get('regularMarketPrice') if fx else None
@@ -107,7 +135,7 @@ funds = cat['funds']
 with ThreadPoolExecutor(max_workers=4) as ex:
     got = dict(ex.map(quote, funds))
 ok = {t: v for t, v in got.items() if v}
-print(f'{len(ok)} of {len(funds)} prices received')
+print(f'{len(ok)} of {len(funds)} prices received; older distributions for {sum(1 for v in ok.values() if v.get("older"))} funds')
 if len(ok) < 0.8 * len(funds):
     sys.exit('too few prices came back: catalog left unchanged')
 
@@ -120,6 +148,8 @@ for f in funds:
         old = old / FX   # the directory lists some USD units (Cboe Canada .U) at a CAD price
     if old and f.get('distributionYield') is not None:
         f['distributionYield'] = round(f['distributionYield'] * old / v['price'], 2)
+    if v.get('older'): f['distOlder'] = v['older']
+    else: f.pop('distOlder', None)
     for k in ('price', 'prevClose', 'wkHigh', 'wkLow', 'priceDate'):
         if v.get(k) is not None: f[k] = v[k]
     latest = max(latest, v.get('time') or 0)

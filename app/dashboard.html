@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T02:11:27Z">
+<meta name="ccp-build" content="2026-12-10T02:20:41Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -987,6 +987,10 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .cal-tot.f{color:var(--brass);font-style:italic}
 .cal-split{display:flex;height:8px;border-radius:99px;overflow:hidden;margin:12px 0 8px;background:var(--bg-deep)}
 .cal-split i{display:block}
+.cal-ledger-scroll{max-height:470px;overflow:auto;margin:-2px -4px;padding:2px 4px;scrollbar-width:thin}
+.cal-ledger .yr{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--ink-2);padding:8px 6px 2px;border-top:1px solid var(--rule);margin-top:4px}
+.cal-note{font-size:12.5px;color:var(--ink-2);margin:-4px 0 12px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--brass) 9%,transparent)}
+.cal-buy{font-size:10px;letter-spacing:.04em;color:var(--brass);font-weight:700;text-transform:uppercase;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-ledger{list-style:none;margin:0;padding:0}
 .cal-ledger button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:58px 1fr 70px;align-items:center;gap:10px;padding:5px 6px;border-radius:7px;font-size:12.5px}
 .cal-ledger button:hover{background:color-mix(in srgb,var(--bg-deep) 60%,transparent)}
@@ -1212,7 +1216,11 @@ function prepFund(f0){
       if(isNum(f.price) && f.price>0){ dirYield = isNum(f.distributionYield) ? f.distributionYield : null; yld = Math.round(usual*ppy/f.price*1e4)/100; }
     }
   }
-  return {...f, distributions:dists, _actual:actual, _ppy:ppy, _usual:usual, _oneOff:oneOff, _dirYield:dirYield, distributionYield:yld,
+  // older payments from Yahoo (prices.py: distOlder), before this record starts; only the distribution calendar uses them
+  const firstPay = dists.reduce((m,d)=>!m||d.payDate<m?d.payDate:m, "");
+  const older = (f0.distOlder||[]).filter(d=>d && d.payDate && isNum(d.amount) && (!firstPay || d.payDate<firstPay))
+    .map(d=>({...d, amount:d.amount*dc, status:"paid"}));
+  return {...f, distributions:dists, _older:older, _actual:actual, _ppy:ppy, _usual:usual, _oneOff:oneOff, _dirYield:dirYield, distributionYield:yld,
     _lcT:String(f.ticker).toLowerCase(), _lcN:String(f.name||"").toLowerCase(), _lcP:String(f.provider||"").toLowerCase()};
 }
 const CATALOG = (DATA.funds||[]).map(prepFund);
@@ -1608,7 +1616,7 @@ function rebuild(){
   FUNDS = HOLDINGS.map(h=>{
     const f = byTicker.get(h.ticker);
     if(!f){ MISSING.push(h.ticker); return null; }
-    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, _c:h.c};
+    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, _c:h.c};
   }).filter(Boolean);
   P = computePortfolio(FUNDS);
   document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${DISP()}${P.hasUSD?` · USD/CAD ${FX.toFixed(4)}`:""}`;
@@ -2091,7 +2099,7 @@ function breadcrumb(items, extra=""){
   return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><div class="bc-left">${back}<ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol></div>${extra}</div></nav>`;
 }
 const BC_ROOT = {label:"Portfolios", href:"#/portfolios"};
-function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, _c:h.c} : null; }).filter(Boolean); }
+function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, _c:h.c} : null; }).filter(Boolean); }
 function renderPortfolios(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
@@ -2218,14 +2226,18 @@ const monthAdd = (k, n) => { const [y,m] = k.split("-").map(Number), t = y*12 + 
 const dayAdd = (iso, n) => new Date(Date.parse(iso+"T00:00:00Z") + n*864e5).toISOString().slice(0,10);
 const monthsAddDate = (iso, n) => { const [y,m,d] = iso.split("-").map(Number); const k = monthAdd(iso.slice(0,7), n), [ky,km] = k.split("-").map(Number);
   return `${k}-${String(Math.min(d, new Date(ky, km, 0).getDate())).padStart(2,"0")}`; };
-function calRange(){ const cur = TODAY.slice(0,7), from = monthAdd(cur,-6), to = monthAdd(cur,6);
+const CAL_BACK = 24, CAL_AHEAD = 6;   // months shown before and after this one
+function calRange(){ const cur = TODAY.slice(0,7), from = monthAdd(cur,-CAL_BACK), to = monthAdd(cur,CAL_AHEAD);
   const [ty,tm] = to.split("-").map(Number); return {cur, from, to, start:from+"-01", end:`${to}-${String(new Date(ty,tm,0).getDate()).padStart(2,"0")}`}; }
 function calEvents(){
   const R = calRange(), out = [];
   P.holdings.forEach(h=>{
     const f = h.fund, ds = f.distributions || []; if(!h.units || !ds.length) return;
-    const push = (date, ps, st) => { if(date>=R.start && date<=R.end) out.push({h, t:f.ticker, date, ps:ps*h.fx, amt:ps*h.fx*h.units, st}); };
-    ds.forEach(d=>push(d.payDate, d.amount, d.status));
+    // a payment counts only if the holding was bought before it went ex-dividend (no Bought date: all of them)
+    const bought = f.buyDate || "";
+    const push = (date, ps, st, ex, est) => { if(date>=R.start && date<=R.end && (!bought || (ex||date)>=bought)) out.push({h, t:f.ticker, date, ps:ps*h.fx, amt:ps*h.fx*h.units, st, payEst:!!est}); };
+    ds.forEach(d=>push(d.payDate, d.amount, d.status, d.exDate, d.payEst));
+    (f._older||[]).forEach(d=>push(d.payDate, d.amount, "paid", d.exDate, true));
     // extend the schedule to the end of the window, if the fund is still paying
     const last = ds.reduce((m,d)=>d.payDate>m.payDate?d:m, ds[0]), ppy = f._ppy || 12;
     if(last.payDate >= R.end || last.payDate < dayAdd(TODAY, -Math.round(2*365/ppy + 45))) return;
@@ -2243,7 +2255,7 @@ function calEvents(){
 function calendarSection(per){
   return `<section class="section" id="calSec">
     <div class="section-head"><div><span class="eyebrow">Distribution calendar</span><h2 style="margin-top:6px">When your distributions arrive</h2>
-      <p>By pay date, ${per}, in ${DISP()}. Six months back and six ahead; months not yet declared are estimated from each fund’s pay schedule.</p></div>
+      <p>By pay date, ${per}, in ${DISP()}. Two years back and six months ahead, counting each holding from its Bought date; months not yet declared are estimated from each fund’s pay schedule.</p></div>
       <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span></div></div>
     <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
   </section>`;
@@ -2255,6 +2267,7 @@ function renderCalendar(){
   const [y,m] = k.split("-").map(Number), first = new Date(y,m-1,1).getDay(), dim = new Date(y,m,0).getDate(), prevDim = new Date(y,m-1,0).getDate();
   const sum = a => a.reduce((s,e)=>s+e.amt,0);
   const inMonth = ev.filter(e=>e.date.startsWith(k));
+  const buys = P.holdings.filter(h=>h.fund.buyDate && h.fund.buyDate.startsWith(k));
   const wd = i => new Date(2026,10,1+i).toLocaleDateString(loc,{weekday:"short"});   // Nov 1 2026 is a Sunday
   const chip = e => `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} · ${fmt.money(e.amt)} · ${e.st==="paid"?"paid":e.st==="declared"?"declared, not yet paid":"estimate"}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`;
   let cells = [0,1,2,3,4,5,6].map(i=>`<div class="dh">${wd(i)}</div>`).join("");
@@ -2262,7 +2275,8 @@ function renderCalendar(){
   for(let d=1; d<=dim; d++){
     const ds = `${k}-${String(d).padStart(2,"0")}`, w = (first+d-1)%7, pe = inMonth.filter(e=>e.date===ds);
     const show = pe.length>4 ? pe.slice(0,3) : pe;
-    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}"><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${show.map(chip).join("")}${pe.length>show.length?`<span class="cal-more">+${pe.length-show.length} more · ${fmt.money(sum(pe.slice(3)),0)}</span>`:""}</div>`;
+    const bt = buys.filter(h=>h.fund.buyDate===ds).map(h=>esc(h.fund.ticker));
+    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}"><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${bt.length?`<span class="cal-buy" title="Bought ${bt.join(", ")}">Bought ${bt.join(", ")}</span>`:""}${show.map(chip).join("")}${pe.length>show.length?`<span class="cal-more">+${pe.length-show.length} more · ${fmt.money(sum(pe.slice(3)),0)}</span>`:""}</div>`;
   }
   const tail = (7 - (first+dim)%7) % 7;
   for(let i=1;i<=tail;i++) cells += `<div class="dc out"><span class="dn">${i}</span></div>`;
@@ -2272,7 +2286,7 @@ function renderCalendar(){
   const showUnits = P.mode==="shares";
   const unitTxt = e => showUnits ? `${(+e.h.units).toLocaleString(loc,{maximumFractionDigits:3})} × ${fmtUnit(e.ps.toFixed(6))}` : `${fmtUnit(e.ps.toFixed(6))} a unit`;
   const stLab = {paid:"Paid", declared:"Declared", est:"Estimate"};
-  const rows = inMonth.map(e=>{ const dt = new Date(e.date+"T12:00:00"); return `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><div class="day num">${dt.getDate()}<small>${dt.toLocaleDateString(loc,{weekday:"short"})}</small></div><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`; }).join("");
+  const rows = inMonth.map(e=>{ const dt = new Date(e.date+"T12:00:00"); return `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><div class="day num">${dt.getDate()}<small>${dt.toLocaleDateString(loc,{weekday:"short"})}</small></div><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}${e.payEst?" · pay date estimated":""}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`; }).join("");
   // next payment countdown
   const upcoming = ev.filter(e=>e.date>TODAY), todays = ev.filter(e=>e.date===TODAY);
   let cd = "";
@@ -2298,17 +2312,26 @@ function renderCalendar(){
   const pastSum = sum(ev.filter(e=>e.st==="paid")), futSum = sum(ev.filter(e=>e.date.slice(0,7)>R.cur));
   const li = q => { const t = mtot(q), [qy,qm] = q.split("-").map(Number);
     return `<li><button class="${q===k?"on":""}${q>R.cur?" f":""}" data-m="${q}" aria-pressed="${q===k}"><span>${new Date(qy,qm-1,1).toLocaleDateString(loc,{month:"short"})} ’${String(qy).slice(2)}</span><span><span class="bar" style="width:${t/mx*100}%"></span></span><span class="v num">${q>R.cur&&t?"≈ ":""}${fmt.money(t,0)}</span></button></li>`; };
-  const ledger = `<div class="card" style="padding:14px 14px"><ul class="cal-ledger">
-    <li class="sep"><span>Received · ${esc(mShort(R.from))}–${esc(mShort(R.cur))}</span><b class="num">${fmt.money(pastSum,0)}</b></li>${months.filter(q=>q<=R.cur).map(li).join("")}
-    <li class="sep f"><span>Expected · ${esc(mShort(monthAdd(R.cur,1)))}–${esc(mShort(R.to))}</span><b class="num">≈ ${fmt.money(futSum,0)}</b></li>${months.filter(q=>q>R.cur).map(li).join("")}</ul></div>`;
+  const mLong = q => { const [qy,qm] = q.split("-").map(Number); return new Date(qy,qm-1,1).toLocaleDateString(loc,{month:"short",year:"numeric"}); };
+  // received months newest first, grouped by year with a subtotal; the list scrolls
+  const past = months.filter(q=>q<=R.cur).reverse(), years = [...new Set(past.map(q=>q.slice(0,4)))];
+  const ledger = `<div class="card" style="padding:14px 14px"><div class="cal-ledger-scroll"><ul class="cal-ledger">
+    <li class="sep f"><span>Expected · to ${esc(mLong(R.to))}</span><b class="num">≈ ${fmt.money(futSum,0)}</b></li>${months.filter(q=>q>R.cur).reverse().map(li).join("")}
+    <li class="sep"><span>Received · since ${esc(mLong(R.from))}</span><b class="num">${fmt.money(pastSum,0)}</b></li>
+    ${years.map(yy=>{ const qs = past.filter(q=>q.startsWith(yy)); return `<li class="yr"><span>${yy}</span><span class="num">${fmt.money(sum(ev.filter(e=>e.st==="paid"&&e.date.startsWith(yy))),0)}</span></li>${qs.map(li).join("")}`; }).join("")}</ul></div></div>`;
+  const noDate = P.holdings.filter(h=>h.units && !h.fund.buyDate).map(h=>esc(h.fund.ticker));
+  const allNo = noDate.length===P.holdings.filter(h=>h.units).length;
+  const note = noDate.length ? `<p class="cal-note">${allNo?"None of your holdings has a Bought date yet, so every past payment is counted.":`${noDate.join(", ")} ${noDate.length===1?"has no Bought date yet, so all its":"have no Bought date yet, so all their"} past payments are counted.`} <button class="linkbtn" data-edit>Add ${noDate.length===1&&!allNo?"it":"them"} in Edit portfolio</button></p>` : "";
   wrap.innerHTML = `<div class="card cal-main">
       <div class="cal-head"><div class="m">${esc(monthName)} <em>${y}</em>${isCur?"<small>This month</small>":""}</div>
         <div class="cal-nav">${isCur?"":`<button class="btn" data-cal="today">This month</button>`}<button class="navb" data-cal="-1" aria-label="Previous month"${k<=R.from?" disabled":""}>‹</button><button class="navb" data-cal="1" aria-label="Next month"${k>=R.to?" disabled":""}>›</button></div></div>
-      <div class="cal-grid" role="grid" aria-label="${esc(monthName)} ${y} distributions">${cells}</div>
+      ${note}<div class="cal-grid" role="grid" aria-label="${esc(monthName)} ${y} distributions">${cells}</div>
       <div class="cal-stmt"><div class="hd"><span class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${esc(monthName)} schedule</span><b class="num">${fmt.money(tot)}</b></div>
         ${rows || `<p style="color:var(--ink-3);font-size:13px;margin:12px 0 0">No distributions ${fut?"expected":"paid"} this month.</p>`}</div>
     </div>
     <div class="cal-side">${cd}${mt}${ledger}</div>`;
+  const sc = wrap.querySelector(".cal-ledger-scroll"), on = sc && sc.querySelector("button.on");
+  if(sc && on){ const top = on.offsetTop - sc.offsetTop; if(top < sc.scrollTop+40 || top > sc.scrollTop+sc.clientHeight-60) sc.scrollTop = Math.max(0, top - sc.clientHeight/2); }
 }
 function wireCalendar(){
   const wrap = document.getElementById("calWrap"); if(!wrap) return;
