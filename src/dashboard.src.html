@@ -231,7 +231,7 @@ h2{font-size:26px;line-height:1.15}
 .donut.focus .arc.on{opacity:1}
 
 /* Metrics strip */
-.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:24px;padding:0}
+.metrics{display:grid;grid-template-columns:repeat(var(--n,6),1fr);gap:0;margin-top:24px;padding:0}
 .metric{padding:22px 22px 20px;border-left:1px solid var(--rule);min-width:0}
 .metric:first-child{border-left:0}
 .metric .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
@@ -1179,6 +1179,8 @@ const pricesAsOf = (short) => PRICES_AT
   : fmt.date(DATA.asOf);
 const PERIODS = {Weekly:52, "Semi-Monthly":24, Monthly:12, Quarterly:4, "Semi-Annual":2, Annual:1};
 const isNum = v => typeof v==="number" && isFinite(v);
+/* Coverage and moneyness: shown only if the catalog has figures for them (it has none at the moment) */
+const OPT = (DATA.funds||[]).some(f=>isNum(f.coverage)||isNum(f.moneynessOtmPct));
 /* Clean a fund's distribution rows from the feed:
    - an actual payment dated before its ex-date is a typo in the source (e.g. 2025-04-09 for ex 2026-03-31):
      keep the month and day but take the first year that lands on or after the ex-date; such estimates are dropped
@@ -1871,7 +1873,7 @@ function portfolioSentence(){
   const cov = isNum(P.coverage.value) ? `Calls are written on about ${fmt.pct(P.coverage.value,0)} of the underlying holdings${P.coverage.n<n?` (among the ${word(P.coverage.n)} that publish a figure)`:""}` : `Coverage is left to the managers`;
   const mny = isNum(P.moneyness.value) ? `, with strikes on average ${moneyText(P.moneyness.value)}` : "";
   const levS = n===1 ? (lev ? "it uses leverage" : "it uses no leverage") : lev ? `${word(lev)} of the ${word(n)} use${lev===1?"s":""} leverage` : "none uses leverage";
-  const deck = `${basis}, ${n===1?"the fund":"the holdings"} would pay about <b>${fmt.money(P.annualIncome,0)}</b> a year at the latest rates (${fmt.money(P.annualIncome/12,0)} a month)${merCost!=null?`, against roughly ${fmt.money(merCost,0)} in management expense`:""}. ${cov}${mny}; ${levS}. ${top && n>1 && top.incomeShare>0 ?`<b>${esc(top.fund.ticker)}</b> is the largest single source of income, at ${fmt.pct(top.incomeShare*100)}.`:""}`;
+  const deck = `${basis}, ${n===1?"the fund":"the holdings"} would pay about <b>${fmt.money(P.annualIncome,0)}</b> a year at the latest rates (${fmt.money(P.annualIncome/12,0)} a month)${merCost!=null?`, against roughly ${fmt.money(merCost,0)} in management expense`:""}. ${OPT?`${cov}${mny}; ${levS}`:cap(levS)}. ${top && n>1 && top.incomeShare>0 ?`<b>${esc(top.fund.ticker)}</b> is the largest single source of income, at ${fmt.pct(top.incomeShare*100)}.`:""}`;
   return {head, deck};
 }
 function fundSentence(h, browse){
@@ -1889,7 +1891,8 @@ function fundSentence(h, browse){
       : `${pay?pay+". ":""}${esc(f.kind||"It")}${f.exchange?` listed on the ${esc(f.exchange)}`:""}, not a covered call fund${merS?`; it charges ${merS}`:""}.`);
     return parts.join(" ");
   }
-  parts.push(`It ${cv}${mn?" "+mn:""}${lv?`, uses ${lv}`:""}${merS?`, and charges ${merS}`:""}.`);
+  if(OPT) parts.push(`It ${cv}${mn?" "+mn:""}${lv?`, uses ${lv}`:""}${merS?`, and charges ${merS}`:""}.`);
+  else if(lv||merS) parts.push(`It ${lv?`uses ${lv}`:""}${lv&&merS?" and ":""}${merS?`charges ${merS}`:""}.`);
   return parts.join(" ");
 }
 
@@ -2151,7 +2154,7 @@ const COLS = [
   {key:"leverage", label:"Leverage", cls:"col-md", get:h=>h.fund.leverage??-1, cell:h=>{const t=levText(h.fund); return t==="None"||t==="—"?`<span style="color:var(--ink-3)">${t}</span>`:esc(t);}},
   {key:"trend", label:"Payouts", cls:"col-sm", nosort:true, get:()=>0, cell:h=>fundSpark(h)},
   {key:"incomeShare", label:"Income share", get:h=>h.incomeShare, cell:h=>`<span class="share"><b>${fmt.pct(h.incomeShare*100)}</b><span class="bar"><i style="width:${(h.incomeShare/maxShare()*100).toFixed(1)}%;background:${colorOf(h.c)}"></i></span></span>`},
-];
+].filter(c=>OPT || (c.key!=="coverage" && c.key!=="moneyness"));
 const maxShare = () => Math.max(...P.holdings.map(h=>h.incomeShare), 1e-9);
 function sortedHoldings(){
   const c = COLS.find(c=>c.key===sortState.key);
@@ -2176,18 +2179,18 @@ function renderHoldings(){
       <div class="mcard-top"><div class="tkcell"><span class="tkbadge" style="background:${colorOf(h.c)}"></span><div class="tkname"><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}<div style="max-width:170px">${esc(h.fund.name)}</div></div></div><div class="right">${nospark(fundSpark(h))}</div></div>
       <div class="mcard-grid num">
         ${g("Yield",fmt.pct(h.fund.distributionYield)+oneOffMark(h.fund),"yield-strong")}${g("MER",fmt.pct(h.fund.mer,2))}${g("Income",fmt.pct(h.incomeShare*100))}
-        ${g("AUM",fmt.aum(aumD(h.fund)))}${g("Coverage",esc(covText(h.fund)))}${g("Leverage",esc(levText(h.fund)))}
+        ${g("AUM",fmt.aum(aumD(h.fund)))}${OPT?g("Coverage",esc(covText(h.fund))):""}${g("Leverage",esc(levText(h.fund)))}
       </div>
-      <div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(mnyText(h.fund)))}</div>
+      ${OPT?`<div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(mnyText(h.fund)))}</div>`:""}
       <span class="cue">View details →</span>
     </button>`).join("") + `
     <div class="mcard total">
       <div class="mcard-top"><div class="tkname"><b style="font-family:var(--serif);font-size:19px;font-weight:600">Portfolio</b><div>${esc(P.modeLabel)}</div></div>${nospark(portfolioSpark())}</div>
       <div class="mcard-grid num">
         ${g("Yield",fmt.pct(P.yield.value,2),"yield-strong")}${g("MER",fmt.pct(P.mer.value,2))}${g("Income","100%")}
-        ${g("AUM",fmt.aum(P.aum.value))}${g("Coverage",fmt.pct(P.coverage.value,1))}${g("Leverage",fmt.pct(P.leverage.value,1))}
+        ${g("AUM",fmt.aum(P.aum.value))}${OPT?g("Coverage",fmt.pct(P.coverage.value,1)):""}${g("Leverage",fmt.pct(P.leverage.value,1))}
       </div>
-      <div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(formatMoneyness(P.moneyness.value)))}</div>
+      ${OPT?`<div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(formatMoneyness(P.moneyness.value)))}</div>`:""}
     </div>`;
   document.getElementById("sortSel").value = sortState.key+"|"+sortState.dir;
 }
@@ -2423,18 +2426,18 @@ function renderSummary(){
     </div>
   </section>
 
-  <section class="card metrics rise" style="animation-delay:.15s" aria-label="Portfolio metrics">
+  <section class="card metrics rise" style="animation-delay:.15s;${OPT?"":"--n:4"}" aria-label="Portfolio metrics">
     <div class="metric"><div class="k">Distribution yield</div><div class="v num">${fmt.pct(P.yield.value,2)}</div><div class="d">${discl(P.yield,"report")||"Weighted average"}</div></div>
     <div class="metric"><div class="k">MER</div><div class="v num">${fmt.pct(P.mer.value,2)}</div><div class="d">${discl(P.mer,"report")||(merCost!=null?`≈ ${fmt.money(merCost,0)} / yr ${P.mode==="equal"?"per $10k":"on holdings"}`:"")}</div></div>
     <div class="metric"><div class="k">Combined AUM</div><div class="v num">${fmt.aum(P.aum.value)}</div><div class="d">${P.aum.n===P.aum.of?`Sum across ${word(P.aum.of)} fund${P.aum.of===1?"":"s"}`:`${word(P.aum.n)} of ${word(P.aum.of)} report`}</div></div>
-    <div class="metric"><div class="k">Coverage</div><div class="v num">${fmt.pct(P.coverage.value,1)}</div><div class="d">${discl(P.coverage)||"Weighted average"}</div></div>
-    <div class="metric"><div class="k">Moneyness</div><div class="v num">${esc(formatMoneyness(P.moneyness.value))}</div><div class="d">${discl(P.moneyness)||mixTxt}</div></div>
+    ${OPT?`<div class="metric"><div class="k">Coverage</div><div class="v num">${fmt.pct(P.coverage.value,1)}</div><div class="d">${discl(P.coverage)||"Weighted average"}</div></div>
+    <div class="metric"><div class="k">Moneyness</div><div class="v num">${esc(formatMoneyness(P.moneyness.value))}</div><div class="d">${discl(P.moneyness)||mixTxt}</div></div>`:""}
     <div class="metric"><div class="k">Leverage</div><div class="v num">${fmt.pct(P.leverage.value,1)}</div><div class="d">${levered.length} of ${FUNDS.length} fund${FUNDS.length===1?"":"s"} levered</div></div>
   </section>
 
   ${calendarSection(per)}
 
-  <section class="section">
+  ${OPT?`<section class="section">
     <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">How the portfolio writes its calls</h2></div>
       <div class="legend-key"><span><i class="tri"></i>Portfolio average</span><span><i class="sq" style="background:var(--ink-3)"></i>Each chip is a fund; select to open</span></div></div>
     ${overlaySection({
@@ -2449,7 +2452,7 @@ function renderSummary(){
       mnyText:`Typical strike distance from the current price, using the midpoint of each fund’s stated range${P.moneyness.n<P.moneyness.of?` (<b>${word(P.moneyness.n)} of ${word(P.moneyness.of)}</b> funds disclose)`:""}. Out-of-the-money calls leave room for growth.`,
       levTextP: levered.length ? `Weighted borrowing used to amplify exposure. <b>${levered.map(esc).join(", ")}</b> ${levered.length===1?"uses":"use"} leverage; the dashed line marks the common 25% (1.25×).` : `No holding uses leverage.`,
       delay:".2s"})}
-  </section>
+  </section>`:""}
 
   <section class="section">
     <div class="card chart-card rise" style="animation-delay:.25s">
@@ -2483,8 +2486,8 @@ function renderSummary(){
           <td class="num"><span class="yield-strong">${fmt.pct(P.yield.value,2)}</span></td>
           <td class="num">${fmt.pct(P.mer.value,2)}</td>
           <td class="num col-md">${fmt.aum(P.aum.value)}</td>
-          <td class="num">${fmt.pct(P.coverage.value,1)}</td>
-          <td class="num"><span class="tag">${esc(formatMoneyness(P.moneyness.value))}</span></td>
+          ${OPT?`<td class="num">${fmt.pct(P.coverage.value,1)}</td>
+          <td class="num"><span class="tag">${esc(formatMoneyness(P.moneyness.value))}</span></td>`:""}
           <td class="num col-md">${fmt.pct(P.leverage.value,1)}</td>
           <td class="num col-sm">${portfolioSpark()}</td>
           <td class="num"><span class="share"><b>100%</b><span class="bar" style="visibility:hidden"></span></span></td>
@@ -2646,12 +2649,13 @@ function renderDetail(ticker){
     ${!isCC(f) ? `<div class="metric"><div class="k">Type</div><div class="v num" style="font-size:22px;white-space:normal">${esc(f.kind||"Security")}</div><div class="d">${esc(f.exchange||(f.userEntered?"Figures you entered":""))}</div></div>
     <div class="metric"><div class="k">Pays</div><div class="v num" style="font-size:22px">${esc(f.frequency||"—")}</div><div class="d">${isNum(f.latestDist)?`Latest ${fmtUnit(f.latestDist)} per share`:""}</div></div>
     <div class="metric"><div class="k">${isNum(f.marketCap)?"Market cap":"Option overlay"}</div><div class="v num" style="font-size:22px;white-space:normal">${isNum(f.marketCap)?fmt.aum(f.marketCap*toD(f.currency)):"None"}</div><div class="d">${isNum(f.marketCap)?"":"Not a covered call fund"}</div></div>` : `
-    <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}</div></div>
-    <div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:${String(mnyText(f)).length>10?"20px;white-space:normal":"26px"}">${esc(mnyText(f))}</div><div class="d num">Portfolio ${esc(formatMoneyness(P.moneyness.value))}${isNum(f.moneynessOtmPct)&&isNum(P.moneyness.value)?` · <span class="neutral">${Math.abs(f.moneynessOtmPct-P.moneyness.value)<0.05?"±0":(f.moneynessOtmPct>P.moneyness.value?"+":"−")+Math.abs(f.moneynessOtmPct-P.moneyness.value).toFixed(1)+" pts OTM"}</span>`:""}</div></div>
+    ${OPT?`    <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}</div></div>
+    <div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:${String(mnyText(f)).length>10?"20px;white-space:normal":"26px"}">${esc(mnyText(f))}</div><div class="d num">Portfolio ${esc(formatMoneyness(P.moneyness.value))}${isNum(f.moneynessOtmPct)&&isNum(P.moneyness.value)?` · <span class="neutral">${Math.abs(f.moneynessOtmPct-P.moneyness.value)<0.05?"±0":(f.moneynessOtmPct>P.moneyness.value?"+":"−")+Math.abs(f.moneynessOtmPct-P.moneyness.value).toFixed(1)+" pts OTM"}</span>`:""}</div></div>`:`<div class="metric"><div class="k">Pays</div><div class="v num" style="font-size:22px">${esc(f.frequency||"—")}</div><div class="d">${isNum(f.latestDist)?`Latest ${fmtUnit(f.latestDist)} per unit`:""}</div></div>
+    <div class="metric"><div class="k">Inception</div><div class="v num" style="font-size:22px">${f.inceptionBefore?`Before ${String(f.inception).slice(0,4)}`:f.inception?fmt.date(f.inception):"—"}</div><div class="d">${f.inception&&!f.inceptionBefore?`${((Date.now()-Date.parse(f.inception))/864e5/365.25).toFixed(1)} years`:""}</div></div>`}
     <div class="metric"><div class="k">Leverage</div><div class="v num" style="${String(levText(f)).length>6?"font-size:22px;white-space:normal":""}">${esc(levText(f))}</div><div class="d num">${vs(f.leverage,P.leverage.value,1,"lower","%")}</div></div>`}
   </section>
 
-  ${!isCC(f) ? "" : `  <section class="section" style="margin-top:40px">
+  ${!isCC(f) || !OPT ? "" : `  <section class="section" style="margin-top:40px">
     <div class="section-head"><div><span class="eyebrow">Option overlay</span><h2 style="margin-top:6px">${esc(f.ticker)} against the portfolio</h2></div>
       <div class="legend-key"><span><i class="sq" style="background:${col}"></i>${esc(f.ticker)}</span><span><i class="tri"></i>Portfolio average</span></div></div>
     ${overlaySection({
@@ -3487,8 +3491,8 @@ function scrDetail(r){
         <dt>Latest distribution</dt><dd>${isNum(f.latestDist)?pu(f,f.latestDist,4):"—"}${f._oneOff?` <small class="dim">one-off; usual ${pu(f,f._usual,4)}</small>`:""}</dd>
         <dt>Price</dt><dd>${isNum(f.price)?pu(f,f.price):"—"}${ccyView(f).converted?` <small class="dim">(${nativeCcy(f)==="USD"?"US":"C"}${fmt.money(f.price)})</small>`:""}</dd>
         <dt>52-week range</dt><dd>${isNum(f.wkLow)&&isNum(f.wkHigh)?`${pu(f,f.wkLow)} – ${pu(f,f.wkHigh)}`:"—"}</dd>
-        <dt>Coverage</dt><dd>${esc(covText(f))}</dd>
-        <dt>Moneyness</dt><dd>${esc(mnyText(f))}</dd>
+        ${OPT?`<dt>Coverage</dt><dd>${esc(covText(f))}</dd>
+        <dt>Moneyness</dt><dd>${esc(mnyText(f))}</dd>`:""}
         <dt>Leverage</dt><dd>${esc(levText(f))}</dd>
         <dt>MER</dt><dd>${fmt.pct(f.mer,2)}</dd>
         <dt>AUM</dt><dd>${fmt.aum(isNum(f.aum)?f.aum*toD(f.aumCurrency):f.aum)} ${DISP()}</dd>
