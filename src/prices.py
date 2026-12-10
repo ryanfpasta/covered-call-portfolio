@@ -66,9 +66,19 @@ def quote(f):
     bars = [(t, c, h, l) for t, c, h, l in zip(ts, q.get('close') or [], q.get('high') or [], q.get('low') or [])]
     # Cboe Canada USD units (e.g. BCCC-U.NE): Yahoo gives the last trade in USD but the daily bars in CAD.
     # Spot that (bars ~ price x USD/CAD) and put the bars back in USD.
+    # BCCC.U shows more: on a day with no USD trade, Yahoo's "last trade" is that CAD bar too (Dec 9 2026:
+    # 8.27 CAD stored as USD while it traded near 5.75 USD); only a bar with volume (today's, while it trades)
+    # is in USD. So for these (Yahoo says CAD for a USD fund) put every bar without volume, and a last trade
+    # equal to such a bar, back in USD.
+    vols = q.get('volume') or []
     scale = 1.0
     closes = [c for _, c, _, _ in bars if c]
-    if f.get('currency') == 'USD' and closes and FX and abs(closes[-1] / px / FX - 1) < 0.04 and abs(closes[-1] / px - 1) > 0.15:
+    if f.get('currency') == 'USD' and str(m.get('currency', '')).upper() == 'CAD' and closes and FX:
+        usd = [bool(i < len(vols) and vols[i]) for i in range(len(bars))]
+        last = max(i for i, b in enumerate(bars) if b[1])
+        if not usd[last] and abs(bars[last][1] / px - 1) < 0.02: px = px / FX
+        bars = [b if usd[i] else (b[0], b[1] and b[1] / FX, b[2] and b[2] / FX, b[3] and b[3] / FX) for i, b in enumerate(bars)]
+    elif f.get('currency') == 'USD' and closes and FX and abs(closes[-1] / px / FX - 1) < 0.04 and abs(closes[-1] / px - 1) > 0.15:
         scale = 1 / FX
     bars = [(t, c and c * scale, h and h * scale, l and l * scale) for t, c, h, l in bars]
     # GitHub sometimes starts the scheduled run hours late, even the next morning. While the market is open,
