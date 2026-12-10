@@ -88,6 +88,19 @@ def provider_of(q, s, name, kind):
         if re.search(pat, fam, re.I): return short
     return (q.get('fundFamily') or (name.split() or [''])[0]).split(' Inc')[0].strip()
 
+HOME = {  # the provider's own site: a fund's page where the address follows a simple pattern, else the home page
+    'Hamilton': 'https://hamiltonetfs.com/etf/{t}/', 'Global X': 'https://www.globalx.ca/product/{t}',
+    'Harvest': 'https://harvestportfolios.com/etf/{t}/', 'Purpose': 'https://www.purposeinvest.com/',
+    'BMO': 'https://www.bmogam.com/ca-en/advisors/etfs/', 'Evolve': 'https://evolveetfs.com/', 'Ninepoint': 'https://www.ninepoint.com/',
+    'CI': 'https://www.ci.com/en/etfs', 'Brompton': 'https://www.bromptongroup.com/', 'iShares': 'https://www.blackrock.com/ca/investors/en',
+    'Vanguard': 'https://www.vanguard.ca/', 'CIBC': 'https://www.cibc.com/en/asset-management.html', 'JPMorgan': 'https://am.jpmorgan.com/ca/en/asset-management/adv/',
+    'RBC': 'https://www.rbcgam.com/', 'National Bank': 'https://www.nbinvestments.ca/', 'Middlefield': 'https://middlefield.com/',
+    'Fidelity': 'https://www.fidelity.ca/', '3iQ': 'https://3iq.io/', 'Mulvihill': 'https://www.mulvihill.com/', 'Quadravest': 'https://www.quadravest.com/',
+}
+def provider_page(prov, t):
+    u = HOME.get(prov)
+    return u.replace('{t}', t.lower().replace('.', '-')) if u else None
+
 CATS = [  # first match wins; name keywords -> category
     (r'bitcoin|ether(eum)?\b|crypto|solana|\bxrp\b|blockchain', 'Cryptocurrency'),
     (r'bond|treasury|t-?bill|fixed income|preferred|credit|money market|mortgage|aggregate', 'Fixed Income'),
@@ -283,7 +296,9 @@ def build(f, lag_default):
     lev, levText = leverage_of(name) if kind == 'Fund' else (0, 'None')
     cat = category_of(name, kind)
     yurl = 'https://finance.yahoo.com/quote/' + urllib.parse.quote(ysym(f)) + '/'
-    out = dict(ticker=t, name=name, provider=provider_of(q, s, name, kind), exchange=f.get('exchange') or 'TSX',
+    prov = provider_of(q, s, name, kind)
+    site = provider_page(prov, t)
+    out = dict(ticker=t, name=name, provider=prov, exchange=f.get('exchange') or 'TSX',
         category=cat, sectors=[cat], strategy=strategy_of(name, kind), currency=ccy, currencyHedging=hedging_of(name, ccy),
         price=round(px, 4), prevClose=None, wkHigh=None, wkLow=None,
         distributionYield=round(latest * dist_fx(f, ccy) * ppy / px * 100, 2) if latest and known else None,
@@ -291,7 +306,7 @@ def build(f, lag_default):
         coverage=None, coverageText='', moneyness='', moneynessOtmPct=None, leverage=lev, leverageText=levText,
         frequency=freq, latestDist=latest, distStreak=None,
         inception=day(first).isoformat() if first else None, **({'inceptionBefore': True} if before else {}), holdingsCount=None,
-        website=None, shares=None, url=yurl, sourceName='Yahoo Finance', src='yahoo', payLag=lag,
+        website=site, shares=None, url=site or yurl, sourceName=prov if site else 'Yahoo Finance', src='yahoo', payLag=lag,
         distributions=dists)
     # hand-kept facts in data/funds.json win
     for k, v in f.items():
