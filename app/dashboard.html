@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-10T17:27:05Z">
+<meta name="ccp-build" content="2026-12-10T17:36:26Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -979,7 +979,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .xchip{all:unset;box-sizing:border-box;cursor:pointer;font-size:10.5px;line-height:1.3;border-radius:99px;padding:2px 7px 2px 5px;display:flex;align-items:center;gap:5px;color:var(--ink-2);min-width:0;box-shadow:inset 0 0 0 1px var(--rule-strong)}
 .xchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .xchip::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--cc)}
-.xchip b,.cal-xsum b,.cal-xline b,.cal-row.x .tk::before{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ink-3)}
+.xchip b,.cal-xsum b,.cal-row.x .tk::before{font-size:9px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--ink-3)}
 .xchip.est{box-shadow:none;outline:1px dashed var(--rule-strong);outline-offset:-1px}
 .xchip:hover,.cal-xsum:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-3)}
 .cal-sum{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:4px;padding:5px 7px 6px;border-radius:7px;background:var(--ink);color:var(--card);font-size:11px;min-width:0}
@@ -996,13 +996,6 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .cal-grid .dc.has{cursor:pointer}
 .cal-grid .dc.has:hover{background:color-mix(in srgb,var(--brass) 6%,transparent)}
 .cal-grid .dc.sel{box-shadow:inset 0 0 0 2px var(--brass)}
-.cal-grid .dc.heat{background:color-mix(in srgb,var(--brass) var(--heat),transparent)}
-.cal-hamt{font-family:var(--serif);font-size:19px;line-height:1.05;margin-top:2px}
-.cal-hsub{font-size:10.5px;color:var(--ink-2)}
-.cal-xmark{margin-top:auto;font-size:10px;color:var(--ink-2);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
-.cal-xmark::before,.cal-xline::before{content:"";width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink-2);flex:none}
-.cal-xline{font-size:10px;color:var(--ink-2);display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-plus{all:unset;cursor:pointer;font-size:10.5px;color:var(--ink-2);font-weight:600;padding:1px 4px;border-radius:5px;background:var(--bg-deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-show{display:inline-flex;border:1px solid var(--rule-strong);border-radius:999px;padding:2px;gap:2px;margin-left:auto;margin-right:14px}
 .cal-show button{all:unset;cursor:pointer;font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;color:var(--ink-2)}
 .cal-show button.on{background:var(--ink);color:var(--card)}
@@ -1024,6 +1017,25 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .cal-row.x .sw{background:transparent;box-shadow:inset 0 0 0 2px var(--cc)}
 .cal-row.x .am{color:var(--ink-3);font-size:15px}
 .ctag.ex{box-shadow:inset 0 0 0 1px var(--rule-strong);color:var(--ink-2)}
+.cal-main{position:relative}
+.cal-pop{position:absolute;z-index:30;width:400px;max-width:calc(100% - 16px);background:var(--card);border:1px solid var(--rule-strong);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.18),0 2px 8px rgba(0,0,0,.08);padding:16px 16px 8px;display:flex;flex-direction:column;gap:10px;animation:calPop .14s ease-out}
+.cal-pop:focus{outline:none}
+@keyframes calPop{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.cal-pop-hd{display:flex;align-items:flex-start;gap:12px}
+.cal-pop-hd>div:first-child{flex:1;min-width:0}
+.cal-pop-hd .d{font-family:var(--serif);font-size:20px;line-height:1.15}
+.cal-pop-hd .s{font-size:12px;color:var(--ink-3);margin-top:3px}
+.cal-pop-hd .tot{font-family:var(--serif);font-size:22px;white-space:nowrap}
+.cal-pop-x{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;font-size:20px;line-height:1;color:var(--ink-2);margin:-4px -6px 0 0}
+.cal-pop-x:hover{background:var(--bg-deep);color:var(--ink)}
+.cal-pop-x:focus-visible{outline:2px solid var(--brass)}
+.cal-pop .cal-strip{height:6px}
+.cal-pop-body{max-height:min(420px,60vh);overflow:auto;margin:0 -6px;padding:0 6px;scrollbar-width:thin}
+.cal-pop-sec{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:8px 0 4px;border-bottom:1px solid var(--rule)}
+.cal-pop-sec.x{margin-top:8px}
+.cal-pop .cal-row{grid-template-columns:8px minmax(0,1fr) 92px;padding:7px 2px}
+.cal-pop .cal-row .ctag{display:none}
+.cal-grid .dc.has:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
 .cal-stmt{margin-top:20px}
 .cal-stmt .hd{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:6px;border-bottom:1px solid var(--rule-strong)}
 .cal-stmt .hd b{font-family:var(--serif);font-size:18px;font-weight:500}
@@ -1076,6 +1088,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
   .cal-day{grid-template-columns:38px minmax(0,1fr)}
   .cal-sum .c,.cal-sum .a{display:none} .cal-sum .n{display:block;font-weight:700;font-size:12px;text-align:center} .cal-xsum{font-size:0;padding:3px} .xchip{font-size:0;padding:3px;align-self:flex-start} .xchip b{display:none}
   .cal-show{margin-right:0}
+  .cal-pop{position:fixed;left:8px!important;right:8px;bottom:8px;top:auto!important;width:auto;max-width:none;max-height:80vh}
   .cal-row .ctag{display:none}
 }
 </style>
@@ -2343,11 +2356,10 @@ function calendarSection(per){
     <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
   </section>`;
 }
-let CAL_DAY = null;                                   // "YYYY-MM-DD" picked in the grid: the schedule shows just that day
+let CAL_DAY = null;                                   // "YYYY-MM-DD" clicked in the grid: a popup lists everything on that day
 let CAL_SHOW = (()=>{ try{ return ["both","pay","ex"].includes(localStorage.getItem("ccp-cal-show")) ? localStorage.getItem("ccp-cal-show") : "both"; }catch(e){ return "both"; } })();
 const CAL_OPEN = new Set();                           // busy days whose full list is open in the schedule
 const CAL_BUSY = 3;                                   // more events than this on a day: show totals instead of chips
-let CAL_VIEW = "totals";
 function renderCalendar(){
   const wrap = document.getElementById("calWrap"); if(!wrap) return;
   const R = calRange(), all = calEvents(), loc = calLoc();
@@ -2367,7 +2379,6 @@ function renderCalendar(){
     : `<button class="xchip${e.st==="est"?" est":""}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} ex-dividend${e.exEst?" (estimated)":""} · pays ${fmt.money(e.amt)} on ${esc(dLong(e.pay))}"><span><b>Ex</b> ${esc(e.t)}</span></button>`;
   const strip = pe => { const t = sum(pe)||1; return `<span class="cal-strip">${pe.slice().sort((a,b)=>b.amt-a.amt).map(e=>`<i style="width:${e.amt/t*100}%;background:${colorOf(e.h.c)}"></i>`).join("")}</span>`; };
   const names = (a, n) => { const t = a.map(e=>esc(e.t)); return t.length>n ? `${t.slice(0,n).join(", ")} +${t.length-n}` : t.join(", "); };
-  const monthPays = inMonth.reduce((m,e)=>Math.max(m, sum(inMonth.filter(x=>x.date===e.date))), 1);
   let cells = [0,1,2,3,4,5,6].map(i=>`<div class="dh">${wd(i)}</div>`).join("");
   for(let i=0;i<first;i++) cells += `<div class="dc out"><span class="dn">${prevDim-first+1+i}</span></div>`;
   for(let d=1; d<=dim; d++){
@@ -2375,22 +2386,13 @@ function renderCalendar(){
     const pe = CAL_SHOW==="ex" ? [] : inMonth.filter(e=>e.date===ds), xe = CAL_SHOW==="pay" ? [] : exs.filter(e=>e.date===ds);
     const bt = buys.filter(h=>h.fund.buyDate===ds).map(h=>esc(h.fund.ticker));
     let body = "";
-    if(CAL_VIEW==="heat"){
-      if(pe.length) body += `<span class="cal-hamt num">${fmt.money(sum(pe),0)}</span><span class="cal-hsub">${pe.length===1?esc(pe[0].t):`${pe.length} payments`}</span>`;
-      if(xe.length) body += `<span class="cal-xmark" title="Ex-dividend: ${names(xe,99)}">${xe.length===1?`Ex ${esc(xe[0].t)}`:`${xe.length} ex-dates`}</span>`;
-    } else if(CAL_VIEW==="lanes"){
-      if(pe.length) body += pe.slice(0, pe.length>2?1:2).map(chip).join("") + (pe.length>2?`<button class="cal-plus" data-day="${ds}">+${pe.length-1} more · ${fmt.money(sum(pe.slice(1)),0)}</button>`:"");
-      if(xe.length) body += `<span class="cal-xline" title="Ex-dividend: ${names(xe,99)}"><b>Ex</b> ${names(xe,2)}</span>`;
-    } else {
       if(pe.length + xe.length <= CAL_BUSY) body = pe.map(chip).join("") + xe.map(chip).join("");
       else {
         if(pe.length) body += pe.length<=2 && pe.length + 1 <= CAL_BUSY ? pe.map(chip).join("") : `<button class="cal-sum" data-day="${ds}" title="${names(pe,99)}"><span class="a num">${fmt.money(sum(pe),0)}</span><span class="n num">${pe.length}</span><span class="c">${pe.length} payments</span>${strip(pe)}</button>`;
         if(xe.length) body += xe.length===1 && pe.length<=1 ? chip(xe[0]) : `<button class="cal-xsum" data-day="${ds}" title="Ex-dividend: ${names(xe,99)}"><b>Ex</b> ${xe.length} fund${xe.length===1?"":"s"}</button>`;
-      }
     }
-    const heat = CAL_VIEW==="heat" && pe.length ? ` style="--heat:${Math.round(8+34*sum(pe)/monthPays)}%"` : "";
     const any = pe.length || xe.length;
-    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}${ds===CAL_DAY?" sel":""}${any?" has":""}${heat?" heat":""}"${heat}${any?` data-day="${ds}"`:""}><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${bt.length?`<span class="cal-buy" title="Bought ${bt.join(", ")}">Bought ${bt.join(", ")}</span>`:""}${body}</div>`;
+    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}${ds===CAL_DAY?" sel":""}${any?" has":""}"${any?` data-day="${ds}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(dLong(ds))}: ${pe.length?`${pe.length} payment${pe.length===1?"":"s"}, ${fmt.money(sum(pe))}`:""}${pe.length&&xe.length?"; ":""}${xe.length?`${xe.length} ex-dividend`:""}"`:""}><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${bt.length?`<span class="cal-buy" title="Bought ${bt.join(", ")}">Bought ${bt.join(", ")}</span>`:""}${body}</div>`;
   }
   const tail = (7 - (first+dim)%7) % 7;
   for(let i=1;i<=tail;i++) cells += `<div class="dc out"><span class="dn">${i}</span></div>`;
@@ -2401,14 +2403,14 @@ function renderCalendar(){
   const unitTxt = e => showUnits ? `${(+e.h.units).toLocaleString(loc,{maximumFractionDigits:3})} × ${fmtUnit(e.ps.toFixed(6))}` : `${fmtUnit(e.ps.toFixed(6))} a unit`;
   const stLab = {paid:"Paid", declared:"Declared", est:"Estimate"};
   // schedule: grouped by day; a busy day shows its five largest until opened
-  const sched = CAL_DAY ? shown.filter(e=>e.date===CAL_DAY) : shown;
+  const sched = shown;
   const days = [...new Set(sched.map(e=>e.date))];
   const row = e => e.kind==="pay"
     ? `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} pays ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}${e.payEst?" · pay date estimated":""}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
     : `<div class="cal-row x" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ex-dividend ${fmt.date(e.date)}"><span class="sw" style="--cc:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>${e.date>TODAY?"Buy before this day to receive it":"Went ex-dividend"}${e.exEst?" · ex-date estimated":""} · pays ${esc(dLong(e.pay))}</small></span><span class="ctag ex">Ex-div</span><span class="am num">${fmt.money(e.amt)}</span></div>`;
   const group = ds => {
     const it = sched.filter(e=>e.date===ds), p = it.filter(e=>e.kind==="pay"), x = it.filter(e=>e.kind==="ex");
-    const open = CAL_DAY===ds || CAL_OPEN.has(ds) || it.length<=6, vis = open ? it : it.slice(0,5);
+    const open = CAL_OPEN.has(ds) || it.length<=6, vis = open ? it : it.slice(0,5);
     const dt = new Date(ds+"T12:00:00");
     const bits = [p.length?`<span>${p.length} payment${p.length===1?"":"s"} <b class="num">${fmt.money(sum(p))}</b></span>`:"", x.length?`<span class="xx">${x.length} ex-dividend</span>`:""].filter(Boolean).join("");
     return `<div class="cal-day${ds===TODAY?" today":""}"><div class="cal-dhd"><div class="day num">${dt.getDate()}<small>${dt.toLocaleDateString(loc,{weekday:"short"})}</small></div><div class="cal-dsum">${bits}</div></div>
@@ -2453,18 +2455,48 @@ function renderCalendar(){
   const noDate = P.holdings.filter(h=>h.units && !h.fund.buyDate).map(h=>esc(h.fund.ticker));
   const allNo = noDate.length===P.holdings.filter(h=>h.units).length;
   const note = noDate.length ? `<p class="cal-note">${allNo?"None of your holdings has a Bought date yet, so every past payment is counted.":`${noDate.join(", ")} ${noDate.length===1?"has no Bought date yet, so all its":"have no Bought date yet, so all their"} past payments are counted.`} <button class="linkbtn" data-edit>Add ${noDate.length===1&&!allNo?"it":"them"} in Edit portfolio</button></p>` : "";
+  // popup: every payment and ex-dividend date on the clicked day
+  let pop = "";
+  if(CAL_DAY){
+    const pp = inMonth.filter(e=>e.date===CAL_DAY), px = exs.filter(e=>e.date===CAL_DAY);
+    const fut1 = CAL_DAY>TODAY, title = new Date(CAL_DAY+"T12:00:00").toLocaleDateString(loc,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+    pop = `<div class="cal-pop" role="dialog" aria-modal="false" aria-label="${esc(title)}" tabindex="-1">
+      <div class="cal-pop-hd"><div><div class="d">${esc(title)}</div><div class="s">${[pp.length?`${pp.length} payment${pp.length===1?"":"s"}`:"", px.length?`${px.length} ex-dividend`:""].filter(Boolean).join(" · ")}</div></div>
+        ${pp.length?`<div class="tot num">${fut1&&pp.some(e=>e.st==="est")?"≈ ":""}${fmt.money(sum(pp))}</div>`:""}<button class="cal-pop-x" data-close aria-label="Close">×</button></div>
+      ${pp.length?strip(pp):""}
+      <div class="cal-pop-body">
+        ${pp.length?`<div class="cal-pop-sec">${fut1?"Pays":"Paid"} this day</div>${pp.slice().sort((a,b)=>b.amt-a.amt).map(row).join("")}`:""}
+        ${px.length?`<div class="cal-pop-sec x">Ex-dividend this day${fut1?" · buy before this day to receive it":""}</div>${px.slice().sort((a,b)=>b.amt-a.amt).map(row).join("")}`:""}
+      </div></div>`;
+  }
   wrap.innerHTML = `<div class="card cal-main">
       <div class="cal-head"><div class="m">${esc(monthName)} <em>${y}</em>${isCur?"<small>This month</small>":""}</div>
         <div class="cal-nav">${isCur?"":`<button class="btn" data-cal="today">This month</button>`}<button class="navb" data-cal="-1" aria-label="Previous month"${k<=R.from?" disabled":""}>‹</button><button class="navb" data-cal="1" aria-label="Next month"${k>=R.to?" disabled":""}>›</button></div></div>
       ${note}<div class="cal-grid" role="grid" aria-label="${esc(monthName)} ${y} distributions">${cells}</div>
-      <div class="cal-stmt"><div class="hd"><span class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${CAL_DAY?esc(new Date(CAL_DAY+"T12:00:00").toLocaleDateString(loc,{weekday:"long",month:"long",day:"numeric"})):`${esc(monthName)} schedule`}${CAL_DAY?` <button class="linkbtn" data-day="">Whole month</button>`:""}</span>
+      <div class="cal-stmt"><div class="hd"><span class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${esc(monthName)} schedule</span>
         <span class="cal-show" role="group" aria-label="Show">${[["both","Both"],["pay","Pay dates"],["ex","Ex-dates"]].map(([v,l])=>`<button data-show="${v}" aria-pressed="${CAL_SHOW===v}" class="${CAL_SHOW===v?"on":""}">${l}</button>`).join("")}</span>
-        <b class="num">${fmt.money(CAL_DAY?sum(inMonth.filter(e=>e.date===CAL_DAY)):tot)}</b></div>
-        ${rows || `<p style="color:var(--ink-3);font-size:13px;margin:12px 0 0">${CAL_SHOW==="ex"?"No ex-dividend dates":`No distributions ${fut?"expected":"paid"}`} ${CAL_DAY?"on this day":"this month"}.</p>`}</div>
+        <b class="num">${fmt.money(tot)}</b></div>
+        ${rows || `<p style="color:var(--ink-3);font-size:13px;margin:12px 0 0">${CAL_SHOW==="ex"?"No ex-dividend dates":`No distributions ${fut?"expected":"paid"}`} this month.</p>`}</div>
+      ${pop}
     </div>
     <div class="cal-side">${cd}${mt}${ledger}</div>`;
+  const popEl = wrap.querySelector(".cal-pop"), cellEl = CAL_DAY && wrap.querySelector(`.dc[data-day="${CAL_DAY}"]`);
+  if(popEl && cellEl && !matchMedia("(max-width:760px)").matches){
+    const main = wrap.querySelector(".cal-main"), mw = main.clientWidth, pw = popEl.offsetWidth;
+    const cl = cellEl.offsetLeft, cw = cellEl.offsetWidth;
+    let left = cl + cw + 8; if(left + pw > mw - 8) left = cl - pw - 8; if(left < 8) left = Math.max(8, Math.min(mw - pw - 8, cl));
+    popEl.style.left = left + "px"; popEl.style.top = Math.max(8, cellEl.offsetTop - 10) + "px";
+  }
   const sc = wrap.querySelector(".cal-ledger-scroll"), on = sc && sc.querySelector("button.on");
   if(sc && on){ const top = on.offsetTop - sc.offsetTop; if(top < sc.scrollTop+40 || top > sc.scrollTop+sc.clientHeight-60) sc.scrollTop = Math.max(0, top - sc.clientHeight/2); }
+}
+function calOpenPop(d){
+  CAL_DAY = CAL_DAY===d ? null : d; renderCalendar();
+  const p = document.querySelector("#calWrap .cal-pop"); if(p){ p.focus({preventScroll:true}); const r = p.getBoundingClientRect(); if(r.bottom > innerHeight || r.top < 0) p.scrollIntoView({block:"nearest", behavior:"smooth"}); }
+}
+function calClosePop(refocus=true){
+  const d = CAL_DAY; if(!d) return; CAL_DAY = null; renderCalendar();
+  if(refocus){ const c = document.querySelector(`#calWrap .dc[data-day="${d}"]`); c && c.focus({preventScroll:true}); }
 }
 function wireCalendar(){
   const wrap = document.getElementById("calWrap"); if(!wrap) return;
@@ -2480,11 +2512,17 @@ function wireCalendar(){
     const sh = e.target.closest("[data-show]"), op = e.target.closest("[data-open]"), dy = e.target.closest("[data-day]");
     if(sh){ CAL_SHOW = sh.dataset.show; try{ localStorage.setItem("ccp-cal-show", CAL_SHOW); }catch(err){} renderCalendar(); const b = wrap.querySelector(`[data-show="${CAL_SHOW}"]`); b && b.focus(); return; }
     if(op){ CAL_OPEN.add(op.dataset.open); renderCalendar(); return; }
+    if(e.target.closest("[data-close]")){ calClosePop(); return; }
+    const cell = e.target.closest(".cal-grid [data-day]");
+    if(cell){ calOpenPop(cell.closest(".dc").dataset.day); return; }
     if(t){ go(t.dataset.t); return; }
-    if(dy){ const d = dy.dataset.day; CAL_DAY = !d || CAL_DAY===d ? null : d; renderCalendar();
-      if(CAL_DAY){ const st = wrap.querySelector(".cal-stmt"); st && st.scrollIntoView({block:"nearest", behavior:"smooth"}); } return; }
   });
-  wrap.addEventListener("keydown", e=>{ const r = e.target.closest(".cal-row"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); go(r.dataset.t); } });
+  if(!wireCalendar.doc){ wireCalendar.doc = true;   // once: the summary page re-wires the calendar on each visit
+  document.addEventListener("mousedown", e=>{ if(CAL_DAY && !e.target.closest(".cal-pop") && !e.target.closest(".cal-grid .dc.has")) calClosePop(false); });
+  document.addEventListener("keydown", e=>{ if(CAL_DAY && e.key==="Escape"){ e.stopPropagation(); calClosePop(); } }, true); }
+  wrap.addEventListener("keydown", e=>{ const c = e.target.closest(".cal-grid .dc.has");
+    if(c && e.target===c && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); calOpenPop(c.dataset.day); return; }
+    const r = e.target.closest(".cal-row"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); go(r.dataset.t); } });
 }
 
 function renderSummary(){
