@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-12T22:45:13Z">
+<meta name="ccp-build" content="2026-12-12T23:13:40Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2724,6 +2724,7 @@ function renderEmpty(app){
   app.innerHTML = `${breadcrumb([BC_ROOT,{label:activePortfolio().name}])}${missingNote()}
   <div class="pf-headline rise" style="margin-bottom:18px"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button></div>
   ${combinedStrip()}
+  ${privatesOf(activePortfolio()).length?calendarSection("on current holdings"):""}
   <section class="card empty rise">
     <div class="mono" aria-hidden="true">cc</div>
     <span class="eyebrow">Your portfolio is empty</span>
@@ -2731,6 +2732,7 @@ function renderEmpty(app){
     <p>Search ${CATALOG.length} covered-call funds listed in Canada by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
     <button class="btn primary" data-edit>Add funds</button>
   </section>`;
+  wireCalendar();
 }
 
 /* ============ DISTRIBUTION CALENDAR (summary page) ============
@@ -2779,12 +2781,17 @@ function calEvents(){
     const have = new Set(ds.map(d=>d.payDate));
     dates.filter(d=>d>last.payDate && d<=R.end && !have.has(d)).sort().forEach(d=>push(d, amt, "est"));
   });
+  // fixed income in the selected portfolio: scheduled interest only (no ex-dividend date, principal not counted)
+  privatesOf(activePortfolio()).forEach((v,i)=>{
+    const fx = toD(v.currency), h = {c:FUNDS.length+i, units:0};
+    privatePayments(v, R.start, R.end).forEach(x=>out.push({h, priv:v.id, t:v.name, kind:"pay", date:x.date, pay:x.date, amt:x.amt*fx, st:x.date<=TODAY?"paid":"declared"}));
+  });
   return out.sort((a,b)=>a.date.localeCompare(b.date) || (a.kind===b.kind?0:a.kind==="pay"?-1:1) || b.amt-a.amt);
 }
 function calendarSection(per){
   return `<section class="section" id="calSec">
     <div class="section-head"><div><span class="eyebrow">Distribution calendar</span><h2 style="margin-top:6px">When your distributions arrive</h2>
-      <p>Pay dates and ex-dividend dates, ${per}, in ${DISP()}. Two years back and six months ahead, counting each holding from its Bought date; months not yet declared are estimated from each fund’s pay schedule. To receive a payment, own the fund before its ex-dividend date.</p></div>
+      <p>Pay dates and ex-dividend dates, ${per}, in ${DISP()}. Two years back and six months ahead, counting each holding from its Bought date; months not yet declared are estimated from each fund’s pay schedule.${privatesOf(activePortfolio()).length?" Fixed income interest in this portfolio is included, on the dates its payment schedule gives.":""} To receive a payment, own the fund before its ex-dividend date.</p></div>
       <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span><span><i class="x"></i>Ex-dividend</span></div></div>
     <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
   </section>`;
@@ -2807,7 +2814,9 @@ function renderCalendar(){
   const wd = i => new Date(2026,10,1+i).toLocaleDateString(loc,{weekday:"short"});   // Nov 1 2026 is a Sunday
   const dLong = iso => new Date(iso+"T12:00:00").toLocaleDateString(loc,{weekday:"short",month:"short",day:"numeric"});
   const stWord = e => e.st==="paid"?"paid":e.st==="declared"?"declared, not yet paid":"estimate";
-  const chip = e => e.kind==="pay"
+  const chip = e => e.priv
+    ? `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" title="${esc(e.t)} · fixed income interest ${fmt.money(e.amt)} · ${e.st==="paid"?"due by now":"scheduled"}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`
+    : e.kind==="pay"
     ? `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} pays ${fmt.money(e.amt)} · ${stWord(e)}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`
     : `<button class="xchip${e.st==="est"?" est":""}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} ex-dividend${e.exEst?" (estimated)":""} · pays ${fmt.money(e.amt)} on ${esc(dLong(e.pay))}"><span><b>Ex</b> ${esc(e.t)}</span></button>`;
   const strip = pe => { const t = sum(pe)||1; return `<span class="cal-strip">${pe.slice().sort((a,b)=>b.amt-a.amt).map(e=>`<i style="width:${e.amt/t*100}%;background:${colorOf(e.h.c)}"></i>`).join("")}</span>`; };
@@ -2838,7 +2847,9 @@ function renderCalendar(){
   // schedule: grouped by day; a busy day shows its five largest until opened
   const sched = shown;
   const days = [...new Set(sched.map(e=>e.date))];
-  const row = e => e.kind==="pay"
+  const row = e => e.priv
+    ? `<div class="cal-row" data-priv-open tabindex="0" role="link" aria-label="${esc(e.t)} fixed income interest ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>Fixed income interest</small></span><span class="ctag ${e.st}">${e.st==="paid"?"Paid":"Scheduled"}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
+    : e.kind==="pay"
     ? `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} pays ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}${e.payEst?" · pay date estimated":""}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
     : `<div class="cal-row x" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ex-dividend ${fmt.date(e.date)}"><span class="sw" style="--cc:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>${e.date>TODAY?"Buy before this day to receive it":"Went ex-dividend"}${e.exEst?" · ex-date estimated":""} · pays ${esc(dLong(e.pay))}</small></span><span class="ctag ex">Ex-div</span><span class="am num">${fmt.money(e.amt)}</span></div>`;
   const group = ds => {
@@ -2858,12 +2869,12 @@ function renderCalendar(){
   let cd = "";
   if(upcoming.length){
     const nd = upcoming[0].date, same = upcoming.filter(e=>e.date===nd), days = Math.round((Date.parse(nd)-Date.parse(TODAY))/864e5);
-    const nm = same.map(e=>esc(e.t)), who = nm.length>4 ? `${nm.length} funds` : nm.length>2 ? `${nm.slice(0,-1).join(", ")} and ${nm.at(-1)}` : nm.join(" and ");
+    const nm = same.map(e=>esc(e.t)), who = nm.length>4 ? `${nm.length} ${same.some(e=>e.priv)?"investments":"funds"}` : nm.length>2 ? `${nm.slice(0,-1).join(", ")} and ${nm.at(-1)}` : nm.join(" and ");
     const next30 = sum(upcoming.filter(e=>e.date>nd && e.date<=dayAdd(TODAY,30)));
     cd = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px">Next distribution</div>
       <div class="cal-cd"><span class="n num">${days}</span><span class="t">day${days===1?"":"s"} until ${who} pay${same.length===1?"s":""} <span class="num">${fmt.money(sum(same))}</span>
       <small>${new Date(nd+"T12:00:00").toLocaleDateString(loc,{weekday:"long",month:"long",day:"numeric"})}${same.every(e=>e.st==="est")?" · estimated":""}${next30>0?` · then ${fmt.money(next30,0)} more within 30 days`:""}</small></span></div>
-      ${todays.length?`<div class="cal-today">Paying today: ${todays.length>4?`${todays.length} funds, <b class="num">${fmt.money(sum(todays))}</b>`:todays.map(e=>`<b>${esc(e.t)}</b> ${fmt.money(e.amt)}`).join(", ")}</div>`:""}${exLine}</div>`;
+      ${todays.length?`<div class="cal-today">Paying today: ${todays.length>4?`${todays.length} ${todays.some(e=>e.priv)?"investments":"funds"}, <b class="num">${fmt.money(sum(todays))}</b>`:todays.map(e=>`<b>${esc(e.t)}</b> ${fmt.money(e.amt)}`).join(", ")}</div>`:""}${exLine}</div>`;
   } else cd = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">Next distribution</div><p style="margin:8px 0 0;color:var(--ink-2);font-size:13px">No upcoming payments in the next six months.</p>${exLine}</div>`;
   // month total
   const mt = `<div class="card"><div class="k" style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)">${esc(monthName)} ${y} ${fut?"expected":isCur?"income":"received"}</div>
@@ -2955,7 +2966,7 @@ function wireCalendar(){
   document.addEventListener("keydown", e=>{ if(CAL_DAY && e.key==="Escape"){ e.stopPropagation(); calClosePop(); } }, true); }
   wrap.addEventListener("keydown", e=>{ const c = e.target.closest(".cal-grid .dc.has");
     if(c && e.target===c && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); calOpenPop(c.dataset.day); return; }
-    const r = e.target.closest(".cal-row"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); go(r.dataset.t); } });
+    const r = e.target.closest(".cal-row"); if(r && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); if(r.dataset.t) go(r.dataset.t); else location.hash = "#/private"; } });
 }
 
 function renderSummary(){
