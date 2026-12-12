@@ -1489,6 +1489,7 @@ function saveState(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(STATE)); }catch(e){}
 }
 let STATE = loadState();
+const SEC_RAW = new Map();   // the record each added security was registered from, as saved with the portfolios
 Object.values(STATE.securities).forEach(r=>registerSecurity(r));
 /* ---- the wider list: every TSX, TSX Venture and US-listed security that pays distributions ----
    index.json (searched by ticker or name), sec/<KEY>.json (one security: distributions and 2 years of closes),
@@ -1610,7 +1611,6 @@ async function securityFromYahoo(sym, hint={}){
     ...(holes.length?{holes}:{}),
     distributions:dists, fetched:TODAY};
 }
-const SEC_RAW = new Map();   // the record each added security was registered from, as saved with the portfolios
 // save a copy of an added security with the portfolios once one holds it
 function keepSecurity(t){ const r = SEC_RAW.get(String(t).toUpperCase()); if(r) STATE.securities[String(t).toUpperCase()] = r; }
 function registerSecurity(r){
