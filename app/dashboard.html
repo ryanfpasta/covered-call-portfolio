@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-12T23:13:40Z">
+<meta name="ccp-build" content="2026-12-12T23:39:33Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1006,11 +1006,13 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .pchip.declared{background:color-mix(in srgb,var(--cc) 14%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--cc)}
 .pchip.est{background:transparent;color:var(--ink-2);font-weight:500;outline:1.5px dashed var(--cc);outline-offset:-1.5px}
 .pchip:hover{filter:brightness(1.08)}
+.pchip.mat{background:transparent;color:var(--ink);box-shadow:none;border:3px double var(--cc);padding:1px 4px;flex-wrap:wrap;row-gap:0}
 .cal-more{font-size:10.5px;color:var(--ink-3);padding-left:2px}
 .cal-key{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-2)}
 .cal-key i{display:inline-block;width:12px;height:9px;border-radius:3px;margin-right:6px;vertical-align:0;background:var(--ink-2)}
 .cal-key i.d{background:color-mix(in srgb,var(--ink-2) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--ink-2)}
 .cal-key i.e{background:transparent;outline:1.5px dashed var(--ink-2);outline-offset:-1.5px}
+.cal-key i.m{background:transparent;border:3px double var(--ink-2);box-sizing:border-box}
 .cal-key i.x{width:10px;height:10px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px var(--ink-2)}
 .xchip{all:unset;box-sizing:border-box;cursor:pointer;font-size:10.5px;line-height:1.3;border-radius:99px;padding:2px 7px 2px 5px;display:flex;align-items:center;gap:5px;color:var(--ink-2);min-width:0;box-shadow:inset 0 0 0 1px var(--rule-strong)}
 .xchip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2785,6 +2787,8 @@ function calEvents(){
   privatesOf(activePortfolio()).forEach((v,i)=>{
     const fx = toD(v.currency), h = {c:FUNDS.length+i, units:0};
     privatePayments(v, R.start, R.end).forEach(x=>out.push({h, priv:v.id, t:v.name, kind:"pay", date:x.date, pay:x.date, amt:x.amt*fx, st:x.date<=TODAY?"paid":"declared"}));
+    const m = v.maturity;
+    if(m && m>=R.start && m<=R.end) out.push({h, priv:v.id, t:v.name, kind:"mat", date:m, pay:m, amt:v.principal*fx, st:m<=TODAY?"paid":"declared"});
   });
   return out.sort((a,b)=>a.date.localeCompare(b.date) || (a.kind===b.kind?0:a.kind==="pay"?-1:1) || b.amt-a.amt);
 }
@@ -2792,7 +2796,7 @@ function calendarSection(per){
   return `<section class="section" id="calSec">
     <div class="section-head"><div><span class="eyebrow">Distribution calendar</span><h2 style="margin-top:6px">When your distributions arrive</h2>
       <p>Pay dates and ex-dividend dates, ${per}, in ${DISP()}. Two years back and six months ahead, counting each holding from its Bought date; months not yet declared are estimated from each fund’s pay schedule.${privatesOf(activePortfolio()).length?" Fixed income interest in this portfolio is included, on the dates its payment schedule gives.":""} To receive a payment, own the fund before its ex-dividend date.</p></div>
-      <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span><span><i class="x"></i>Ex-dividend</span></div></div>
+      <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span><span><i class="x"></i>Ex-dividend</span>${privatesOf(activePortfolio()).some(v=>v.maturity)?`<span><i class="m"></i>Maturity (principal)</span>`:""}</div></div>
     <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
   </section>`;
 }
@@ -2809,12 +2813,15 @@ function renderCalendar(){
   const [y,m] = k.split("-").map(Number), first = new Date(y,m-1,1).getDay(), dim = new Date(y,m,0).getDate(), prevDim = new Date(y,m-1,0).getDate();
   const sum = a => a.reduce((s,e)=>s+e.amt,0);
   const inMonth = ev.filter(e=>e.date.startsWith(k));
-  const shown = all.filter(e=>e.date.startsWith(k) && (CAL_SHOW==="both" || e.kind===CAL_SHOW));
+  const mats = all.filter(e=>e.kind==="mat");
+  const shown = all.filter(e=>e.date.startsWith(k) && (CAL_SHOW==="both" || e.kind===CAL_SHOW || (CAL_SHOW==="pay" && e.kind==="mat")));
   const buys = P.holdings.filter(h=>h.fund.buyDate && h.fund.buyDate.startsWith(k));
   const wd = i => new Date(2026,10,1+i).toLocaleDateString(loc,{weekday:"short"});   // Nov 1 2026 is a Sunday
   const dLong = iso => new Date(iso+"T12:00:00").toLocaleDateString(loc,{weekday:"short",month:"short",day:"numeric"});
   const stWord = e => e.st==="paid"?"paid":e.st==="declared"?"declared, not yet paid":"estimate";
-  const chip = e => e.priv
+  const chip = e => e.kind==="mat"
+    ? `<button class="pchip mat" style="--cc:${colorOf(e.h.c)}" title="${esc(e.t)} matures · principal ${fmt.money(e.amt)}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`
+    : e.priv
     ? `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" title="${esc(e.t)} · fixed income interest ${fmt.money(e.amt)} · ${e.st==="paid"?"due by now":"scheduled"}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`
     : e.kind==="pay"
     ? `<button class="pchip ${e.st}" style="--cc:${colorOf(e.h.c)}" data-t="${esc(e.t)}" title="${esc(e.t)} pays ${fmt.money(e.amt)} · ${stWord(e)}"><span>${esc(e.t)}</span><span class="num">${fmt.money(e.amt,0)}</span></button>`
@@ -2825,16 +2832,17 @@ function renderCalendar(){
   for(let i=0;i<first;i++) cells += `<div class="dc out"><span class="dn">${prevDim-first+1+i}</span></div>`;
   for(let d=1; d<=dim; d++){
     const ds = `${k}-${String(d).padStart(2,"0")}`, w = (first+d-1)%7;
-    const pe = CAL_SHOW==="ex" ? [] : inMonth.filter(e=>e.date===ds), xe = CAL_SHOW==="pay" ? [] : exs.filter(e=>e.date===ds);
+    const pe = CAL_SHOW==="ex" ? [] : inMonth.filter(e=>e.date===ds), xe = CAL_SHOW==="pay" ? [] : exs.filter(e=>e.date===ds), me = CAL_SHOW==="ex" ? [] : mats.filter(e=>e.date===ds);
     const bt = buys.filter(h=>h.fund.buyDate===ds).map(h=>esc(h.fund.ticker));
     let body = "";
-      if(pe.length + xe.length <= CAL_BUSY) body = pe.map(chip).join("") + xe.map(chip).join("");
+      if(pe.length + xe.length + me.length <= CAL_BUSY) body = me.map(chip).join("") + pe.map(chip).join("") + xe.map(chip).join("");
       else {
+        body += me.map(chip).join("");
         if(pe.length) body += pe.length<=2 && pe.length + 1 <= CAL_BUSY ? pe.map(chip).join("") : `<button class="cal-sum" data-day="${ds}" title="${names(pe,99)}"><span class="a num">${fmt.money(sum(pe),0)}</span><span class="n num">${pe.length}</span><span class="c">${pe.length} payments</span>${strip(pe)}</button>`;
         if(xe.length) body += xe.length===1 && pe.length<=1 ? chip(xe[0]) : `<button class="cal-xsum" data-day="${ds}" title="Ex-dividend: ${names(xe,99)}"><b>Ex</b> ${xe.length} fund${xe.length===1?"":"s"}</button>`;
     }
-    const any = pe.length || xe.length;
-    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}${ds===CAL_DAY?" sel":""}${any?" has":""}"${any?` data-day="${ds}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(dLong(ds))}: ${pe.length?`${pe.length} payment${pe.length===1?"":"s"}, ${fmt.money(sum(pe))}`:""}${pe.length&&xe.length?"; ":""}${xe.length?`${xe.length} ex-dividend`:""}"`:""}><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${bt.length?`<span class="cal-buy" title="Bought ${bt.join(", ")}">Bought ${bt.join(", ")}</span>`:""}${body}</div>`;
+    const any = pe.length || xe.length || me.length;
+    cells += `<div class="dc${w===0||w===6?" wk":""}${ds===TODAY?" today":""}${ds===CAL_DAY?" sel":""}${any?" has":""}"${any?` data-day="${ds}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(dLong(ds))}: ${pe.length?`${pe.length} payment${pe.length===1?"":"s"}, ${fmt.money(sum(pe))}`:""}${pe.length&&xe.length?"; ":""}${xe.length?`${xe.length} ex-dividend`:""}${me.length?`; ${me.length} maturing, ${fmt.money(sum(me))} principal`:""}"`:""}><span class="dn"${ds===TODAY?' title="Today"':""}>${d}</span>${bt.length?`<span class="cal-buy" title="Bought ${bt.join(", ")}">Bought ${bt.join(", ")}</span>`:""}${body}</div>`;
   }
   const tail = (7 - (first+dim)%7) % 7;
   for(let i=1;i<=tail;i++) cells += `<div class="dc out"><span class="dn">${i}</span></div>`;
@@ -2847,16 +2855,18 @@ function renderCalendar(){
   // schedule: grouped by day; a busy day shows its five largest until opened
   const sched = shown;
   const days = [...new Set(sched.map(e=>e.date))];
-  const row = e => e.priv
+  const row = e => e.kind==="mat"
+    ? `<div class="cal-row" data-priv-open tabindex="0" role="link" aria-label="${esc(e.t)} matures ${fmt.date(e.date)}, principal ${fmt.money(e.amt)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>Principal repayment</small></span><span class="ctag ex">${e.st==="paid"?"Matured":"Due"}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
+    : e.priv
     ? `<div class="cal-row" data-priv-open tabindex="0" role="link" aria-label="${esc(e.t)} fixed income interest ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>Fixed income interest</small></span><span class="ctag ${e.st}">${e.st==="paid"?"Paid":"Scheduled"}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
     : e.kind==="pay"
     ? `<div class="cal-row" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} pays ${fmt.money(e.amt)} on ${fmt.date(e.date)}"><span class="sw" style="background:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small class="num">${unitTxt(e)}${e.payEst?" · pay date estimated":""}</small></span><span class="ctag ${e.st}">${stLab[e.st]}</span><span class="am num">${fmt.money(e.amt)}</span></div>`
     : `<div class="cal-row x" data-t="${esc(e.t)}" tabindex="0" role="link" aria-label="${esc(e.t)} ex-dividend ${fmt.date(e.date)}"><span class="sw" style="--cc:${colorOf(e.h.c)}"></span><span class="tk">${esc(e.t)}<small>${e.date>TODAY?"Buy before this day to receive it":"Went ex-dividend"}${e.exEst?" · ex-date estimated":""} · pays ${esc(dLong(e.pay))}</small></span><span class="ctag ex">Ex-div</span><span class="am num">${fmt.money(e.amt)}</span></div>`;
   const group = ds => {
-    const it = sched.filter(e=>e.date===ds), p = it.filter(e=>e.kind==="pay"), x = it.filter(e=>e.kind==="ex");
+    const it = sched.filter(e=>e.date===ds), p = it.filter(e=>e.kind==="pay"), x = it.filter(e=>e.kind==="ex"), mm = it.filter(e=>e.kind==="mat");
     const open = CAL_OPEN.has(ds) || it.length<=6, vis = open ? it : it.slice(0,5);
     const dt = new Date(ds+"T12:00:00");
-    const bits = [p.length?`<span>${p.length} payment${p.length===1?"":"s"} <b class="num">${fmt.money(sum(p))}</b></span>`:"", x.length?`<span class="xx">${x.length} ex-dividend</span>`:""].filter(Boolean).join("");
+    const bits = [p.length?`<span>${p.length} payment${p.length===1?"":"s"} <b class="num">${fmt.money(sum(p))}</b></span>`:"", x.length?`<span class="xx">${x.length} ex-dividend</span>`:"", mm.length?`<span>Principal due <b class="num">${fmt.money(sum(mm))}</b></span>`:""].filter(Boolean).join("");
     return `<div class="cal-day${ds===TODAY?" today":""}"><div class="cal-dhd"><div class="day num">${dt.getDate()}<small>${dt.toLocaleDateString(loc,{weekday:"short"})}</small></div><div class="cal-dsum">${bits}</div></div>
       <div class="cal-drows">${vis.map(row).join("")}${vis.length<it.length?`<button class="cal-open" data-open="${ds}">Show all ${it.length} on ${esc(dLong(ds))}</button>`:""}</div></div>`;
   };
@@ -2902,13 +2912,14 @@ function renderCalendar(){
   // popup: every payment and ex-dividend date on the clicked day
   let pop = "";
   if(CAL_DAY){
-    const pp = inMonth.filter(e=>e.date===CAL_DAY), px = exs.filter(e=>e.date===CAL_DAY);
+    const pp = inMonth.filter(e=>e.date===CAL_DAY), px = exs.filter(e=>e.date===CAL_DAY), pm = mats.filter(e=>e.date===CAL_DAY);
     const fut1 = CAL_DAY>TODAY, title = new Date(CAL_DAY+"T12:00:00").toLocaleDateString(loc,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
     pop = `<div class="cal-pop" role="dialog" aria-modal="false" aria-label="${esc(title)}" tabindex="-1">
-      <div class="cal-pop-hd"><div><div class="d">${esc(title)}</div><div class="s">${[pp.length?`${pp.length} payment${pp.length===1?"":"s"}`:"", px.length?`${px.length} ex-dividend`:""].filter(Boolean).join(" · ")}</div></div>
+      <div class="cal-pop-hd"><div><div class="d">${esc(title)}</div><div class="s">${[pp.length?`${pp.length} payment${pp.length===1?"":"s"}`:"", px.length?`${px.length} ex-dividend`:"", pm.length?`${pm.length} maturing`:""].filter(Boolean).join(" · ")}</div></div>
         ${pp.length?`<div class="tot num">${fut1&&pp.some(e=>e.st==="est")?"≈ ":""}${fmt.money(sum(pp))}</div>`:""}<button class="cal-pop-x" data-close aria-label="Close">×</button></div>
       ${pp.length?strip(pp):""}
       <div class="cal-pop-body">
+        ${pm.length?`<div class="cal-pop-sec">${fut1?"Matures":"Matured"} this day</div>${pm.map(row).join("")}`:""}
         ${pp.length?`<div class="cal-pop-sec">${fut1?"Pays":"Paid"} this day</div>${pp.slice().sort((a,b)=>b.amt-a.amt).map(row).join("")}`:""}
         ${px.length?`<div class="cal-pop-sec x">Ex-dividend this day${fut1?" · buy before this day to receive it":""}</div>${px.slice().sort((a,b)=>b.amt-a.amt).map(row).join("")}`:""}
       </div></div>`;
