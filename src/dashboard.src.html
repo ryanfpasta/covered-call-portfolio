@@ -707,6 +707,30 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .sync-dlg .resp{border-left:3px solid var(--brass);padding:6px 0 6px 12px;margin:12px 0 0}
 .sync-dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .sync-dlg .row .sp{flex:1}
+.priv-card{padding:6px 14px;overflow-x:auto;position:relative}
+.priv-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13.5px}
+.priv-table th,.priv-table td{text-align:left;vertical-align:top;padding:12px 8px;border-bottom:1px solid var(--rule)}
+.priv-table thead th{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.priv-table tbody th,.priv-table tfoot th{font-weight:400;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--ink);background:none;position:static}
+.priv-table tfoot th{font-weight:600}
+.priv-table tbody th b{font-family:var(--serif);font-size:16px;font-weight:600}
+.priv-table th small{display:block;color:var(--ink-3);font-size:12px}
+.priv-table tfoot th,.priv-table tfoot td{border-bottom:0;font-weight:600}
+.priv-table .r{text-align:right}
+.priv-table .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.priv-chip{display:block;width:max-content;margin-top:4px;font-size:11.5px;padding:1px 9px;border-radius:999px;background:var(--green-soft);color:var(--ink-2)}
+.priv-chip.soon{background:color-mix(in srgb,var(--down) 16%,transparent);color:var(--down);font-weight:600}
+.priv-months{margin-top:16px;padding:20px 22px}
+.priv-bars{display:flex;gap:10px;align-items:flex-end;margin-top:14px}
+.priv-bars div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px}
+.priv-bars i{display:block;width:100%;max-width:70px;background:var(--c1);border-radius:5px 5px 0 0}
+.priv-bars small{color:var(--ink-3);font-size:11px;min-height:30px;text-align:center}
+.priv-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.priv-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12.5px}
+.priv-form input,.priv-form select{font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;min-height:40px;width:100%}
+.priv-form .full{grid-column:1/-1}
+.priv-form .resp,.priv-form .row{margin:0}
+@media (max-width:560px){ .priv-form{grid-template-columns:minmax(0,1fr)} .priv-bars{gap:4px} .priv-bars b{font-size:11px} }
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .pf-switch{position:relative;display:inline-flex;align-items:center;border:1px solid var(--rule-strong);border-radius:999px;color:var(--ink-2);max-width:220px}
 .pf-switch:hover{border-color:var(--brass);color:var(--brass)}
@@ -1389,10 +1413,33 @@ function normalizeTax(t){
   return out;
 }
 const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+/* ---- private investments: mortgages, loans, GICs and the like, entered and kept current by the investor.
+   Stored per portfolio in `privates`; they never enter the fund figures (computePortfolio). Interest only. */
+const PRIV_TYPES = ["First mortgage","Second mortgage","Private loan","GIC","Private fund","Other"];
+const PRIV_FREQ = {"Monthly":12,"Quarterly":4,"Twice a year":2,"Yearly":1,"At maturity":0};
+const isDay = s => /^\d{4}-\d\d-\d\d$/.test(s||"") && !isNaN(Date.parse(s));
+function normalizePrivates(list){
+  const ids = new Set();
+  return (Array.isArray(list)?list:[]).map(x=>{
+    if(!x || typeof x!=="object") return null;
+    const name = String(x.name||"").trim().slice(0,80), principal = posNum(x.principal), rate = parseFloat(x.rate);
+    if(!name || !principal || !(rate>=0 && rate<=100)) return null;
+    let id = String(x.id||newId()); while(ids.has(id)) id = newId(); ids.add(id);
+    const r = {id, name, type: PRIV_TYPES.includes(x.type) ? x.type : "Other", currency: x.currency==="USD" ? "USD" : "CAD",
+               principal, rate, freq: Object.keys(PRIV_FREQ).includes(x.freq) ? x.freq : "Monthly"};
+    if(isDay(x.start)) r.start = x.start;
+    if(isDay(x.maturity)) r.maturity = x.maturity;
+    if(posNum(x.value)) r.value = posNum(x.value);
+    if(x.security) r.security = String(x.security).slice(0,120);
+    if(x.notes) r.notes = String(x.notes).slice(0,500);
+    return r;
+  }).filter(Boolean);
+}
+const privatesOf = p => p.privates || [];
 function normalizeState(j){
   const ports = (j && Array.isArray(j.portfolios) ? j.portfolios : []).map((p,i)=>({
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
-    holdings: normalizeHoldings(p && p.holdings)}));
+    holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates)}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
@@ -2409,7 +2456,8 @@ function renderPortfolios(){
         ${fs.length?`<div class="chips">${fs.slice(0,8).map(f=>`<span>${esc(f.ticker)}</span>`).join("")}${fs.length>8?`<span>+${fs.length-8}</span>`:""}</div>
         <div class="row num"><div><div class="k">${Q.mode==="shares"?"Value":"Yield"}</div><div class="v">${Q.mode==="shares"?fmt.money(Q.totalValue,0):fmt.pct(Q.yield.value,2)}</div></div>
           <div><div class="k">Income / yr</div><div class="v">${fmt.money(Q.annualIncome,0)}</div></div>
-          <div><div class="k">MER</div><div class="v">${fmt.pct(Q.mer.value,2)}</div></div></div>`:`<div class="meta">No holdings yet</div>`}
+          <div><div class="k">MER</div><div class="v">${fmt.pct(Q.mer.value,2)}</div></div></div>`:`<div class="meta">No ${privatesOf(p).length?"funds":"holdings"} yet</div>`}
+        ${privatesOf(p).length?(T=>`<div class="meta">Plus ${privatesOf(p).length} private: ${fmt.money(T.value,0)} · ${fmt.money(T.income,0)} a year</div>`)(privateTotals(privatesOf(p))):""}
       </button><button class="pf-del" data-delpf="${esc(p.id)}" aria-label="Delete portfolio ${esc(p.name)}" title="Delete this portfolio"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>`; }).join("")}
       <button class="pf-card add rise" id="pfAddCard"><span style="font-size:28px;line-height:1">+</span><span>New portfolio</span></button>
     </div>
@@ -2419,6 +2467,165 @@ function renderPortfolios(){
   document.getElementById("pfAddCard").addEventListener("click",()=>{ go(null); setTimeout(()=>{ openEditor(); document.getElementById("pfNew").click(); }, 30); });
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
+
+/* ============ PRIVATE INVESTMENTS (summary page) ============ */
+const daysBetween = (a,b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+// interest payments with from <= date <= to, in the investment's own currency; returned principal is not income
+function privatePayments(v, from, to){
+  const out = [], ppy = PRIV_FREQ[v.freq], year = v.principal*v.rate/100, end = v.maturity;
+  const push = (date, amt) => { if(date>=from && date<=to && amt>0) out.push({date, amt}); };
+  if(!ppy){ if(v.start && end && end>v.start) push(end, year*daysBetween(v.start,end)/365); return out; }
+  const step = 12/ppy, per = year/ppy;
+  if(v.start){
+    let prev = v.start;
+    for(let k=1; k<=1200; k++){
+      const d = monthsAddDate(v.start, k*step);
+      if(end && d>=end){ if(end>v.start) push(end, d===end ? per : year*daysBetween(prev,end)/365); break; }
+      if(d>to) break;
+      push(d, per); prev = d;
+    }
+  } else if(end){   // no start date: count back from maturity
+    for(let k=0; k<=1200; k++){ const d = monthsAddDate(end, -k*step); if(d<from) break; push(d, per); }
+    out.reverse();
+  } else {          // open-ended with no dates: one period from today, then on
+    for(let k=1; k<=1200; k++){ const d = monthsAddDate(TODAY, k*step); if(d>to) break; push(d, per); }
+  }
+  return out;
+}
+function privateInfo(v){
+  const fx = toD(v.currency), matured = !!v.maturity && v.maturity<TODAY;
+  return {v, fx, matured, days: v.maturity ? daysBetween(TODAY, v.maturity) : null,
+          value: (v.value||v.principal)*fx, income: matured ? 0 : v.principal*v.rate/100*fx};
+}
+function privateTotals(list){
+  const rows = list.map(privateInfo), sum = k => rows.reduce((s,r)=>s+r[k],0);
+  const value = sum("value"), income = sum("income");
+  return {rows, value, income, yield: value ? income/value*100 : null,
+          next: rows.filter(r=>r.days!=null && !r.matured).sort((a,b)=>a.days-b.days)[0] || null};
+}
+function timeLeft(r){
+  if(r.days==null) return "No maturity date";
+  if(r.matured) return "Matured: update or delete";
+  if(r.days===0) return "Due today";
+  if(r.days<=90) return `Due in ${r.days} day${r.days===1?"":"s"}`;
+  return `${Math.floor(r.days/30.44)} months left`;
+}
+function combinedStrip(){
+  const list = privatesOf(activePortfolio()); if(!list.length) return "";
+  const T = privateTotals(list);
+  // funds without share counts are only a $10,000 illustration, which must not be added to real money
+  const known = !FUNDS.length || P.mode==="shares";
+  const fv = FUNDS.length && known ? P.totalValue : 0, fi = FUNDS.length && known ? P.annualIncome : 0;
+  const value = fv + T.value, income = fi + T.income;
+  const split = (f,pv) => known ? `Funds ${f} · Private ${pv}` : "Private investments only";
+  const m = (k,v,d) => `<div class="metric"><div class="k">${k}</div><div class="v num">${v}</div><div class="d">${d}</div></div>`;
+  const n = T.next;
+  const short = known && FUNDS.length && P.needShares.length ? ` ${esc(P.needShares.join(", "))} ${P.needShares.length===1?"has":"have"} no share count and ${P.needShares.length===1?"counts":"count"} for nothing.` : "";
+  return `<section class="section" style="margin-top:0;margin-bottom:22px">
+    <div class="section-head"><div><span class="eyebrow">${known?"Funds and private investments together":"Private investments"}</span>
+      <p>${known ? `Everything further down, except the private investments table, covers funds only.${short} <button class="linkbtn" data-priv-jump>See private investments ↓</button>` : "Enter share counts for your funds to add them to these totals. <button class=\"linkbtn\" data-priv-jump>See private investments ↓</button>"}</p></div></div>
+    <div class="card metrics rise" style="--n:4">
+      ${m("Total value", fmt.money(value,0), split(fmt.money(fv,0), fmt.money(T.value,0)))}
+      ${m("Income per year", fmt.money(income,0), split(fmt.money(fi,0), fmt.money(T.income,0)))}
+      ${m("Yield", fmt.pct(value ? income/value*100 : null,2), split(fmt.pct(fv ? fi/fv*100 : null,2), fmt.pct(T.yield,2)))}
+      ${m("Next maturity", n ? (n.days===0?"Today":`${n.days} day${n.days===1?"":"s"}`) : "—", n ? `${esc(n.v.name)} · ${fmt.money(n.v.principal*n.fx,0)} on ${fmt.date(n.v.maturity)}` : "No upcoming dates")}
+    </div>
+  </section>`;
+}
+function privateSection(){
+  const list = privatesOf(activePortfolio());
+  const add = `<button class="btn" data-priv-add><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add private investment</button>`;
+  const head = (title, text) => `<div class="section-head"><div><span class="eyebrow">Private investments</span><h2 style="margin-top:6px">${title}</h2><p>${text}</p></div>${add}</div>`;
+  if(!list.length) return `<section class="section" id="privSec">${head("Mortgages, loans and GICs", "Track investments that have no ticker: principal, interest rate, payment schedule and maturity date.")}</section>`;
+  const T = privateTotals(list);
+  const rows = T.rows.slice().sort((a,b)=>(a.v.maturity||"9999").localeCompare(b.v.maturity||"9999"));
+  // the next six calendar months, interest only
+  const first = monthAdd(TODAY.slice(0,7),1), last = monthAdd(first,5);
+  const months = Array.from({length:6},(_,i)=>({k:monthAdd(first,i), total:0, ends:[]}));
+  T.rows.forEach(r=>{
+    privatePayments(r.v, first+"-01", last+"-31").forEach(pay=>{ const m = months.find(x=>pay.date.startsWith(x.k)); if(m) m.total += pay.amt*r.fx; });
+    const m = r.v.maturity && months.find(x=>r.v.maturity.startsWith(x.k)); if(m) m.ends.push(r.v.name);
+  });
+  const max = Math.max(...months.map(m=>m.total), 1);
+  const usd = list.some(v=>v.currency!==DISP());
+  return `<section class="section" id="privSec">
+    ${head(`${cap(word(list.length))} private investment${list.length===1?"":"s"}`, `In ${DISP()}${usd?", with other currencies converted":""}. Nothing here updates from a market: you keep the figures current.`)}
+    <div class="card priv-card rise"><table class="priv-table">
+      <thead><tr><th scope="col">Investment</th><th scope="col" class="r">Value</th><th scope="col" class="r">Rate</th><th scope="col">Paid</th><th scope="col" class="r">Per year</th><th scope="col">Maturity</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+      <tbody>${rows.map(r=>`<tr><th scope="row"><b>${esc(r.v.name)}</b>${r.v.currency!=="CAD"?` <span class="ccy">${r.v.currency}</span>`:""}<small>${esc(r.v.type)}${r.v.security?" · "+esc(r.v.security):""}</small>${r.v.notes?`<small>${esc(r.v.notes)}</small>`:""}</th>
+        <td class="r num">${fmt.money(r.value,0)}</td><td class="r num">${fmt.pct(r.v.rate,2)}</td><td>${r.v.freq}</td><td class="r num">${fmt.money(r.income,0)}</td>
+        <td><span class="num">${r.v.maturity?fmt.date(r.v.maturity):"—"}</span><span class="priv-chip${r.matured||(r.days!=null&&r.days<=90)?" soon":""}">${timeLeft(r)}</span></td>
+        <td class="r"><button class="btn sm" data-priv-edit="${esc(r.v.id)}" aria-label="Edit ${esc(r.v.name)}">Edit</button></td></tr>`).join("")}</tbody>
+      <tfoot><tr><th scope="row">Total</th><td class="r num">${fmt.money(T.value,0)}</td><td class="r num">${fmt.pct(T.yield,2)}</td><td></td><td class="r num">${fmt.money(T.income,0)}</td><td></td><td></td></tr></tfoot>
+    </table></div>
+    <div class="card priv-months rise"><span class="eyebrow">Expected private interest, next six months</span>
+      <div class="priv-bars">${months.map(m=>`<div><b class="num">${fmt.money(m.total,0)}</b><i style="height:${Math.round(m.total/max*80)}px"></i><span>${fmt.month(m.k+"-01")} ’${m.k.slice(2,4)}</span><small>${m.ends.map(n=>esc(n)+" matures").join(", ")}</small></div>`).join("")}</div>
+    </div>
+  </section>`;
+}
+function openPrivate(id){
+  const port = activePortfolio(), cur = privatesOf(port).find(v=>v.id===id) || null, v = cur || {currency:HOME(), freq:"Monthly", type:PRIV_TYPES[0]};
+  const old = document.getElementById("privDlg"); if(old) old.remove();
+  const d = document.createElement("dialog"); d.id = "privDlg"; d.className = "sync-dlg priv-dlg"; d.setAttribute("aria-labelledby","privTtl");
+  const inp = (name, label, val, attrs="", full="") => `<label class="${full}">${label}<input name="${name}" value="${esc(val??"")}" ${attrs}></label>`;
+  const sel = (name, label, opts, val) => `<label>${label}<select name="${name}">${opts.map(o=>`<option ${o===val?"selected":""}>${o}</option>`).join("")}</select></label>`;
+  const money = `type="number" min="0.01" step="any" inputmode="decimal"`;
+  d.innerHTML = `<h3 id="privTtl">${cur?"Edit":"Add a"} private investment</h3>
+    <form class="priv-form">
+      ${inp("name","Name",v.name,`maxlength="80" required`,"full")}
+      ${sel("type","Type",PRIV_TYPES,v.type)}
+      ${sel("currency","Currency",["CAD","USD"],v.currency)}
+      ${inp("principal","Principal",v.principal,money+" required")}
+      ${inp("rate","Interest rate (% per year)",v.rate,`type="number" min="0" max="100" step="any" inputmode="decimal" required`)}
+      ${sel("freq","Interest paid",Object.keys(PRIV_FREQ),v.freq)}
+      ${inp("value","Current value (optional)",v.value,money+` placeholder="same as principal"`)}
+      ${inp("start","Start date",v.start,`type="date"`)}
+      ${inp("maturity","Maturity date",v.maturity,`type="date"`)}
+      ${inp("security","Security (optional)",v.security,`maxlength="120"`,"full")}
+      ${inp("notes","Notes (optional)",v.notes,`maxlength="500"`,"full")}
+      <p class="resp full" aria-live="polite"></p>
+      <div class="row full">${cur?`<button type="button" class="btn danger" data-del>Delete</button>`:""}<span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button type="submit" class="btn primary">Save</button></div>
+    </form>`;
+  document.body.appendChild(d);
+  const form = d.querySelector("form"), out = d.querySelector(".resp");
+  const read = () => Object.fromEntries(new FormData(form));
+  const preview = () => {
+    const f = read(), year = posNum(f.principal)*parseFloat(f.rate)/100, ppy = PRIV_FREQ[f.freq];
+    let text = year>=0 && posNum(f.principal) ? `Interest: ${fmt.money(year)} ${f.currency} a year` : "Enter the principal and rate to see the interest.";
+    if(year>0 && ppy) text += `, ${fmt.money(year/ppy)} each payment`;
+    if(!ppy && !(f.start && f.maturity)) text += ". Enter both dates to see the payment at maturity";
+    if(f.start && f.maturity && f.maturity<=f.start) text = "The maturity date must be after the start date.";
+    out.textContent = text + (text.endsWith(".")?"":".");
+  };
+  form.addEventListener("input", preview); preview();
+  const done = msg => { d.close(); saveState(); quiet = true; route(); quiet = false; toast(msg); };
+  form.addEventListener("submit", e=>{
+    e.preventDefault();
+    const f = read();
+    if(f.start && f.maturity && f.maturity<=f.start){ toast("The maturity date must be after the start date"); return; }
+    const [rec] = normalizePrivates([{...f, id: cur ? cur.id : newId()}]);
+    if(!rec){ toast("Enter a name, a principal and an interest rate"); return; }
+    const p = STATE.portfolios.find(x=>x.id===port.id); if(!p) return;
+    const list = privatesOf(p).slice(), i = list.findIndex(x=>x.id===rec.id);
+    if(i<0) list.push(rec); else list[i] = rec;
+    p.privates = list; done(cur ? `Updated ${rec.name}` : `Added ${rec.name}`);
+  });
+  d.addEventListener("click", e=>{
+    if(e.target.closest("[data-close]")) d.close();
+    else if(e.target.closest("[data-del]") && confirm(`Delete “${cur.name}” from this portfolio? This can’t be undone.`)){
+      const p = STATE.portfolios.find(x=>x.id===port.id); if(!p) return;
+      p.privates = privatesOf(p).filter(x=>x.id!==cur.id); done(`Deleted ${cur.name}`);
+    }
+  });
+  d.addEventListener("keydown", e=>e.stopPropagation());   // keep the page's shortcuts out of the form
+  d.addEventListener("close", ()=>d.remove());
+  d.showModal();
+}
+document.getElementById("app").addEventListener("click", e=>{
+  if(e.target.closest("[data-priv-add]")) openPrivate();
+  if(e.target.closest("[data-priv-jump]")) document.getElementById("privSec")?.scrollIntoView({behavior: reduceMotion?"auto":"smooth", block:"start"});
+  const ed = e.target.closest("[data-priv-edit]"); if(ed) openPrivate(ed.dataset.privEdit);
+});
 
 /* ============ SUMMARY VIEW ============ */
 let sortState = {key:"incomeShare", dir:-1};
@@ -2503,13 +2710,14 @@ function missingNote(){
 function renderEmpty(app){
   app.innerHTML = `${breadcrumb([BC_ROOT,{label:activePortfolio().name}])}${missingNote()}
   <div class="pf-headline rise" style="margin-bottom:18px"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button></div>
-  <section class="card empty rise">
+  ${privatesOf(activePortfolio()).length ? `${combinedStrip()}${privateSection()}<p style="margin-top:22px"><button class="btn" data-edit>Add funds</button></p>` : `<section class="card empty rise">
     <div class="mono" aria-hidden="true">cc</div>
     <span class="eyebrow">Your portfolio is empty</span>
     <h2>Add the covered-call funds you hold</h2>
     <p>Search ${CATALOG.length} covered-call funds listed in Canada by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
     <button class="btn primary" data-edit>Add funds</button>
-  </section>`;
+  </section>
+  ${privateSection()}`}`;
 }
 
 /* ============ DISTRIBUTION CALENDAR (summary page) ============
@@ -2765,6 +2973,8 @@ function renderSummary(){
     <p class="lede-deck">${S.deck}</p>
   </section>
 
+  ${combinedStrip()}
+
   <section class="hero">
     <div class="card hero-main rise" style="animation-delay:.05s">
       <div class="hero-top">
@@ -2870,8 +3080,10 @@ function renderSummary(){
       </div>
     </div>
   </section>
+
   ${positionsSection()}
-  ${taxSection()}`;
+  ${taxSection()}
+  ${privateSection()}`;
 
   countUp(document.getElementById("heroFig"), P.annualIncome, heroMoney);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
@@ -3476,14 +3688,14 @@ document.getElementById("pfNew").addEventListener("click", ()=>{
 });
 document.getElementById("pfDup").addEventListener("click", ()=>{
   const ap = activePortfolio();
-  const p = {id:newId(), name:uniqueName(ap.name+" copy"), holdings:JSON.parse(JSON.stringify(ap.holdings))};
+  const p = {id:newId(), name:uniqueName(ap.name+" copy"), holdings:JSON.parse(JSON.stringify(ap.holdings)), privates:JSON.parse(JSON.stringify(privatesOf(ap)))};
   STATE.portfolios.push(p); switchPortfolio(p.id, `Duplicated as ${p.name}`);
 });
 // delete a whole portfolio (holdings and all) in one step; the last one is replaced by an empty portfolio
 function deletePortfolio(id){
   const p = STATE.portfolios.find(x=>x.id===id); if(!p) return;
-  const n = p.holdings.length;
-  if(!confirm(`Delete the portfolio “${p.name}”${n?` and all ${n} of its holding${n===1?"":"s"}`:""}?\n\nIts shares and ${cost()}s are removed from this ${DESKTOP?"computer":"browser"}. This can’t be undone${DESKTOP?"":" (use Export first if you want a copy)"}.`)) return;
+  const n = p.holdings.length, pn = privatesOf(p).length;
+  if(!confirm(`Delete the portfolio “${p.name}”${n?` and all ${n} of its holding${n===1?"":"s"}`:""}${pn?`, plus ${pn} private investment${pn===1?"":"s"}`:""}?\n\nIts shares and ${cost()}s are removed from this ${DESKTOP?"computer":"browser"}. This can’t be undone${DESKTOP?"":" (use Export first if you want a copy)"}.`)) return;
   STATE.portfolios = STATE.portfolios.filter(x=>x.id!==id);
   const last = !STATE.portfolios.length;
   if(last) STATE.portfolios.push({id:newId(), name:"My portfolio", holdings:[]});
@@ -3547,7 +3759,7 @@ function dropUntouchedSample(j){
   const ok = j && (Array.isArray(j.portfolios) ? j.portfolios.length : normalizeHoldings(Array.isArray(j) ? j : j.holdings).length);
   if(!ok || STATE.portfolios.length!==1) return;
   const p = STATE.portfolios[0], sample = normalizeHoldings(PORTFOLIO).map(h=>h.ticker).join(",");
-  if(p.name==="Sample portfolio" && p.holdings.map(h=>h.ticker).join(",")===sample && p.holdings.every(h=>h.shares==null && h.bookCost==null)){
+  if(p.name==="Sample portfolio" && !privatesOf(p).length && p.holdings.map(h=>h.ticker).join(",")===sample && p.holdings.every(h=>h.shares==null && h.bookCost==null)){
     STATE.portfolios = []; // switchPortfolio() runs right after with the imported portfolio
   }
 }
