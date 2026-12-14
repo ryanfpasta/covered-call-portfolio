@@ -2022,8 +2022,8 @@ function holdingsSection(f, host){
   const list = f.holdings||[]; if(!list.length) return "";
   const total = list.reduce((a,x)=>a+x[2],0);
   return `<section class="section">
-    <div class="section-head"><div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">Largest holdings</h2>
-      <p>${list.length} holding${list.length===1?"":"s"} listed by Yahoo Finance, ${fmt.pct(total,1)} of the fund${total>101?" (over 100% because the fund uses leverage)":""}. This may not be the whole list or the latest one${host?`; see <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(f.provider||host)}’s site ↗</a>`:""}.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${f.holdingsAsOf?"Holdings":"Largest holdings"}</h2>
+      <p>${f.holdingsAsOf?`${list.length} holdings as published by ${esc(f.holdingsSource||f.provider)} as at ${esc(fmt.date(f.holdingsAsOf))}. For the current list${host?"":" check with the fund company"}`:`${list.length} holding${list.length===1?"":"s"} listed by Yahoo Finance, ${fmt.pct(total,1)} of the fund${total>101?" (over 100% because the fund uses leverage)":""}. This may not be the whole list or the latest one`}${host?`; see <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(f.provider||host)}’s site ↗</a>`:""}.</p></div></div>
     <div class="card facts"><dl class="num">${list.map(x=>`<dt>${esc(x[1])}${x[0]?` <span style="color:var(--ink-3)">${esc(x[0])}</span>`:""}</dt><dd>${fmt.pct(x[2],2)}</dd>`).join("")}</dl></div>
   </section>`;
 }
