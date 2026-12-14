@@ -707,6 +707,31 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .sync-dlg .resp{border-left:3px solid var(--brass);padding:6px 0 6px 12px;margin:12px 0 0}
 .sync-dlg .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .sync-dlg .row .sp{flex:1}
+.br-pick{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:12.5px}
+.br-pick select{font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px}
+.br-how{margin:12px 0 0;border:1px solid var(--rule);border-radius:8px;padding:8px 12px}
+.br-how summary{cursor:pointer;font-weight:600}
+.br-how ol{margin-top:10px}
+.br-check{display:flex;gap:8px;align-items:center;margin:8px 0}
+.br-err{color:var(--down)}
+.mainnav a.nav-howto{display:inline-flex;align-items:center;gap:7px;color:var(--ink);border:1.5px solid var(--brass);border-radius:999px;padding:5px 14px 5px 7px}
+.mainnav a.nav-howto span{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--brass);color:var(--card);font-size:11px;letter-spacing:0}
+.mainnav a.nav-howto[aria-current="page"]{background:color-mix(in srgb,var(--brass) 18%,transparent);border-bottom-color:var(--brass)}
+.ht-card{padding:20px 22px}
+.ht-card>ol{margin:0;padding-left:20px;line-height:1.9}
+.ht-card .br-pick{max-width:380px;margin:12px 0}
+.ht-steps{list-style:none;counter-reset:ht;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.ht-steps li{counter-increment:ht;border:1px solid var(--rule);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;justify-content:space-between}
+.ht-steps li>div::before{content:counter(ht) ". ";font-weight:700;color:var(--brass)}
+.ht-pic{margin:0;border:1px solid var(--rule-strong);border-radius:8px;overflow:hidden;font-size:12px}
+.ht-pic .bar{display:flex;align-items:center;gap:4px;padding:6px 8px;background:var(--bg-deep);font-weight:600}
+.ht-pic .bar i{width:7px;height:7px;border-radius:50%;background:var(--rule-strong)}
+.ht-pic .bar span{margin-left:6px}
+.ht-pic .body{padding:8px;display:grid;gap:5px;min-height:112px;align-content:start}
+.ht-pic .body div{border:1px solid var(--rule);border-radius:5px;padding:4px 8px;color:var(--ink-3)}
+.ht-pic .body div.hit{border:2px solid var(--brass);color:var(--ink);font-weight:700}
+.ht-warn{border-left:3px solid var(--brass);padding:8px 12px;margin-top:12px;background:color-mix(in srgb,var(--brass) 10%,transparent)}
+.ht-small{font-size:12.5px;color:var(--ink-3)}
 .priv-card{padding:6px 14px;overflow-x:auto;position:relative}
 .priv-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13.5px}
 .priv-table th,.priv-table td{text-align:left;vertical-align:top;padding:12px 8px;border-bottom:1px solid var(--rule)}
@@ -1146,7 +1171,7 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
     </div>
     <a class="title" href="#/">Covered Call <em>Portfolio</em></a>
     <p class="motto">A private ledger of covered-call holdings, their premiums and their payouts</p>
-    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/private" data-nav="private">Fixed income</a><a href="#/screener" data-nav="screener">Screener</a><button class="nav-search" id="navSearch" aria-haspopup="dialog" title="Search every fund, stock or ETF (Ctrl+K or /)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Search</span><kbd id="navSearchKey">Ctrl K</kbd></button></nav>
+    <nav class="mainnav" id="mainnav" aria-label="Main"><a href="#/" data-nav="summary">Portfolio</a><a href="#/portfolios" data-nav="portfolios">All portfolios</a><a href="#/private" data-nav="private">Fixed income</a><a href="#/screener" data-nav="screener">Screener</a><button class="nav-search" id="navSearch" aria-haspopup="dialog" title="Search every fund, stock or ETF (Ctrl+K or /)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="lbl">Search</span><kbd id="navSearchKey">Ctrl K</kbd></button><a href="#/howto" data-nav="howto" class="nav-howto"><span aria-hidden="true">?</span>How-To</a></nav>
     <div class="double-rule"></div>
   </header>
   <main id="app"></main>
@@ -1188,7 +1213,8 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
   </div>
   <div class="dr-foot">
     <button class="btn" id="drExport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
-    <button class="btn" id="drImport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Import</button>
+    <button class="btn" data-broker>Import from broker</button>
+      <button class="btn" id="drImport"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></svg>Import</button>
     <input type="file" id="drFile" accept="application/json,.json" hidden>
     <button class="btn" id="drShowFile" hidden>Show data file</button>
     <button class="btn" id="drSync" hidden>Use on more than one computer</button>
@@ -1444,7 +1470,8 @@ const privatesOf = p => p.privates || [];
 function normalizeState(j){
   const ports = (j && Array.isArray(j.portfolios) ? j.portfolios : []).map((p,i)=>({
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
-    holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates)}));
+    holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates),
+    ...(p && p.broker && p.broker.name==="questrade" && Array.isArray(p.broker.ids) ? {broker:{name:"questrade", ids:p.broker.ids.map(x=>String(x).slice(-4))}} : {})}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
@@ -2469,7 +2496,7 @@ function renderPortfolios(){
   const app = document.getElementById("app");
   app.innerHTML = `${breadcrumb([{label:"Portfolios"}])}
   <section class="section" style="margin-top:18px">
-    <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions. To remove one, use the bin icon on its card.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions. To remove one, use the bin icon on its card.</p></div><button class="btn" data-broker>Import from broker</button></div>
     <div class="pf-grid">${STATE.portfolios.map(p=>{
       const fs = portfolioFunds(p), Q = computePortfolio(fs);
       return `<div class="pf-cell"><button class="pf-card rise ${p.id===STATE.active?"cur":""}" data-open="${esc(p.id)}">
@@ -2699,6 +2726,179 @@ function renderPrivate(){
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
 
+/* ============ IMPORT FROM A BROKER ============
+   The connection itself lives in the desktop app (desktop/brokers.js, v1.0.8+): read-only, and the token never
+   reaches this page. This is the how-to, the account picker and the preview of what an import will change. */
+const noToken = name => ({steps:[
+    `We haven’t found a personal access token that ${name} gives its clients, so it can’t be connected.`,
+    `Add each holding with <b>Edit portfolio</b>: type the ticker, then your number of shares and average cost from your ${name} holdings page.`]});
+const hasApi = (name, how) => ({steps:[
+    `${name} ${how}, but this app can’t read it yet. There’s no need to set one up.`,
+    `For now, add your holdings with <b>Edit portfolio</b>.`]});
+/* a simple drawing of the screen for a step: title bar, menu lines, the one to press marked */
+const pic = (title, lines, hit) => `<figure class="ht-pic" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>${title}</span></div><div class="body">${lines.map((l,i)=>`<div class="${i===hit?"hit":""}">${l}</div>`).join("")}</div></figure>`;
+const BROKERS = [
+  {id:"questrade", name:"Questrade", connect:true, direct:true,
+   steps:["Sign in to Questrade on their website.",
+     "Open <b>API Centre</b> from the menu under your name. The first time, activate API access and read and accept Questrade’s API agreement.",
+     "Choose <b>Register a personal app</b>. Give it any name, such as “My portfolio”.",
+     "Allow it to read <b>account</b> and <b>market</b> data only. Nothing else is needed.",
+     "Under your app, make a new authorization and token (shown as <b>New manual authorization</b> then <b>Generate new token</b>, or <b>+ New device</b>). Copy it: it is shown once.",
+     "Back here, press <b>Connect Questrade</b> and paste it."],
+   pics:[pic("Questrade",["Email or user ID","Password","Sign in"],2),
+     pic("Your name ▾",["My profile","Settings","API Centre"],2),
+     pic("API Centre",["Activate API","Register a personal app"],1),
+     pic("New personal app",["☑ Read account data","☑ Read market data","☐ Trading","Save"],3),
+     pic("My portfolio",["Authorizations","Generate new token","•••• •••• ••••  Copy"],1),
+     pic("Covered Call Portfolio",["Paste your token","••••••••••••","Connect"],2)],
+   note:"A token works once, and lapses if the app isn’t opened for a few days. If it does, generate a new one. Each computer needs its own. You can revoke access in the API Centre at any time."},
+  {id:"ibkr", name:"Interactive Brokers", ...hasApi("Interactive Brokers","has a reporting token (Flex Web Service)")},
+  {id:"cibc", name:"CIBC Investor’s Edge", ...noToken("CIBC Investor’s Edge")},
+  {id:"wealthsimple", name:"Wealthsimple", ...noToken("Wealthsimple")},
+  {id:"td", name:"TD Direct Investing", ...noToken("TD Direct Investing")},
+  {id:"rbc", name:"RBC Direct Investing", ...noToken("RBC Direct Investing")},
+  {id:"bmo", name:"BMO InvestorLine", ...noToken("BMO InvestorLine")},
+  {id:"scotia", name:"Scotia iTRADE", ...noToken("Scotia iTRADE")},
+  {id:"nbdb", name:"National Bank Direct Brokerage", ...noToken("National Bank Direct Brokerage")},
+  {id:"schwab", name:"Charles Schwab (US)", ...hasApi("Charles Schwab","lets developers apply for API access")},
+  {id:"tradier", name:"Tradier (US)", ...hasApi("Tradier","offers an API token in your account settings")},
+  {id:"tasty", name:"tastytrade (US)", ...hasApi("tastytrade","has its own API")},
+  {id:"etrade", name:"E*TRADE (US)", ...hasApi("E*TRADE","has a developer API")},
+  {id:"fidelity", name:"Fidelity (US)", ...noToken("Fidelity")},
+  {id:"other", name:"Another broker", ...noToken("your broker")},
+];
+const brokerBridge = () => window.ccpDesktop && window.ccpDesktop.broker || null;
+// Questrade symbol -> this app's key: REI.UN.TO -> REI.UN; a US listing gets .US
+function keyFromBroker(p){
+  const sym = String(p.symbol||"").toUpperCase(), m = /^(.+)\.(TO|VN|V|CN|NE)$/.exec(sym);
+  if(m) return m[1];
+  return p.currency==="USD" ? sym+".US" : sym;
+}
+// accounts -> one group per account, or a single group; positions of the same security are added together
+function brokerGroups(accounts, combine){
+  const groups = combine ? [{name:"Questrade", ids:accounts.map(a=>a.last4).sort(), positions:accounts.flatMap(a=>a.positions)}]
+    : accounts.map(a=>({name:`Questrade ${a.type} ··${a.last4}`, ids:[a.last4], positions:a.positions}));
+  return groups.map(g=>{
+    const by = new Map(), skipped = [];
+    g.positions.forEach(p=>{
+      if(!(p.quantity>0) || /option|right|warrant|bond|future/i.test(p.type)){ skipped.push(p.symbol); return; }
+      const key = keyFromBroker(p); if(!SEC_KEY_RE.test(key) || key.length>16){ skipped.push(p.symbol); return; }
+      const x = by.get(key) || {key, p, shares:0, cost:0, costed:0};
+      x.shares += p.quantity; if(p.avgCost>0){ x.cost += p.avgCost*p.quantity; x.costed += p.quantity; }
+      by.set(key, x);
+    });
+    return {name:g.name, ids:g.ids, items:[...by.values()], skipped};
+  });
+}
+const brokerPortfolio = g => STATE.portfolios.find(p=>p.broker && p.broker.name==="questrade" && p.broker.ids.join()===g.ids.join());
+// a holding the lists don't carry (pays nothing, or too new) is kept at the broker's price
+function brokerSecurity(x){
+  const ccy = x.p.currency==="USD" ? "USD" : "CAD";
+  return {ticker:x.key, name:x.p.name||x.key, provider:"From Questrade", exchange:x.p.exchange||"", category:"From Questrade", kind:"From Questrade",
+    currency:ccy, aumCurrency:ccy, price:x.p.price||0, distributions:[], userEntered:true, manual:true, fromBroker:true, entered:TODAY};
+}
+async function applyBroker(groups){
+  const plain = [];
+  for(const g of groups) for(const x of g.items){
+    let known = byTicker.get(x.key);
+    if(!known || known.fromBroker){ const found = await loadSecurity(x.key); if(found){ const rec = {...found}; delete rec.closes; registerSecurity(rec); STATE.securities[x.key] = rec; continue; } }
+    else { keepSecurity(x.key); continue; }
+    const r = brokerSecurity(x); registerSecurity(r); STATE.securities[x.key] = r; plain.push(x.key);
+  }
+  let first = null;
+  groups.forEach(g=>{
+    let port = brokerPortfolio(g);
+    if(!port){ port = {id:newId(), name:uniqueName(g.name), holdings:[], privates:[], broker:{name:"questrade", ids:g.ids}}; STATE.portfolios.push(port); }
+    const old = new Map(port.holdings.map(h=>[h.ticker,h]));
+    port.holdings = normalizeHoldings(g.items.map(x=>{
+      const was = old.get(x.key) || {}, cps = x.costed===x.shares && x.cost>0 ? Math.round(x.cost/x.shares*1e4)/1e4 : null;
+      return {ticker:x.key, shares:x.shares, cps, bookCost: cps ? cents(cps*x.shares) : null, costCcy: x.p.currency==="USD" ? "USD" : undefined, buyDate:was.buyDate, c:was.c};
+    }));
+    first = first || port;
+  });
+  if(first){
+    // drop the untouched sample once there is something real beside it
+    const sample = normalizeHoldings(PORTFOLIO).map(h=>h.ticker).join();
+    STATE.portfolios = STATE.portfolios.filter(p=>!(p.name==="Sample portfolio" && !privatesOf(p).length && p.holdings.map(h=>h.ticker).join()===sample && p.holdings.every(h=>h.shares==null && h.bookCost==null)));
+    STATE.active = first.id; HOLDINGS = activePortfolio().holdings;
+  }
+  saveState(); rebuild(); quiet = true; go(null); route(); quiet = false;
+  return plain;
+}
+function mountBroker(d){
+  d.innerHTML = `<label class="br-pick">Your broker<select id="brSel">${BROKERS.map(b=>`<option value="${b.id}">${b.name}${b.direct?" — can be read directly":""}</option>`).join("")}</select></label>
+    <div id="brHow"></div>
+    <div id="brAct" aria-live="polite"></div>`;
+  const sel = d.querySelector("#brSel"), act = d.querySelector("#brAct");
+  let data = null, combine = false, busy = false, problem = "";
+  const br = () => BROKERS.find(b=>b.id===sel.value);
+  async function show(){
+    const b = br();
+    d.querySelector("#brHow").innerHTML = `${b.direct&&!brokerBridge()?`<p class="ht-warn"><b>Not available yet.</b> Reading Questrade directly arrives with version 1.0.8 of the Windows app, which isn’t released. Don’t create a token until then.</p>`:""}<ol class="ht-steps">${b.steps.map((x,i)=>`<li><div>${x}</div>${b.pics&&b.pics[i]||""}</li>`).join("")}</ol>${b.pics?`<p class="ht-small">The pictures are drawings, not screenshots. Your broker’s screens and button names may differ.</p>`:""}${b.note?`<p>${b.note}</p>`:""}<p class="ht-small">Never type your broker password or card number into this app.</p>`;
+    if(!b.connect){ act.innerHTML = ""; return; }
+    const api = brokerBridge();
+    if(!api){ act.innerHTML = ""; return; }
+    const st = await api.status(); if(br()!==b) return;
+    const on = st.ok && st.questrade.connected, err = problem ? `<p class="resp br-err">${esc(problem)}</p>` : "";
+    if(!on){ data = null; act.innerHTML = `${err}<div class="row"><button type="button" class="btn primary" data-connect>Connect Questrade</button></div>`; return; }
+    if(!data){ act.innerHTML = `${err}<p class="resp">Questrade is connected on this computer.</p><div class="row"><button type="button" class="btn primary" data-get ${busy?"disabled":""}>${busy?"Reading your positions…":"Get my positions"}</button><button type="button" class="btn" data-off>Disconnect</button></div>`; return; }
+    const groups = brokerGroups(data, combine), total = groups.reduce((n,g)=>n+g.items.length,0);
+    act.innerHTML = `${err}<h4>What will be imported</h4>
+      ${data.length>1?`<label class="br-check"><input type="checkbox" id="brOne" ${combine?"checked":""}> Combine all accounts into one portfolio</label>`:""}
+      ${groups.map(g=>{
+        const port = brokerPortfolio(g), have = new Set(port?port.holdings.map(h=>h.ticker):[]), now = new Set(g.items.map(x=>x.key));
+        const gone = [...have].filter(t=>!now.has(t));
+        return `<div class="where"><b>${esc(port?port.name:g.name)}</b><span class="tag">${port?"update":"new portfolio"}</span>
+          <div>${g.items.length?g.items.map(x=>`${esc(x.key)} × ${x.shares.toLocaleString("en-CA")}`).join(", "):"No positions"}</div>
+          ${gone.length?`<div class="br-err">Will be removed from this portfolio: ${gone.map(esc).join(", ")}</div>`:""}
+          ${g.skipped.length?`<div>Left out (options and the like): ${g.skipped.map(esc).join(", ")}</div>`:""}</div>`;
+      }).join("")}
+      <p>Cash balances aren’t imported.</p>
+      <div class="row"><button type="button" class="btn primary" data-apply ${total&&!busy?"":"disabled"}>Import</button><button type="button" class="btn" data-get>Read again</button><button type="button" class="btn" data-off>Disconnect</button></div>`;
+  }
+  const run = async fn => { if(busy) return; busy = true; problem = ""; try{ await fn(); }catch(e){ problem = "Something went wrong. Try again."; } busy = false; if(d.isConnected) show(); };
+  const take = r => { if(!r.ok) problem = r.message; return r.ok; };
+  d.addEventListener("click", e=>{
+    if(e.target.closest("[data-connect]")) run(async()=>{ take(await brokerBridge().connect()); });
+    else if(e.target.closest("[data-off]")) run(async()=>{ if(take(await brokerBridge().disconnect())) data = null; });
+    else if(e.target.closest("[data-get]")){ const b = e.target.closest("[data-get]"); b.disabled = true; b.textContent = "Reading your positions…";
+      run(async()=>{ const r = await brokerBridge().positions(); data = take(r) ? r.accounts : null; }); }
+    else if(e.target.closest("[data-apply]")) run(async()=>{
+      const plain = await applyBroker(brokerGroups(data, combine));
+      toast(plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : "Imported from Questrade");
+    });
+  });
+  d.addEventListener("change", e=>{ if(e.target===sel){ problem = ""; show(); } else if(e.target.id==="brOne"){ combine = e.target.checked; show(); } });
+  show();
+}
+document.addEventListener("click", e=>{ if(e.target.closest("[data-broker]")){ if(editorOpen()) closeEditor(); location.hash = "#/howto/broker"; } });
+
+/* ============ HOW-TO ============ */
+function renderHowto(){
+  cleanup(); currentTicker = null;
+  const app = document.getElementById("app");
+  const head = (eyebrow, title) => `<div class="section-head"><div><span class="eyebrow">${eyebrow}</span><h2 style="margin-top:6px">${title}</h2></div></div>`;
+  app.innerHTML = `${breadcrumb([BC_ROOT,{label:"How-To"}])}
+  <section class="section" style="margin-top:0">${head("How-To","Get started")}
+    <div class="card ht-card"><ol>
+      <li><b>Add your funds.</b> On <a href="#/">Portfolio</a>, use <b>Add funds</b> or <b>Add or remove funds</b> and search by ticker or name.</li>
+      <li><b>Enter your shares.</b> Add share counts and book cost so the figures show your own money, not a $10,000 example.</li>
+      <li><b>Add fixed income.</b> Mortgages, loans and GICs go on the <a href="#/private">Fixed income</a> page.</li>
+      <li><b>Keep accounts apart.</b> Make a portfolio for each account on <a href="#/portfolios">All portfolios</a>.</li>
+    </ol></div>
+  </section>
+  <section class="section" id="htBroker">${head("Your broker","Bring in your holdings")}
+    <div class="card ht-card"><p>Only Questrade can be read directly. Access is read-only: the app can’t trade or move money. For other brokers, choose yours to see what to do.</p><div id="brBox"></div></div>
+  </section>
+  <section class="section">${head("Computers","Use on more than one computer")}
+    <div class="card ht-card">${SYNC_OK?`<p>Keep the same portfolios on each of your computers.</p><button type="button" class="btn primary" id="htSync">Show me how</button>`:`<p>This works in the Windows app from the Microsoft Store: open <b>Settings</b>, then <b>Use on more than one computer</b>.</p>`}</div>
+  </section>`;
+  mountBroker(document.getElementById("brBox"));
+  const sb = document.getElementById("htSync"); if(sb) sb.addEventListener("click", openSyncHelp);
+  if(/broker$/.test(location.hash)) document.getElementById("htBroker").scrollIntoView({block:"start"});
+  else if(!quiet) window.scrollTo({top:0,behavior:"auto"});
+}
+
 /* ============ SUMMARY VIEW ============ */
 let sortState = {key:"incomeShare", dir:-1};
 const COLS = [
@@ -2791,6 +2991,7 @@ function renderEmpty(app){
     <h2>Add the covered-call funds you hold</h2>
     <p>Search ${CATALOG.length} covered-call funds listed in Canada by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
     <button class="btn primary" data-edit>Add funds</button>
+    <p style="margin-top:14px"><a href="#/howto">New here? See the How-To</a></p>
   </section>`;
   wireCalendar();
 }
@@ -4383,13 +4584,14 @@ function route(){
   reduceMotion = prefersReduced || quiet;
   document.body.classList.toggle("quiet", quiet);
   const m = /^#\/fund\/([^/]+)/.exec(location.hash);
-  const navKey = m ? "summary" : /^#\/portfolios/.test(location.hash) ? "portfolios" : /^#\/screener/.test(location.hash) ? "screener" : /^#\/private/.test(location.hash) ? "private" : "summary";
+  const navKey = m ? "summary" : /^#\/portfolios/.test(location.hash) ? "portfolios" : /^#\/screener/.test(location.hash) ? "screener" : /^#\/private/.test(location.hash) ? "private" : /^#\/howto/.test(location.hash) ? "howto" : "summary";
   if(!m) lastList = navKey;
   document.querySelectorAll("#mainnav a").forEach(a=>{ if(a.dataset.nav===navKey) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   if(m) renderDetail(decodeURIComponent(m[1]));
   else if(/^#\/portfolios/.test(location.hash)) renderPortfolios();
   else if(/^#\/screener/.test(location.hash)) renderScreener();
   else if(/^#\/private/.test(location.hash)) renderPrivate();
+  else if(/^#\/howto/.test(location.hash)) renderHowto();
   else { if(/^#\/holdings/.test(location.hash)){ wantHoldings = true; history.replaceState(null,"","#/"); } renderSummary(); }
 }
 /* Moving along the breadcrumb trail: ← / Backspace / Esc go up one level (the page's Back button),
