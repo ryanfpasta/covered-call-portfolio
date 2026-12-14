@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-14T18:30:10Z">
+<meta name="ccp-build" content="2026-12-14T18:40:22Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2553,6 +2553,44 @@ function combinedStrip(onTab){
     </div>
   </section>`;
 }
+/* fixed income listed with the portfolio's holdings: its own block of rows, so sorting the funds leaves it in place */
+const privHoldList = () => privateTotals(privatesOf(activePortfolio())).rows.sort((a,b)=>(a.v.maturity||"9999").localeCompare(b.v.maturity||"9999"));
+const privSub = r => [r.v.type, r.v.maturity ? (r.matured?"matured ":"matures ")+fmt.date(r.v.maturity) : "no maturity date"].map(esc).join(" · ");
+const privName = r => `<div class="tkcell"><span class="tkbadge" style="background:var(--ink-3)"></span><div class="tkname"><b>${esc(r.v.name)}</b>${r.v.currency!=="CAD"?`<span class="ccy">${esc(r.v.currency)}</span>`:""}<span class="cue">Edit →</span><div>${privSub(r)}</div></div></div>`;
+function privHoldRows(){
+  const rows = privHoldList(); if(!rows.length) return "";
+  const dash = `<span style="color:var(--ink-3)">—</span>`;
+  const cell = (c,r) => c.key==="yield" ? `<span class="yield-strong">${fmt.pct(r.v.rate,2)}</span>`
+    : c.key==="incomeShare" ? `<span class="share"><b>${fmt.money(r.income,0)}</b> a year</span>`
+    : c.key==="trend" ? "" : dash;
+  return `<tr><th scope="rowgroup" colspan="${COLS.length}" style="text-align:left;padding:18px 16px 6px"><span class="eyebrow">Fixed income · ${fmt.money(rows.reduce((a,r)=>a+r.value,0),0)}</span></th></tr>`
+    + rows.map(r=>`<tr tabindex="0" data-priv-edit="${esc(r.v.id)}">${COLS.map(c=>`<td class="num ${c.cls||""}">${c.key==="ticker"?privName(r):cell(c,r)}</td>`).join("")}</tr>`).join("");
+}
+function privHoldCards(){
+  return privHoldList().map(r=>`<button class="mcard" data-priv-edit="${esc(r.v.id)}">
+      <div class="mcard-top">${privName(r)}</div>
+      <div class="mcard-grid num">${[["Value",fmt.money(r.value,0)],["Rate",fmt.pct(r.v.rate,2)],["Per year",fmt.money(r.income,0)]].map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div>
+    </button>`).join("");
+}
+/* funds and fixed income added up: only with share counts, as the $10,000 illustration isn't real money */
+document.addEventListener("keydown",e=>{ const row = e.target.matches && e.target.matches("tr[data-priv-edit]") ? e.target : null; if(row && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); openPrivate(row.dataset.privEdit); } });
+function privGrandTotal(){
+  const list = privatesOf(activePortfolio()); if(!list.length || (FUNDS.length && P.mode!=="shares")) return null;
+  const T = privateTotals(list), value = T.value + (FUNDS.length?P.totalValue:0), income = T.income + (FUNDS.length?P.annualIncome:0);
+  return {value, income, yield: value ? income/value*100 : null};
+}
+function privTotalRow(){
+  const G = privGrandTotal(); if(!G) return "";
+  const cell = c => c.key==="ticker" ? `<div class="tkcell"><span class="tkbadge" style="background:var(--brass)"></span><div class="tkname"><b>Portfolio</b><div>With fixed income · ${fmt.money(G.value,0)}</div></div></div>`
+    : c.key==="yield" ? `<span class="yield-strong">${fmt.pct(G.yield,2)}</span>`
+    : c.key==="incomeShare" ? `<span class="share"><b>${fmt.money(G.income,0)}</b> a year</span>` : "";
+  return `<tr>${COLS.map(c=>`<td class="num ${c.cls||""}">${cell(c)}</td>`).join("")}</tr>`;
+}
+function privTotalCard(){
+  const G = privGrandTotal(); if(!G) return "";
+  return `<div class="mcard total"><div class="mcard-top"><div class="tkname"><b style="font-family:var(--serif);font-size:19px;font-weight:600">Portfolio</b><div>With fixed income</div></div></div>
+    <div class="mcard-grid num">${[["Value",fmt.money(G.value,0)],["Yield",fmt.pct(G.yield,2)],["Per year",fmt.money(G.income,0)]].map(([k,v])=>`<div><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div></div>`;
+}
 function privateSection(){
   const list = privatesOf(activePortfolio());
   const add = `<button class="btn" data-priv-add><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add fixed income</button>`;
@@ -2702,15 +2740,15 @@ function renderHoldings(){
       </div>
       ${SHOW_MNY?`<div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(mnyText(h.fund)))}</div>`:""}
       <span class="cue">View details →</span>
-    </button>`).join("") + `
+    </button>`).join("") + privHoldCards() + `
     <div class="mcard total">
-      <div class="mcard-top"><div class="tkname"><b style="font-family:var(--serif);font-size:19px;font-weight:600">Portfolio</b><div>${esc(P.modeLabel)}</div></div>${nospark(portfolioSpark())}</div>
+      <div class="mcard-top"><div class="tkname"><b style="font-family:var(--serif);font-size:19px;font-weight:600">${privatesOf(activePortfolio()).length?"Funds":"Portfolio"}</b><div>${esc(P.modeLabel)}</div></div>${nospark(portfolioSpark())}</div>
       <div class="mcard-grid num">
         ${g("Yield",fmt.pct(P.yield.value,2),"yield-strong")}${g("MER",fmt.pct(P.mer.value,2))}${g("Income","100%")}
         ${g("AUM",fmt.aum(P.aum.value))}${SHOW_COV?g("Coverage",fmt.pct(P.coverage.value,1)):""}${g("Leverage",fmt.pct(P.leverage.value,1))}
       </div>
       ${SHOW_MNY?`<div class="mcard-grid num" style="grid-template-columns:1fr;margin-top:8px">${g("Moneyness",esc(formatMoneyness(P.moneyness.value)))}</div>`:""}
-    </div>`;
+    </div>` + privTotalCard();
   document.getElementById("sortSel").value = sortState.key+"|"+sortState.dir;
 }
 
@@ -2746,9 +2784,10 @@ function renderEmpty(app){
   <div class="pf-headline rise" style="margin-bottom:18px"><button class="pf-title" data-rename title="Rename this portfolio"><span>${esc(activePortfolio().name)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><em>Rename</em></button></div>
   ${combinedStrip()}
   ${privatesOf(activePortfolio()).length?calendarSection("on current holdings"):""}
+  ${privatesOf(activePortfolio()).length?`<section class="section" id="holdingsSec"><div class="section-head"><div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${cap(word(privatesOf(activePortfolio()).length))} fixed income</h2><p>Select a line to edit it.</p></div></div><div class="card table-card"><table class="holdings-table"><thead><tr>${COLS.map(c=>`<th scope="col" class="${c.cls||""}"><span class="plain">${c.key==="incomeShare"?"Income":c.key==="yield"?"Rate":c.label}</span></th>`).join("")}</tr></thead><tbody class="privBody">${privHoldRows()}</tbody></table><div class="cards-list">${privHoldCards()}</div></div></section>`:""}
   <section class="card empty rise">
     <div class="mono" aria-hidden="true">cc</div>
-    <span class="eyebrow">Your portfolio is empty</span>
+    <span class="eyebrow">${privatesOf(activePortfolio()).length?"No funds yet":"Your portfolio is empty"}</span>
     <h2>Add the covered-call funds you hold</h2>
     <p>Search ${CATALOG.length} covered-call funds listed in Canada by ticker, name or provider. Yield, cost, option overlay and distribution history will assemble here as you add them.</p>
     <button class="btn primary" data-edit>Add funds</button>
@@ -3108,15 +3147,16 @@ function renderSummary(){
 
   <section class="section" id="holdingsSec">
     <div class="section-head">
-      <div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${cap(word(FUNDS.length))} securit${FUNDS.length===1?"y":"ies"}</h2><p>Select any holding to open its full profile, option overlay and distribution record.</p></div>
+      <div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${cap(word(FUNDS.length))} securit${FUNDS.length===1?"y":"ies"}${privatesOf(activePortfolio()).length?` and ${word(privatesOf(activePortfolio()).length)} fixed income`:""}</h2><p>Select any holding to open its full profile, option overlay and distribution record.${privatesOf(activePortfolio()).length?" Select a fixed income line to edit it.":""}</p></div>
       <button class="btn" data-edit><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add or remove funds</button>
     </div>
     <div class="card table-card rise" style="animation-delay:.3s">
       <table class="holdings-table">
         <thead><tr id="holdHead">${COLS.map(c=>`<th data-k="${c.key}" scope="col" class="${c.cls||""}">${c.nosort?`<span class="plain">${c.label}</span>`:`<button>${c.label}<span class="ar">▼</span></button>`}</th>`).join("")}</tr></thead>
         <tbody id="holdBody"></tbody>
+        <tbody class="privBody">${privHoldRows()}</tbody>
         <tfoot><tr>
-          <td><div class="tkcell"><span class="tkbadge" style="background:var(--brass)"></span><div class="tkname"><b>Portfolio</b><div>${esc(P.modeLabel)}</div></div></div></td>
+          <td><div class="tkcell"><span class="tkbadge" style="background:var(--brass)"></span><div class="tkname"><b>${privatesOf(activePortfolio()).length?"Funds":"Portfolio"}</b><div>${esc(P.modeLabel)}</div></div></div></td>
           <td class="num"><span class="yield-strong">${fmt.pct(P.yield.value,2)}</span></td>
           <td class="num">${fmt.pct(P.mer.value,2)}</td>
           <td class="num col-md">${fmt.aum(P.aum.value)}</td>
@@ -3125,7 +3165,7 @@ function renderSummary(){
           <td class="num col-md">${fmt.pct(P.leverage.value,1)}</td>
           <td class="num col-sm">${portfolioSpark()}</td>
           <td class="num"><span class="share"><b>100%</b><span class="bar" style="visibility:hidden"></span></span></td>
-        </tr></tfoot>
+        </tr>${privTotalRow()}</tfoot>
       </table>
       <div class="cards-list">
         <div class="sortbar"><label for="sortSel">Sort by</label>
