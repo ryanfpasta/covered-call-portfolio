@@ -14,12 +14,13 @@
 //   newer build it downloads app/dashboard.html, checks it, and keeps it in the app's
 //   own folder. Offline, it uses the newest copy it already has (the one that
 //   came with the installer, or the last download).
-const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, dialog, net, safeStorage } = require('electron');
 const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { makeYahoo } = require('./yahoo');
+const { makeBrokers } = require('./brokers');
 
 const SITE = process.env.CCP_SITE || 'https://coveredcallportfolio.com/'; // CCP_SITE: tests only
 const VERSION_URL = SITE + 'app/version.json', DASHBOARD_URL = SITE + 'app/dashboard.html';
@@ -395,6 +396,42 @@ async function checkFolderThere() {
 // Delayed intraday quotes, price history, dividends and ticker search (see yahoo.js for what's allowed).
 // The page can't call Yahoo itself (no CORS), so it asks here.
 let yahoo = null;
+/* ---------------- broker connections (read-only, see brokers.js) ---------------- */
+let brokers = null, connectWin = null;
+const brokerStore = () => path.join(app.getPath('userData'), 'brokers.json');   // this computer only, never the synced folder
+const getBrokers = () => brokers || (brokers = makeBrokers({
+  fetch: (url, opts) => net.fetch(url, { ...opts, cache: 'no-store', signal: AbortSignal.timeout(20000) }),
+  read: () => readJson(brokerStore(), {}),
+  write: all => writeAtomic(brokerStore(), JSON.stringify(all)),
+  crypt: {
+    available: () => safeStorage.isEncryptionAvailable(),
+    encrypt: text => safeStorage.encryptString(text).toString('base64'),
+    decrypt: data => safeStorage.decryptString(Buffer.from(data, 'base64')),
+  },
+}));
+const answer = async fn => { try { return { ok: true, ...(await fn()) }; } catch (e) { return { ok: false, code: e.code || 'error', message: e.code ? e.message : 'Something went wrong.' }; } };
+const guard = e => { if (!fromOurPage(e)) throw new Error('not allowed'); };
+ipcMain.handle('ccp:broker:status', e => { guard(e); return answer(() => getBrokers().status()); });
+const which = id => id === 'ibkr' ? 'ibkr' : 'questrade';
+ipcMain.handle('ccp:broker:positions', (e, id) => { guard(e); return answer(() => which(id) === 'ibkr' ? getBrokers().positionsIbkr() : getBrokers().positions()); });
+ipcMain.handle('ccp:broker:disconnect', (e, id) => { guard(e); return answer(() => which(id) === 'ibkr' ? getBrokers().disconnectIbkr() : getBrokers().disconnect()); });
+// the token is typed into the app's own window, so the downloaded dashboard page never sees it
+ipcMain.handle('ccp:broker:connect', (e, id) => {
+  guard(e);
+  const broker = which(id);
+  if (connectWin) { connectWin.focus(); return answer(() => getBrokers().status()); }
+  connectWin = new BrowserWindow({ parent: win, modal: true, width: 480, height: broker === 'ibkr' ? 440 : 370, useContentSize: true, resizable: false,
+    minimizable: false, maximizable: false, title: broker === 'ibkr' ? 'Connect Interactive Brokers' : 'Connect Questrade', icon: path.join(__dirname, 'build', 'icon.ico'),
+    webPreferences: { preload: path.join(__dirname, 'connect-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } });
+  connectWin.setMenu(null);
+  connectWin.loadFile(path.join(__dirname, 'connect.html'), { query: { broker } });
+  return new Promise(resolve => connectWin.on('closed', () => { connectWin = null; resolve(answer(() => getBrokers().status())); }));
+});
+ipcMain.handle('ccp:broker:token', (e, id, token, query) => {
+  if (!connectWin || e.sender !== connectWin.webContents) throw new Error('not allowed');
+  return answer(() => which(id) === 'ibkr' ? getBrokers().connectIbkr(token, query) : getBrokers().connect(token));
+});
+
 ipcMain.handle('ccp:yahoo', async (e, p) => {
   if (!fromOurPage(e)) throw new Error('not allowed');
   if (!yahoo) yahoo = makeYahoo((url, init) => net.fetch(url, init), 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) CoveredCallPortfolio/' + app.getVersion());
@@ -483,6 +520,7 @@ async function createWindow() {
   win.webContents.on('did-start-loading', () => { pageWatches = false; });
   await loadDashboard(copy);
   startWatching();
+  getBrokers().keepAlive().catch(() => {});
   if (info) maybeOfferAppUpdate(info, false);
 }
 
