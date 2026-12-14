@@ -99,6 +99,13 @@ def quote(f):
         close_at = datetime.datetime.combine(datetime.date.fromisoformat(day(done[-1][0])), datetime.time(16, 0), TZ)
         m = dict(m, regularMarketTime=int(close_at.timestamp()))   # that session's 4 PM close
         ts = [b[0] for b in bars]
+    # For some funds Yahoo's "last trade" sticks for days while its daily bars carry on (HURA, Dec 2026:
+    # stuck at Nov 30 though it traded on Dec 11): use the newest day that actually traded.
+    traded = [b for i, b in enumerate(bars) if b[0] and b[1] and i < len(vols) and vols[i]]
+    if traded and m.get('regularMarketTime') and day(traded[-1][0]) > day(m['regularMarketTime']):
+        px = traded[-1][1]
+        close_at = datetime.datetime.combine(datetime.date.fromisoformat(day(traded[-1][0])), datetime.time(16, 0), TZ)
+        m = dict(m, regularMarketTime=int(close_at.timestamp()))
     hist = history([(t, c, o, h, l) for t, c, h, l, o in bars], 'USD' if f.get('currency') == 'USD' else 'CAD')
     # the 52-week range uses the last year of the 5-year history
     if ts: bars = [b for b in bars if b[0] and b[0] >= ts[-1] - 365 * 86400]
