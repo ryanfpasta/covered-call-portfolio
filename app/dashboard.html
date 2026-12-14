@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-14T20:14:12Z">
+<meta name="ccp-build" content="2026-12-14T20:16:29Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -2738,7 +2738,7 @@ function renderPrivate(){
 const PASTE = "No download there? Select the holdings table on that page with your mouse, copy it (<b>Ctrl+C</b>), and paste it in the box below.";
 const BRING = "Below, choose the file (or paste), check the list, and press <b>Import</b>.";
 const byFile = (where, extra) => ({steps:[...where, ...(extra===false?[]:[PASTE]), BRING]});
-const webPage = (name, path) => byFile([`Sign in to ${name} on their website, on a computer.`, path]);
+const webPage = (name, path) => ({unconfirmed:name, ...byFile([`Sign in to ${name} on their website, on a computer.`, path])});
 const hasApi = (name, how, path) => ({note:`${name} ${how}, but this app can’t read it yet, so use a file.`, ...webPage(name, path)});
 /* a simple drawing of the screen for a step: title bar, menu lines, the one to press marked */
 const pic = (title, lines, hit) => `<figure class="ht-pic" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>${title}</span></div><div class="body">${lines.map((l,i)=>`<div class="${i===hit?"hit":""}">${l}</div>`).join("")}</div></figure>`;
@@ -2760,22 +2760,22 @@ const BROKERS = [
   {id:"ibkr", name:"Interactive Brokers", connect:true, direct:true,
    steps:["Sign in to Client Portal on the Interactive Brokers website.",
      "Open <b>Performance &amp; Reports</b>, then <b>Flex Queries</b>. Under <b>Activity Flex Query</b>, create a new query.",
-     "Add the <b>Open Positions</b> section, choose <b>Summary</b>, tick <b>Select All</b> for its fields, and save.",
+     "Add the <b>Open Positions</b> section and tick its fields, including Symbol, Quantity, Currency, Listing Exchange, Asset Class and Cost Basis Price. If it offers Summary or Lot, choose <b>Summary</b>.",
      "Set the format to <b>XML</b> and the period to <b>Last Business Day</b>. Save the query, then note its <b>Query ID</b>.",
      "Open <b>Flex Web Service Configuration</b>, turn the service on, and generate a token. Choose how long it lasts (up to a year).",
      "Back here, press <b>Connect Interactive Brokers</b> and paste the token and the Query ID."],
    pics:[pic("Client Portal",["Username","Password","Log in"],2),
      pic("Performance & Reports",["Statements","Flex Queries","Tax documents"],1),
-     pic("Activity Flex Query",["Sections","Open Positions","☑ Summary   ☑ Select All","Save"],2),
+     pic("Activity Flex Query",["Sections","Open Positions","☑ Symbol  ☑ Quantity  …","Save"],2),
      pic("Query settings",["Format: XML","Period: Last Business Day","Query ID: 123456"],2),
      pic("Flex Web Service",["☑ Service status","Expires after: 1 year","Generate New Token"],2),
      pic("Covered Call Portfolio",["Token ••••••••••","Query ID 123456","Connect"],2)],
    note:"Figures come from your report, so they are as of the last business day. A token lasts as long as you chose; make a new one when it expires. It can only fetch your reports: it cannot trade."},
   {id:"cibc", name:"CIBC Investor’s Edge", note:"We found no official holdings download for CIBC, so copying and pasting is the likely route.", ...webPage("CIBC Investor’s Edge","Open your <b>holdings</b> (portfolio) page. Use a download or export button if there is one.")},
-  {id:"wealthsimple", name:"Wealthsimple", ...byFile(["Sign in to Wealthsimple on their website, on a computer.","Open the <b>profile</b> menu, then <b>Documents</b>.","Generate a <b>Holdings report</b>, choose <b>CSV</b>, pick today’s date and your accounts, and download it. The Activity export is the wrong file."], false)},
+  {id:"wealthsimple", name:"Wealthsimple", ...byFile(["Sign in to Wealthsimple on their website, on a computer.","Open the <b>profile</b> menu, then <b>Documents</b>.","Choose <b>Generate document</b>, then <b>Holdings report</b> (a CSV file). Pick today’s date and your accounts, and download it. An activity statement is the wrong file."], false)},
   {id:"td", name:"TD Direct Investing", ...webPage("TD Direct Investing","In WebBroker, open your account’s <b>holdings</b> page. Look for <b>Download to</b>, choose the spreadsheet (.CSV) option, then <b>Download</b>.")},
   {id:"rbc", name:"RBC Direct Investing", ...webPage("RBC Direct Investing","Open your account’s <b>holdings</b> page. Use a download or export button if there is one.")},
-  {id:"bmo", name:"BMO InvestorLine", ...webPage("BMO InvestorLine","Open the <b>Holdings</b> tab on your account overview and download it as <b>CSV</b>. If you get an Excel file, open it and use <b>Save As</b> → CSV.")},
+  {id:"bmo", name:"BMO InvestorLine", ...webPage("BMO InvestorLine","On the <b>Accounts</b> page, find the <b>Holdings</b> section and download your holdings as <b>CSV</b>. If you get an Excel file, open it and use <b>Save As</b> → CSV."), unconfirmed:""},
   {id:"scotia", name:"Scotia iTRADE", ...webPage("Scotia iTRADE","In the FlightDesk program, open <b>Positions</b> and choose <b>Export list as CSV</b>. On the website, open your <b>holdings</b> page.")},
   {id:"nbdb", name:"National Bank Direct Brokerage", ...webPage("National Bank Direct Brokerage","Open your <b>holdings</b> page (not transaction history). Use an export button if there is one.")},
   {id:"schwab", name:"Charles Schwab (US)", ...hasApi("Charles Schwab","lets developers apply for API access","Open <b>Accounts</b>, then <b>Positions</b>, and use <b>Export</b> to get a CSV.")},
@@ -2881,7 +2881,7 @@ function fileHoldings(text, noCcy){
 function mountFileImport(d){
   const caFirst = HOME()!=="USD";
   d.innerHTML = `<h4>Import from a file or a pasted table</h4>
-    <p>For any broker. The file is read on this computer and isn’t sent anywhere.</p>
+    <p>Needs column headings for the symbol and the quantity. The file is read on this computer and isn’t sent anywhere.</p>
     <label class="br-pick">Holdings file (CSV)<input type="file" id="fiFile" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
     <label class="br-pick" style="margin-top:10px">Or paste the holdings table, with its headings<textarea id="fiText" rows="4" spellcheck="false" placeholder="Symbol   Quantity   Average cost"></textarea></label>
     <label class="br-pick" style="margin-top:10px">If the file doesn’t name a currency, listings are<select id="fiCcy"><option value="CAD"${caFirst?" selected":""}>Canadian (CAD)</option><option value="USD"${caFirst?"":" selected"}>US (USD)</option></select></label>
@@ -2966,7 +2966,7 @@ function mountBroker(d){
   const br = () => BROKERS.find(b=>b.id===sel.value);
   async function show(){
     const b = br();
-    d.querySelector("#brHow").innerHTML = `${b.direct&&!brokerBridge()?`<p class="ht-warn">${DESKTOP?"<b>Update needed.</b> Reading your broker directly needs version 1.0.8 or later of the Windows app, which is on its way to the Microsoft Store. Wait for it before making a token.":`<b>Windows app needed.</b> Reading your broker directly works in version 1.0.8 or later of the Windows app, not in a web browser. <a href="https://github.com/ryanfpasta/covered-call-portfolio/releases/latest" target="_blank" rel="noopener">Download it</a>.`}</p>`:""}<ol class="ht-steps">${b.steps.map((x,i)=>`<li><div>${x}</div>${b.pics&&b.pics[i]||""}</li>`).join("")}</ol>${b.pics?`<p class="ht-small">The pictures are drawings, not screenshots. Your broker’s screens and button names may differ.</p>`:""}${b.note?`<p>${b.note}</p>`:""}<p class="ht-small">Never type your broker password or card number into this app.</p>`;
+    d.querySelector("#brHow").innerHTML = `${b.direct&&!brokerBridge()?`<p class="ht-warn">${DESKTOP?"<b>Update needed.</b> Reading your broker directly needs version 1.0.8 or later of the Windows app, which isn’t in the Microsoft Store yet. Wait for it before making a token.":`<b>Windows app needed.</b> Reading your broker directly works in version 1.0.8 or later of the Windows app, not in a web browser. <a href="https://github.com/ryanfpasta/covered-call-portfolio/releases/latest" target="_blank" rel="noopener">Download it</a>.`}</p>`:""}<ol class="ht-steps">${b.steps.map((x,i)=>`<li><div>${x}</div>${b.pics&&b.pics[i]||""}</li>`).join("")}</ol>${b.pics?`<p class="ht-small">The pictures are drawings, not screenshots. Your broker’s screens and button names may differ.</p>`:""}${b.unconfirmed?`<p class="ht-small">We couldn’t confirm these steps with ${b.unconfirmed === "your broker" ? "your broker" : b.unconfirmed}’s own help pages, so menus and buttons may be named differently, or there may be no download.</p>`:""}${b.note?`<p>${b.note}</p>`:""}<p class="ht-small">Never type your broker password or card number into this app.</p>`;
     if(!b.connect){ act.innerHTML = ""; return; }
     const api = brokerBridge();
     if(!api){ act.innerHTML = ""; return; }
@@ -3022,7 +3022,7 @@ function renderHowto(){
     </ol></div>
   </section>
   <section class="section" id="htBroker">${head("Your broker","Bring in your holdings")}
-    <div class="card ht-card"><p>You don’t have to type share counts. Questrade and Interactive Brokers can be read directly; for any broker you can import a file or paste your holdings. Access is read-only: the app can’t trade or move money. Choose your broker to see the steps.</p><div id="brBox"></div><div id="fiBox" class="ht-file"></div></div>
+    <div class="card ht-card"><p>You may not have to type share counts. For most brokers you can import a holdings file or paste the holdings table. Version 1.0.8 of the Windows app can also read Questrade and Interactive Brokers directly; that is new and hasn’t yet been tried with a real account. Access is read-only: the app can’t trade or move money. Choose your broker to see the steps.</p><div id="brBox"></div><div id="fiBox" class="ht-file"></div></div>
   </section>
   <section class="section">${head("Computers","Use on more than one computer")}
     <div class="card ht-card">${SYNC_OK?`<p>Keep the same portfolios on each of your computers.</p><button type="button" class="btn primary" id="htSync">Show me how</button>`:`<p>This works in the Windows app from the Microsoft Store: open <b>Settings</b>, then <b>Use on more than one computer</b>.</p>`}</div>
