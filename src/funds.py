@@ -156,7 +156,8 @@ def hedging_of(name, ccy):
 def leverage_of(name):
     m = re.search(r'(\d\.\d+)\s*x', name, re.I)
     if m: return round((float(m.group(1)) - 1) * 100), f'{round((float(m.group(1)) - 1) * 100)}'
-    if re.search(r'\benhanced\b', name, re.I): return 25, '25'
+    # "Enhanced" does not always mean borrowing, or 25%: leave it unstated until funds.json has the company's figure
+    if re.search(r'\benhanced\b', name, re.I): return None, 'Not stated'
     return 0, 'None'
 
 def clean_name(n):
