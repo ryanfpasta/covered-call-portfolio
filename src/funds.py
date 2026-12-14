@@ -188,7 +188,7 @@ for i in range(0, len(syms), 100):
             quotes[q['symbol']] = q
     except Exception as e: print(f'quote batch failed: {e}', file=sys.stderr)
 
-MODS = 'fundProfile,defaultKeyStatistics,summaryDetail,calendarEvents'
+MODS = 'fundProfile,defaultKeyStatistics,summaryDetail,calendarEvents,topHoldings'
 def fetch(f):
     s = ysym(f); out = {'quote': quotes.get(s) or {}}
     if crumb:
@@ -308,6 +308,11 @@ def build(f, lag_default):
         inception=day(first).isoformat() if first else None, **({'inceptionBefore': True} if before else {}), holdingsCount=None,
         website=site, shares=None, url=site or yurl, sourceName=prov if site else 'Yahoo Finance', src='yahoo', payLag=lag,
         distributions=dists)
+    # Yahoo's top holdings (at most 10): [ticker, name, % of the fund]; keep the last list if Yahoo sends none
+    top = [[h.get('symbol') or '', h.get('holdingName') or h.get('symbol') or '', round(num(h.get('holdingPercent')) * 100, 2)]
+           for h in (s.get('topHoldings') or {}).get('holdings') or [] if num(h.get('holdingPercent'))]
+    top = top or next((o.get('holdings') for o in old.get('funds', []) if o.get('ticker') == t), None)
+    if top and kind == 'Fund': out['holdings'] = top
     # hand-kept facts in data/funds.json win
     for k, v in f.items():
         if k not in ('ticker', 'exchange'): out[k] = v

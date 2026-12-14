@@ -2011,11 +2011,21 @@ function portfolioSentence(){
   const basis = P.mode==="equal" ? (n===1 ? `On every ${fmt.money(NOTIONAL,0)} invested` : `On every ${fmt.money(NOTIONAL,0)} spread evenly across them`) : `On the ${fmt.money(P.totalValue,0)} you hold`;
   const allCC = FUNDS.every(isCC);
   const head = `${cap(word(n))} ${allCC?"covered-call fund":"holding"}${n===1?"":"s"} yielding <em>${fmt.pct(P.yield.value,2)}</em>${isNum(P.mer.value)?` at ${n===1?"a cost":"a blended cost"} of <em>${fmt.pct(P.mer.value,2)}</em>`:""}.`;
-  const cov = isNum(P.coverage.value) ? `Calls are written on about ${fmt.pct(P.coverage.value,0)} of the underlying holdings${P.coverage.n<n?` (among the ${word(P.coverage.n)} that publish a figure)`:""}` : `Coverage is left to the managers`;
+  const cov = isNum(P.coverage.value) ? `Calls are written on about ${fmt.pct(P.coverage.value,0)} of the underlying holdings${P.coverage.n<n?` (among the ${word(P.coverage.n)} that ${P.coverage.n===1?"publishes":"publish"} a figure)`:""}` : `Coverage figures aren’t available for these funds`;
   const mny = isNum(P.moneyness.value) ? `, with strikes on average ${moneyText(P.moneyness.value)}` : "";
   const levS = n===1 ? (lev ? "it uses leverage" : "it uses no leverage") : lev ? `${word(lev)} of the ${word(n)} use${lev===1?"s":""} leverage` : "none uses leverage";
   const deck = `${basis}, ${n===1?"the fund":"the holdings"} would pay about <b>${fmt.money(P.annualIncome,0)}</b> a year at the latest rates (${fmt.money(P.annualIncome/12,0)} a month)${merCost!=null?`, against roughly ${fmt.money(merCost,0)} in management expense`:""}. ${OPT?`${cov}${mny}; ${levS}`:cap(levS)}. ${top && n>1 && top.incomeShare>0 ?`<b>${esc(top.fund.ticker)}</b> is the largest single source of income, at ${fmt.pct(top.incomeShare*100)}.`:""}`;
   return {head, deck};
+}
+/* a fund's largest holdings as Yahoo Finance lists them; it gives ten at most, sometimes fewer, so say how much they cover */
+function holdingsSection(f, host){
+  const list = f.holdings||[]; if(!list.length) return "";
+  const total = list.reduce((a,x)=>a+x[2],0);
+  return `<section class="section">
+    <div class="section-head"><div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">Largest holdings</h2>
+      <p>${list.length} holding${list.length===1?"":"s"} listed by Yahoo Finance, ${fmt.pct(total,1)} of the fund${total>101?" (over 100% because the fund uses leverage)":""}. This may not be the whole list or the latest one${host?`; see <a href="${esc(f.website)}" target="_blank" rel="noopener" style="color:var(--brass)">${esc(f.provider||host)}’s site ↗</a>`:""}.</p></div></div>
+    <div class="card facts"><dl class="num">${list.map(x=>`<dt>${esc(x[1])}${x[0]?` <span style="color:var(--ink-3)">${esc(x[0])}</span>`:""}</dt><dd>${fmt.pct(x[2],2)}</dd>`).join("")}</dl></div>
+  </section>`;
 }
 function fundSentence(h, browse){
   const f = h.fund, parts = [];
@@ -3268,7 +3278,7 @@ function renderDetail(ticker){
     ${!isCC(f) ? `<div class="metric"><div class="k">Type</div><div class="v num" style="font-size:22px;white-space:normal">${esc(f.kind||"Security")}</div><div class="d">${esc(f.exchange||(f.userEntered?"Figures you entered":""))}</div></div>
     <div class="metric"><div class="k">Pays</div><div class="v num" style="font-size:22px">${esc(f.frequency||"—")}</div><div class="d">${isNum(f.latestDist)?`Latest ${fmtUnit(f.latestDist)} per share`:""}</div></div>
     <div class="metric"><div class="k">${isNum(f.marketCap)?"Market cap":"Option overlay"}</div><div class="v num" style="font-size:22px;white-space:normal">${isNum(f.marketCap)?fmt.aum(f.marketCap*toD(f.currency)):"None"}</div><div class="d">${isNum(f.marketCap)?"":"Not a covered call fund"}</div></div>` : `
-    ${OPT?`    <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}</div></div>
+    ${OPT?`    <div class="metric"><div class="k">Coverage</div><div class="v num" style="${isNum(f.coverage)?"":"font-size:26px"}">${esc(covText(f))}</div><div class="d num">${vs(f.coverage,P.coverage.value,1,"neutral","%")}${f.optionAsOf?` · as of ${esc(fmt.date(f.optionAsOf))}`:""}</div></div>
     <div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:${String(mnyText(f)).length>10?"20px;white-space:normal":"26px"}">${esc(mnyText(f))}</div><div class="d num">Portfolio ${esc(formatMoneyness(P.moneyness.value))}${isNum(f.moneynessOtmPct)&&isNum(P.moneyness.value)?` · <span class="neutral">${Math.abs(f.moneynessOtmPct-P.moneyness.value)<0.05?"±0":(f.moneynessOtmPct>P.moneyness.value?"+":"−")+Math.abs(f.moneynessOtmPct-P.moneyness.value).toFixed(1)+" pts OTM"}</span>`:""}</div></div>`:`${hasCov(f)?`<div class="metric"><div class="k">Coverage</div><div class="v num" style="font-size:22px;white-space:normal">${esc(covText(f))}</div><div class="d">Calls written on holdings</div></div>`:`<div class="metric"><div class="k">Pays</div><div class="v num" style="font-size:22px">${esc(f.frequency||"—")}</div><div class="d">${isNum(f.latestDist)?`Latest ${fmtUnit(f.latestDist)} per unit`:""}</div></div>`}
     ${hasMny(f)?`<div class="metric"><div class="k">Moneyness</div><div class="v num" style="font-size:20px;white-space:normal">${esc(mnyText(f))}</div><div class="d">Strikes on calls written</div></div>`:`<div class="metric"><div class="k">Inception</div><div class="v num" style="font-size:22px">${f.inceptionBefore?`Before ${String(f.inception).slice(0,4)}`:f.inception?fmt.date(f.inception):"—"}</div><div class="d">${f.inception&&!f.inceptionBefore?`${((Date.now()-Date.parse(f.inception))/864e5/365.25).toFixed(1)} years`:""}</div></div>`}`}
     <div class="metric"><div class="k">Leverage</div><div class="v num" style="${String(levText(f)).length>6?"font-size:22px;white-space:normal":""}">${esc(levText(f))}</div><div class="d num">${vs(f.leverage,P.leverage.value,1,"lower","%")}</div></div>`}
@@ -3288,8 +3298,8 @@ function renderDetail(ticker){
       vsMny:`<span class="vs">Portfolio ${esc(formatMoneyness(P.moneyness.value))}</span>`,
       marks: isNum(f.moneynessOtmPct)?[{ticker:f.ticker,value:f.moneynessOtmPct,color:col,text:f.moneyness}]:[],
       mnyUnplaced: isNum(f.moneynessOtmPct)?[]:[{ticker:f.ticker,color:col,text:f.moneyness||"Not disclosed"}],
-      covText: isNum(f.coverage) ? `Calls on ${esc(f.coverageText||fmt.pct(f.coverage,0))} of holdings (plotted at the ${fmt.pct(f.coverage,0)} midpoint)${isNum(P.coverage.value)?`, ${f.coverage>P.coverage.value?"more":"less"} than the portfolio average: ${f.coverage>P.coverage.value?"more premium, less upside":"more upside, less premium"}`:""}.` : `No fixed coverage figure: the manager adjusts it (${esc(f.coverageText||"not disclosed")}).`,
-      mnyText: isNum(f.moneynessOtmPct) ? `Stated range ${esc(f.moneyness)}, plotted at its midpoint, ${moneyText(f.moneynessOtmPct)}.` : `Strikes are not tied to a stated range (${esc(f.moneyness||"not disclosed")}).`,
+      covText: isNum(f.coverage) ? `Calls on ${esc(f.coverageText||fmt.pct(f.coverage,0))} of holdings (plotted at the ${fmt.pct(f.coverage,0)} midpoint)${isNum(P.coverage.value)?`, ${f.coverage>P.coverage.value?"more":"less"} than the portfolio average: ${f.coverage>P.coverage.value?"more premium, less upside":"more upside, less premium"}`:""}.` : (f.coverageText ? `${esc(f.provider)} states: ${esc(f.coverageText.toLowerCase())}.` : `No coverage figure here for this fund.`),
+      mnyText: isNum(f.moneynessOtmPct) ? `Stated range ${esc(f.moneyness)}, plotted at its midpoint, ${moneyText(f.moneynessOtmPct)}.` : (f.moneyness ? `${esc(f.moneyness)}.` : `No moneyness figure here for this fund.`),
       levTextP: isNum(f.leverage) ? (f.leverage ? `Borrows ${esc(f.leverageText && !/^\d/.test(f.leverageText) ? f.leverageText.toLowerCase() : "about "+fmt.pct(f.leverage,0))} (${(1+f.leverage/100).toFixed(2)}×) to amplify exposure, adding to both income and drawdowns.` : `Unlevered: exposure is one-for-one with the underlying holdings.`) : `Leverage structure: ${esc(f.leverageText||"not disclosed")}.`,
       delay:".12s"})}
   </section>`}
@@ -3335,6 +3345,8 @@ function renderDetail(ticker){
       </dl>
     </div>
   </section>
+
+  ${holdingsSection(f, host)}
 
   <section class="section">
     <div class="section-head"><div><span class="eyebrow">Distribution record</span><h2 style="margin-top:6px">${actual.length} distribution${actual.length===1?"":"s"}${dists.length>actual.length?` <span style="font-size:.6em;color:var(--ink-3);font-weight:500">+ ${dists.length-actual.length} estimated</span>`:""}</h2></div></div>
