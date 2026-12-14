@@ -730,6 +730,12 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .ht-pic .body{padding:8px;display:grid;gap:5px;min-height:112px;align-content:start}
 .ht-pic .body div{border:1px solid var(--rule);border-radius:5px;padding:4px 8px;color:var(--ink-3)}
 .ht-pic .body div.hit{border:2px solid var(--brass);color:var(--ink);font-weight:700}
+.ht-file{border-top:1px solid var(--rule);margin-top:18px;padding-top:14px}
+.ht-file h4{margin:0 0 4px}
+.ht-file textarea,.ht-file select,.ht-file input{font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--rule-strong);border-radius:8px;padding:8px 10px;max-width:100%}
+.ht-file textarea{width:100%;box-sizing:border-box;white-space:pre;font-size:12.5px}
+.ht-file .where{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;margin:12px 0}
+.ht-file .where .tag{margin-left:8px}
 .ht-warn{border-left:3px solid var(--brass);padding:8px 12px;margin-top:12px;background:color-mix(in srgb,var(--brass) 10%,transparent)}
 .ht-small{font-size:12.5px;color:var(--ink-3)}
 .priv-card{padding:6px 14px;overflow-x:auto;position:relative}
@@ -1471,7 +1477,7 @@ function normalizeState(j){
   const ports = (j && Array.isArray(j.portfolios) ? j.portfolios : []).map((p,i)=>({
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
     holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates),
-    ...(p && p.broker && p.broker.name==="questrade" && Array.isArray(p.broker.ids) ? {broker:{name:"questrade", ids:p.broker.ids.map(x=>String(x).slice(-4))}} : {})}));
+    ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4))}} : {})}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
@@ -2729,12 +2735,11 @@ function renderPrivate(){
 /* ============ IMPORT FROM A BROKER ============
    The connection itself lives in the desktop app (desktop/brokers.js, v1.0.8+): read-only, and the token never
    reaches this page. This is the how-to, the account picker and the preview of what an import will change. */
-const noToken = name => ({steps:[
-    `We haven’t found a personal access token that ${name} gives its clients, so it can’t be connected.`,
-    `Add each holding with <b>Edit portfolio</b>: type the ticker, then your number of shares and average cost from your ${name} holdings page.`]});
-const hasApi = (name, how) => ({steps:[
-    `${name} ${how}, but this app can’t read it yet. There’s no need to set one up.`,
-    `For now, add your holdings with <b>Edit portfolio</b>.`]});
+const PASTE = "No download there? Select the holdings table on that page with your mouse, copy it (<b>Ctrl+C</b>), and paste it in the box below.";
+const BRING = "Below, choose the file (or paste), check the list, and press <b>Import</b>.";
+const byFile = (where, extra) => ({steps:[...where, ...(extra===false?[]:[PASTE]), BRING]});
+const webPage = (name, path) => byFile([`Sign in to ${name} on their website, on a computer.`, path]);
+const hasApi = (name, how, path) => ({note:`${name} ${how}, but this app can’t read it yet, so use a file.`, ...webPage(name, path)});
 /* a simple drawing of the screen for a step: title bar, menu lines, the one to press marked */
 const pic = (title, lines, hit) => `<figure class="ht-pic" aria-hidden="true"><div class="bar"><i></i><i></i><i></i><span>${title}</span></div><div class="body">${lines.map((l,i)=>`<div class="${i===hit?"hit":""}">${l}</div>`).join("")}</div></figure>`;
 const BROKERS = [
@@ -2752,20 +2757,33 @@ const BROKERS = [
      pic("My portfolio",["Authorizations","Generate new token","•••• •••• ••••  Copy"],1),
      pic("Covered Call Portfolio",["Paste your token","••••••••••••","Connect"],2)],
    note:"A token works once, and lapses if the app isn’t opened for a few days. If it does, generate a new one. Each computer needs its own. You can revoke access in the API Centre at any time."},
-  {id:"ibkr", name:"Interactive Brokers", ...hasApi("Interactive Brokers","has a reporting token (Flex Web Service)")},
-  {id:"cibc", name:"CIBC Investor’s Edge", ...noToken("CIBC Investor’s Edge")},
-  {id:"wealthsimple", name:"Wealthsimple", ...noToken("Wealthsimple")},
-  {id:"td", name:"TD Direct Investing", ...noToken("TD Direct Investing")},
-  {id:"rbc", name:"RBC Direct Investing", ...noToken("RBC Direct Investing")},
-  {id:"bmo", name:"BMO InvestorLine", ...noToken("BMO InvestorLine")},
-  {id:"scotia", name:"Scotia iTRADE", ...noToken("Scotia iTRADE")},
-  {id:"nbdb", name:"National Bank Direct Brokerage", ...noToken("National Bank Direct Brokerage")},
-  {id:"schwab", name:"Charles Schwab (US)", ...hasApi("Charles Schwab","lets developers apply for API access")},
-  {id:"tradier", name:"Tradier (US)", ...hasApi("Tradier","offers an API token in your account settings")},
-  {id:"tasty", name:"tastytrade (US)", ...hasApi("tastytrade","has its own API")},
-  {id:"etrade", name:"E*TRADE (US)", ...hasApi("E*TRADE","has a developer API")},
-  {id:"fidelity", name:"Fidelity (US)", ...noToken("Fidelity")},
-  {id:"other", name:"Another broker", ...noToken("your broker")},
+  {id:"ibkr", name:"Interactive Brokers", connect:true, direct:true,
+   steps:["Sign in to Client Portal on the Interactive Brokers website.",
+     "Open <b>Performance &amp; Reports</b>, then <b>Flex Queries</b>. Under <b>Activity Flex Query</b>, create a new query.",
+     "Add the <b>Open Positions</b> section, choose <b>Summary</b>, tick <b>Select All</b> for its fields, and save.",
+     "Set the format to <b>XML</b> and the period to <b>Last Business Day</b>. Save the query, then note its <b>Query ID</b>.",
+     "Open <b>Flex Web Service Configuration</b>, turn the service on, and generate a token. Choose how long it lasts (up to a year).",
+     "Back here, press <b>Connect Interactive Brokers</b> and paste the token and the Query ID."],
+   pics:[pic("Client Portal",["Username","Password","Log in"],2),
+     pic("Performance & Reports",["Statements","Flex Queries","Tax documents"],1),
+     pic("Activity Flex Query",["Sections","Open Positions","☑ Summary   ☑ Select All","Save"],2),
+     pic("Query settings",["Format: XML","Period: Last Business Day","Query ID: 123456"],2),
+     pic("Flex Web Service",["☑ Service status","Expires after: 1 year","Generate New Token"],2),
+     pic("Covered Call Portfolio",["Token ••••••••••","Query ID 123456","Connect"],2)],
+   note:"Figures come from your report, so they are as of the last business day. A token lasts as long as you chose; make a new one when it expires. It can only fetch your reports: it cannot trade."},
+  {id:"cibc", name:"CIBC Investor’s Edge", note:"We found no official holdings download for CIBC, so copying and pasting is the likely route.", ...webPage("CIBC Investor’s Edge","Open your <b>holdings</b> (portfolio) page. Use a download or export button if there is one.")},
+  {id:"wealthsimple", name:"Wealthsimple", ...byFile(["Sign in to Wealthsimple on their website, on a computer.","Open the <b>profile</b> menu, then <b>Documents</b>.","Generate a <b>Holdings report</b>, choose <b>CSV</b>, pick today’s date and your accounts, and download it. The Activity export is the wrong file."], false)},
+  {id:"td", name:"TD Direct Investing", ...webPage("TD Direct Investing","In WebBroker, open your account’s <b>holdings</b> page. Look for <b>Download to</b>, choose the spreadsheet (.CSV) option, then <b>Download</b>.")},
+  {id:"rbc", name:"RBC Direct Investing", ...webPage("RBC Direct Investing","Open your account’s <b>holdings</b> page. Use a download or export button if there is one.")},
+  {id:"bmo", name:"BMO InvestorLine", ...webPage("BMO InvestorLine","Open the <b>Holdings</b> tab on your account overview and download it as <b>CSV</b>. If you get an Excel file, open it and use <b>Save As</b> → CSV.")},
+  {id:"scotia", name:"Scotia iTRADE", ...webPage("Scotia iTRADE","In the FlightDesk program, open <b>Positions</b> and choose <b>Export list as CSV</b>. On the website, open your <b>holdings</b> page.")},
+  {id:"nbdb", name:"National Bank Direct Brokerage", ...webPage("National Bank Direct Brokerage","Open your <b>holdings</b> page (not transaction history). Use an export button if there is one.")},
+  {id:"schwab", name:"Charles Schwab (US)", ...hasApi("Charles Schwab","lets developers apply for API access","Open <b>Accounts</b>, then <b>Positions</b>, and use <b>Export</b> to get a CSV.")},
+  {id:"tradier", name:"Tradier (US)", ...hasApi("Tradier","offers an API token","Open your <b>positions</b> page. Use a download button if there is one.")},
+  {id:"tasty", name:"tastytrade (US)", ...hasApi("tastytrade","has its own API","Open your <b>positions</b> page. Use a download button if there is one.")},
+  {id:"etrade", name:"E*TRADE (US)", ...hasApi("E*TRADE","has a developer API","Open <b>Accounts</b>, then <b>Portfolio</b>, and use <b>Download</b> to get a CSV.")},
+  {id:"fidelity", name:"Fidelity (US)", ...webPage("Fidelity","Open <b>Accounts &amp; Trade</b>, then <b>Portfolio</b>, then <b>Positions</b>, and use the <b>Download</b> icon.")},
+  {id:"other", name:"Another broker", ...webPage("your broker","Open your <b>holdings</b> or positions page (not transaction history). Download it as CSV if you can.")},
 ];
 const brokerBridge = () => window.ccpDesktop && window.ccpDesktop.broker || null;
 // Questrade symbol -> this app's key: REI.UN.TO -> REI.UN; a US listing gets .US
@@ -2775,9 +2793,12 @@ function keyFromBroker(p){
   return p.currency==="USD" ? sym+".US" : sym;
 }
 // accounts -> one group per account, or a single group; positions of the same security are added together
-function brokerGroups(accounts, combine){
-  const groups = combine ? [{name:"Questrade", ids:accounts.map(a=>a.last4).sort(), positions:accounts.flatMap(a=>a.positions)}]
-    : accounts.map(a=>({name:`Questrade ${a.type} ··${a.last4}`, ids:[a.last4], positions:a.positions}));
+const BROKER_IDS = ["questrade","ibkr"];
+const brokerName = id => id==="file" ? "your file" : (BROKERS.find(b=>b.id===id) || {}).name || id;
+function brokerGroups(accounts, combine, broker){
+  const label = brokerName(broker);
+  const groups = combine ? [{name:label, ids:accounts.map(a=>a.last4).sort(), positions:accounts.flatMap(a=>a.positions)}]
+    : accounts.map(a=>({name:`${label} ${a.type} ··${a.last4}`, ids:[a.last4], positions:a.positions}));
   return groups.map(g=>{
     const by = new Map(), skipped = [];
     g.positions.forEach(p=>{
@@ -2787,14 +2808,123 @@ function brokerGroups(accounts, combine){
       x.shares += p.quantity; if(p.avgCost>0){ x.cost += p.avgCost*p.quantity; x.costed += p.quantity; }
       by.set(key, x);
     });
-    return {name:g.name, ids:g.ids, items:[...by.values()], skipped};
+    return {name:g.name, broker, ids:g.ids, items:[...by.values()], skipped};
   });
 }
-const brokerPortfolio = g => STATE.portfolios.find(p=>p.broker && p.broker.name==="questrade" && p.broker.ids.join()===g.ids.join());
+/* ---- holdings from a file or a pasted table: read here, on this computer; nothing is sent anywhere ---- */
+const FILE_COLS = {
+  symbol:["symbol","ticker","ticker symbol","security symbol","symbol ticker"],
+  qty:["quantity","qty","shares","units","position","quantity held","total quantity","shares units"],
+  avg:["average cost","avg cost","average price","avg price","unit cost","average cost per share","cost share","cost basis share","avg cost price","average book price"],
+  book:["book value market","book cost","book value","cost basis total","total cost","cost basis","total book cost","book value cad"],
+  ccy:["market price currency","book value currency market","currency","market currency","price currency","cur","ccy"],
+  price:["market price","last price","price","current price","last"],
+  name:["description","name","security name","security description","security"],
+  exch:["exchange","market","mic"],
+  type:["security type","asset class","asset type","type"],
+};
+const headKey = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function splitRows(text){
+  text = String(text).replace(/^\uFEFF/,"");
+  const lines = text.split(/\r\n|\n|\r/);
+  const count = ch => lines.slice(0,40).reduce((n,l)=>n+l.split(ch).length-1,0);
+  const d = text.includes("\t") ? "\t" : count(";")>count(",") ? ";" : ",";
+  return lines.map(line=>{
+    const out = []; let cell = "", quoted = false;
+    for(let i=0;i<line.length;i++){
+      const c = line[i];
+      if(quoted){ if(c==='"'){ if(line[i+1]==='"'){ cell+='"'; i++; } else quoted = false; } else cell += c; }
+      else if(c==='"' && !cell) quoted = true;
+      else if(c===d){ out.push(cell.trim()); cell = ""; }
+      else cell += c;
+    }
+    out.push(cell.trim()); return out;
+  });
+}
+function fileNumber(t){
+  let x = String(t==null?"":t).replace(/[$\s,]|CAD|USD|C\$|US\$/gi,"");
+  const neg = /^\(.*\)$/.test(x); if(neg) x = x.slice(1,-1);
+  const n = x==="" ? NaN : Number(x);
+  return isFinite(n) ? (neg?-n:n) : null;
+}
+const US_EXCH = /NYSE|NASDAQ|ARCA|AMEX|BATS|XNYS|XNAS|ARCX/i, CA_EXCH = /TSX|TSE|XTSE|XTSX|NEOE|NEO|CSE|XCNQ|TORONTO|VENTURE|CBOE CANADA/i;
+// noCcy: what a listing is when the file says nothing: "CAD" or "USD"
+function fileHoldings(text, noCcy){
+  const rows = splitRows(text);
+  let at = -1, col = {};
+  for(let i=0;i<rows.length && i<60;i++){
+    const heads = rows[i].map(headKey), found = {};
+    Object.entries(FILE_COLS).forEach(([k,names])=>{ for(const n of names){ const j = heads.indexOf(n); if(j>=0){ found[k] = j; break; } } });
+    if(found.symbol!=null && found.qty!=null){ at = i; col = found; break; }
+  }
+  if(at<0) return {error:"No column headings for the symbol and the quantity were found. Include the heading row, and use a holdings (positions) file, not transaction history."};
+  const positions = [];
+  for(const r of rows.slice(at+1)){
+    const get = k => col[k]==null ? "" : (r[col[k]]||"");
+    let sym = get("symbol").toUpperCase().replace(/^(TSX|TSXV|TSE|NEO|CSE|NYSE|NASDAQ|ARCA)\s*:\s*/,"").trim();
+    const quantity = fileNumber(get("qty"));
+    if(!sym || quantity==null || /^(CASH|TOTAL)/.test(sym)) continue;
+    let suffixCcy = "";
+    sym = sym.replace(/\s*:\s*(CA|US)$/,(m,c)=>{ suffixCcy = c==="CA"?"CAD":"USD"; return ""; });
+    const listed = /\.(TO|VN|V|CN|NE)$/.test(sym); if(listed) sym = sym.replace(/\.(TO|VN|V|CN|NE)$/,"");
+    sym = sym.replace(/[- ]/g,".");
+    const exch = get("exch"), said = get("ccy").toUpperCase();
+    const currency = said==="USD"||said==="CAD" ? said : suffixCcy || (US_EXCH.test(exch)?"USD":listed||CA_EXCH.test(exch)?"CAD":noCcy);
+    // a Canadian listing is marked .TO, so a US-dollar unit such as XYZ.U isn't taken for a US stock
+    const canadian = listed || currency==="CAD" || (CA_EXCH.test(exch) && !US_EXCH.test(exch)) || (/\.U$/.test(sym) && !US_EXCH.test(exch));
+    const book = col.book!=null && !(headKey(rows[at][col.book])==="book value cad" && currency!=="CAD") ? fileNumber(get("book")) : null;
+    const avgCost = fileNumber(get("avg")) || (book>0 && quantity>0 ? book/quantity : null);
+    positions.push({symbol: canadian ? sym+".TO" : sym, name:get("name"), type:get("type"), currency, exchange:exch, quantity, price:fileNumber(get("price")), avgCost});
+  }
+  return positions.length ? {positions} : {error:"The headings were found, but no holdings under them."};
+}
+function mountFileImport(d){
+  const caFirst = HOME()!=="USD";
+  d.innerHTML = `<h4>Import from a file or a pasted table</h4>
+    <p>For any broker. The file is read on this computer and isn’t sent anywhere.</p>
+    <label class="br-pick">Holdings file (CSV)<input type="file" id="fiFile" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
+    <label class="br-pick" style="margin-top:10px">Or paste the holdings table, with its headings<textarea id="fiText" rows="4" spellcheck="false" placeholder="Symbol   Quantity   Average cost"></textarea></label>
+    <label class="br-pick" style="margin-top:10px">If the file doesn’t name a currency, listings are<select id="fiCcy"><option value="CAD"${caFirst?" selected":""}>Canadian (CAD)</option><option value="USD"${caFirst?"":" selected"}>US (USD)</option></select></label>
+    <label class="br-pick" style="margin-top:10px">Put them in<select id="fiInto"><option value="">A new portfolio</option>${STATE.portfolios.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select></label>
+    <div id="fiOut" aria-live="polite"></div>`;
+  const $f = id => d.querySelector("#"+id); let group = null, busy = false;
+  function show(){
+    const out = $f("fiOut"), text = $f("fiText").value; group = null;
+    if(!text.trim()){ out.innerHTML = ""; return; }
+    const read = fileHoldings(text, $f("fiCcy").value);
+    if(read.error){ out.innerHTML = `<p class="br-err">${esc(read.error)}</p>`; return; }
+    // several accounts in one file are added together
+    const g = brokerGroups([{last4:"file", type:"", positions:read.positions}], true, "file")[0];
+    const port = STATE.portfolios.find(p=>p.id===$f("fiInto").value) || null;
+    g.name = "Imported holdings"; g.target = port; group = g;
+    const now = new Set(g.items.map(x=>x.key)), gone = port ? port.holdings.map(h=>h.ticker).filter(t=>!now.has(t)) : [];
+    out.innerHTML = `<div class="where"><b>${esc(port?port.name:g.name)}</b><span class="tag">${port?"replace holdings":"new portfolio"}</span>
+        <div>${g.items.length?g.items.map(x=>`${esc(x.key)} × ${x.shares.toLocaleString("en-CA")}`).join(", "):"Nothing that can be imported"}</div>
+        ${gone.length?`<div class="br-err">Will be removed from this portfolio: ${gone.map(esc).join(", ")}</div>`:""}
+        ${g.skipped.length?`<div>Left out: ${g.skipped.map(esc).join(", ")}</div>`:""}</div>
+      <p class="ht-small">Check the symbols and share counts against your broker before importing. Cash isn’t imported.</p>
+      <button type="button" class="btn primary" id="fiGo" ${g.items.length?"":"disabled"}>Import</button>`;
+  }
+  $f("fiFile").addEventListener("change", async e=>{
+    const file = e.target.files && e.target.files[0]; if(!file) return;
+    if(file.size>2e6){ $f("fiOut").innerHTML = `<p class="br-err">That file is too large to be a holdings list.</p>`; return; }
+    $f("fiText").value = await file.text(); show();
+  });
+  ["fiText","fiCcy","fiInto"].forEach(id=>$f(id).addEventListener(id==="fiText"?"input":"change", show));
+  d.addEventListener("click", async e=>{
+    const go = e.target.closest("#fiGo"); if(!go || !group || busy) return;
+    busy = true; go.disabled = true; go.textContent = "Importing…";
+    try{ const plain = await applyBroker([group]); toast(plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : "Holdings imported"); }
+    catch(err){ go.textContent = "Something went wrong. Try again."; }
+    busy = false;
+  });
+  d.addEventListener("keydown", e=>e.stopPropagation());
+}
+const brokerPortfolio = g => STATE.portfolios.find(p=>p.broker && p.broker.name===g.broker && p.broker.ids.join()===g.ids.join());
 // a holding the lists don't carry (pays nothing, or too new) is kept at the broker's price
-function brokerSecurity(x){
+function brokerSecurity(x, broker){
   const ccy = x.p.currency==="USD" ? "USD" : "CAD";
-  return {ticker:x.key, name:x.p.name||x.key, provider:"From Questrade", exchange:x.p.exchange||"", category:"From Questrade", kind:"From Questrade",
+  return {ticker:x.key, name:x.p.name||x.key, provider:`From ${brokerName(broker)}`, exchange:x.p.exchange||"", category:`From ${brokerName(broker)}`, kind:`From ${brokerName(broker)}`,
     currency:ccy, aumCurrency:ccy, price:x.p.price||0, distributions:[], userEntered:true, manual:true, fromBroker:true, entered:TODAY};
 }
 async function applyBroker(groups){
@@ -2803,15 +2933,17 @@ async function applyBroker(groups){
     let known = byTicker.get(x.key);
     if(!known || known.fromBroker){ const found = await loadSecurity(x.key); if(found){ const rec = {...found}; delete rec.closes; registerSecurity(rec); STATE.securities[x.key] = rec; continue; } }
     else { keepSecurity(x.key); continue; }
-    const r = brokerSecurity(x); registerSecurity(r); STATE.securities[x.key] = r; plain.push(x.key);
+    const r = brokerSecurity(x, g.broker); registerSecurity(r); STATE.securities[x.key] = r; plain.push(x.key);
   }
   let first = null;
   groups.forEach(g=>{
-    let port = brokerPortfolio(g);
-    if(!port){ port = {id:newId(), name:uniqueName(g.name), holdings:[], privates:[], broker:{name:"questrade", ids:g.ids}}; STATE.portfolios.push(port); }
+    let port = g.broker==="file" ? g.target : brokerPortfolio(g);
+    if(!port){ port = {id:newId(), name:uniqueName(g.name), holdings:[], privates:[], ...(g.broker==="file" ? {} : {broker:{name:g.broker, ids:g.ids}})}; STATE.portfolios.push(port); }
     const old = new Map(port.holdings.map(h=>[h.ticker,h]));
     port.holdings = normalizeHoldings(g.items.map(x=>{
       const was = old.get(x.key) || {}, cps = x.costed===x.shares && x.cost>0 ? Math.round(x.cost/x.shares*1e4)/1e4 : null;
+      // a file without costs doesn't wipe costs already entered for an unchanged position
+      if(!cps && g.broker==="file" && was.shares===x.shares) return {...was};
       return {ticker:x.key, shares:x.shares, cps, bookCost: cps ? cents(cps*x.shares) : null, costCcy: x.p.currency==="USD" ? "USD" : undefined, buyDate:was.buyDate, c:was.c};
     }));
     first = first || port;
@@ -2834,15 +2966,16 @@ function mountBroker(d){
   const br = () => BROKERS.find(b=>b.id===sel.value);
   async function show(){
     const b = br();
-    d.querySelector("#brHow").innerHTML = `${b.direct&&!brokerBridge()?`<p class="ht-warn"><b>Not available yet.</b> Reading Questrade directly arrives with version 1.0.8 of the Windows app, which isn’t released. Don’t create a token until then.</p>`:""}<ol class="ht-steps">${b.steps.map((x,i)=>`<li><div>${x}</div>${b.pics&&b.pics[i]||""}</li>`).join("")}</ol>${b.pics?`<p class="ht-small">The pictures are drawings, not screenshots. Your broker’s screens and button names may differ.</p>`:""}${b.note?`<p>${b.note}</p>`:""}<p class="ht-small">Never type your broker password or card number into this app.</p>`;
+    d.querySelector("#brHow").innerHTML = `${b.direct&&!brokerBridge()?`<p class="ht-warn">${DESKTOP?"<b>Update needed.</b> Reading your broker directly needs version 1.0.8 or later of the Windows app, which is on its way to the Microsoft Store. Wait for it before making a token.":`<b>Windows app needed.</b> Reading your broker directly works in version 1.0.8 or later of the Windows app, not in a web browser. <a href="https://github.com/ryanfpasta/covered-call-portfolio/releases/latest" target="_blank" rel="noopener">Download it</a>.`}</p>`:""}<ol class="ht-steps">${b.steps.map((x,i)=>`<li><div>${x}</div>${b.pics&&b.pics[i]||""}</li>`).join("")}</ol>${b.pics?`<p class="ht-small">The pictures are drawings, not screenshots. Your broker’s screens and button names may differ.</p>`:""}${b.note?`<p>${b.note}</p>`:""}<p class="ht-small">Never type your broker password or card number into this app.</p>`;
     if(!b.connect){ act.innerHTML = ""; return; }
     const api = brokerBridge();
     if(!api){ act.innerHTML = ""; return; }
     const st = await api.status(); if(br()!==b) return;
-    const on = st.ok && st.questrade.connected, err = problem ? `<p class="resp br-err">${esc(problem)}</p>` : "";
-    if(!on){ data = null; act.innerHTML = `${err}<div class="row"><button type="button" class="btn primary" data-connect>Connect Questrade</button></div>`; return; }
-    if(!data){ act.innerHTML = `${err}<p class="resp">Questrade is connected on this computer.</p><div class="row"><button type="button" class="btn primary" data-get ${busy?"disabled":""}>${busy?"Reading your positions…":"Get my positions"}</button><button type="button" class="btn" data-off>Disconnect</button></div>`; return; }
-    const groups = brokerGroups(data, combine), total = groups.reduce((n,g)=>n+g.items.length,0);
+    const mine = st.ok && st[b.id];
+    const on = mine && mine.connected, err = problem ? `<p class="resp br-err">${esc(problem)}</p>` : "";
+    if(!on){ data = null; act.innerHTML = `${err}<div class="row"><button type="button" class="btn primary" data-connect>Connect ${b.name}</button></div>`; return; }
+    if(!data){ act.innerHTML = `${err}<p class="resp">${b.name} is connected on this computer.</p><div class="row"><button type="button" class="btn primary" data-get ${busy?"disabled":""}>${busy?"Reading your positions…":"Get my positions"}</button><button type="button" class="btn" data-off>Disconnect</button></div>`; return; }
+    const groups = brokerGroups(data, combine, b.id), total = groups.reduce((n,g)=>n+g.items.length,0);
     act.innerHTML = `${err}<h4>What will be imported</h4>
       ${data.length>1?`<label class="br-check"><input type="checkbox" id="brOne" ${combine?"checked":""}> Combine all accounts into one portfolio</label>`:""}
       ${groups.map(g=>{
@@ -2859,16 +2992,16 @@ function mountBroker(d){
   const run = async fn => { if(busy) return; busy = true; problem = ""; try{ await fn(); }catch(e){ problem = "Something went wrong. Try again."; } busy = false; if(d.isConnected) show(); };
   const take = r => { if(!r.ok) problem = r.message; return r.ok; };
   d.addEventListener("click", e=>{
-    if(e.target.closest("[data-connect]")) run(async()=>{ take(await brokerBridge().connect()); });
-    else if(e.target.closest("[data-off]")) run(async()=>{ if(take(await brokerBridge().disconnect())) data = null; });
+    if(e.target.closest("[data-connect]")) run(async()=>{ take(await brokerBridge().connect(sel.value)); });
+    else if(e.target.closest("[data-off]")) run(async()=>{ if(take(await brokerBridge().disconnect(sel.value))) data = null; });
     else if(e.target.closest("[data-get]")){ const b = e.target.closest("[data-get]"); b.disabled = true; b.textContent = "Reading your positions…";
-      run(async()=>{ const r = await brokerBridge().positions(); data = take(r) ? r.accounts : null; }); }
+      run(async()=>{ const r = await brokerBridge().positions(sel.value); data = take(r) ? r.accounts : null; }); }
     else if(e.target.closest("[data-apply]")) run(async()=>{
-      const plain = await applyBroker(brokerGroups(data, combine));
-      toast(plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : "Imported from Questrade");
+      const plain = await applyBroker(brokerGroups(data, combine, sel.value));
+      toast(plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : `Imported from ${brokerName(sel.value)}`);
     });
   });
-  d.addEventListener("change", e=>{ if(e.target===sel){ problem = ""; show(); } else if(e.target.id==="brOne"){ combine = e.target.checked; show(); } });
+  d.addEventListener("change", e=>{ if(e.target===sel){ problem = ""; data = null; show(); } else if(e.target.id==="brOne"){ combine = e.target.checked; show(); } });
   show();
 }
 document.addEventListener("click", e=>{ if(e.target.closest("[data-broker]")){ if(editorOpen()) closeEditor(); location.hash = "#/howto/broker"; } });
@@ -2881,6 +3014,7 @@ function renderHowto(){
   app.innerHTML = `${breadcrumb([BC_ROOT,{label:"How-To"}])}
   <section class="section" style="margin-top:0">${head("How-To","Get started")}
     <div class="card ht-card"><ol>
+      <li><b>Quickest:</b> bring your holdings in from your broker, below.</li>
       <li><b>Add your funds.</b> On <a href="#/">Portfolio</a>, use <b>Add funds</b> or <b>Add or remove funds</b> and search by ticker or name.</li>
       <li><b>Enter your shares.</b> Add share counts and book cost so the figures show your own money, not a $10,000 example.</li>
       <li><b>Add fixed income.</b> Mortgages, loans and GICs go on the <a href="#/private">Fixed income</a> page.</li>
@@ -2888,12 +3022,13 @@ function renderHowto(){
     </ol></div>
   </section>
   <section class="section" id="htBroker">${head("Your broker","Bring in your holdings")}
-    <div class="card ht-card"><p>Only Questrade can be read directly. Access is read-only: the app can’t trade or move money. For other brokers, choose yours to see what to do.</p><div id="brBox"></div></div>
+    <div class="card ht-card"><p>You don’t have to type share counts. Questrade and Interactive Brokers can be read directly; for any broker you can import a file or paste your holdings. Access is read-only: the app can’t trade or move money. Choose your broker to see the steps.</p><div id="brBox"></div><div id="fiBox" class="ht-file"></div></div>
   </section>
   <section class="section">${head("Computers","Use on more than one computer")}
     <div class="card ht-card">${SYNC_OK?`<p>Keep the same portfolios on each of your computers.</p><button type="button" class="btn primary" id="htSync">Show me how</button>`:`<p>This works in the Windows app from the Microsoft Store: open <b>Settings</b>, then <b>Use on more than one computer</b>.</p>`}</div>
   </section>`;
   mountBroker(document.getElementById("brBox"));
+  mountFileImport(document.getElementById("fiBox"));
   const sb = document.getElementById("htSync"); if(sb) sb.addEventListener("click", openSyncHelp);
   if(/broker$/.test(location.hash)) document.getElementById("htBroker").scrollIntoView({block:"start"});
   else if(!quiet) window.scrollTo({top:0,behavior:"auto"});
