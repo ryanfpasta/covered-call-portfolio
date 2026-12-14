@@ -408,6 +408,8 @@ def fund_top(sym):
 
 def inside(ticker, name, hops=3):
     if not ticker: return []
+    kept_list = next((f["holdings"] for f in listing if f["ticker"] == ticker and f.get("holdings")), None)
+    if kept_list: return [h[:3] for h in kept_list[:10]]
     if ticker in ours: tries = [ours[ticker]]
     elif '.' in ticker: tries = [ticker]
     elif re.match(r'(hamilton|harvest|bmo|global x|purpose|evolve|brompton)\b', name, re.I): tries = [ticker + '.TO', ticker]
