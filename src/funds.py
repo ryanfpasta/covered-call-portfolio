@@ -390,6 +390,42 @@ for x in extra:
     # the kept copy has the latest prices and distributions; descriptive fields come from the seed
     funds.append(dict(o, **{k: x['fund'][k] for k in ('name', 'note', 'url', 'sourceName', 'website') if k in x['fund']}) if o else x['fund'])
 
+# ---------------------------------------------------------------- what's inside a holding that is itself a fund
+# A holding of 20% or more that is a fund gets that fund's own top holdings as a 4th element, so the page can
+# show the stocks underneath (e.g. QDAY -> QMVP -> Alphabet, Apple ...). Stocks have no holdings and are skipped.
+INSIDE_MIN = 20
+ours = {f['ticker']: ysym(f) for f in listing}
+seen = {}
+def fund_top(sym):
+    if sym not in seen:
+        try:
+            r = json.loads(get(f'https://query2.finance.yahoo.com/v10/finance/quoteSummary/{urllib.parse.quote(sym)}?modules=topHoldings{cq}'))['quoteSummary']['result'][0]
+            seen[sym] = [[h.get('symbol') or '', h.get('holdingName') or h.get('symbol') or '', round(num(h.get('holdingPercent')) * 100, 2)]
+                         for h in (r.get('topHoldings') or {}).get('holdings') or [] if num(h.get('holdingPercent'))]
+        except Exception:
+            seen[sym] = []
+    return seen[sym]
+
+def inside(ticker, name, hops=2):
+    if not ticker: return []
+    if ticker in ours: tries = [ours[ticker]]
+    elif '.' in ticker: tries = [ticker]
+    elif re.match(r'(hamilton|harvest|bmo|global x|purpose|evolve|brompton)\b', name, re.I): tries = [ticker + '.TO', ticker]
+    else: tries = [ticker, ticker + '.TO']
+    for sym in tries:
+        top = fund_top(sym)
+        if not top: continue
+        # a fund that only holds another fund (QQCL -> QQCC -> QQQX): look one level further
+        if len(top) == 1 and top[0][2] >= 90 and hops > 1: return inside(top[0][0], top[0][1], hops - 1) or []
+        return top if len(top) > 1 else []
+    return []
+
+if crumb:
+    for r in funds:
+        if r.get('holdings'):
+            r['holdings'] = [h[:3] + ([sub] if sub else []) for h in r['holdings']
+                             for sub in [inside(h[0], h[1]) if h[2] >= INSIDE_MIN else h[3] if len(h) > 3 else []]]
+
 cat = dict(asOf=old.get('asOf') or TODAY.isoformat(), updated=old.get('updated') or NOW.strftime('%Y-%m-%dT%H:%M:%S.000Z'),
            fx=old.get('fx') or {'usdCad': 1.0}, source='Yahoo Finance', pricesSource='Yahoo Finance',
            built=NOW.strftime('%Y-%m-%dT%H:%M:%SZ'), funds=funds)
