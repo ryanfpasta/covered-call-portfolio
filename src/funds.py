@@ -406,7 +406,7 @@ def fund_top(sym):
             seen[sym] = []
     return seen[sym]
 
-def inside(ticker, name, hops=2):
+def inside(ticker, name, hops=3):
     if not ticker: return []
     if ticker in ours: tries = [ours[ticker]]
     elif '.' in ticker: tries = [ticker]
