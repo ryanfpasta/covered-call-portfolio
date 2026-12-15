@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-15T16:40:02Z">
+<meta name="ccp-build" content="2026-12-15T16:57:22Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -3853,7 +3853,7 @@ async function addFund(t){
     if(HOLDINGS.some(h=>h.ticker===t)) return;
   }
   keepSecurity(t);
-  HOLDINGS.push({ticker:t, shares:null, bookCost:null, c:freeSlot(HOLDINGS) ?? (HOLDINGS.length % NSLOTS)});
+  HOLDINGS.push({ticker:t, shares:null, bookCost:null, buyDate:TODAY, c:freeSlot(HOLDINGS) ?? (HOLDINGS.length % NSLOTS)});   // bought today unless the investor picks another date
   drQ.value = "";
   commit(`Added ${t}`);
   renderResults(); drQ.focus();
@@ -4668,7 +4668,7 @@ function addToPortfolio(pid, t){
   const p = STATE.portfolios.find(x=>x.id===pid); if(!p) return;
   if(p.holdings.some(h=>h.ticker===t)){ toast(`${t} is already in ${p.name}`); return; }
   keepSecurity(t);
-  p.holdings.push({ticker:t, shares:null, bookCost:null, c:freeSlot(p.holdings) ?? (p.holdings.length % NSLOTS)});
+  p.holdings.push({ticker:t, shares:null, bookCost:null, buyDate:TODAY, c:freeSlot(p.holdings) ?? (p.holdings.length % NSLOTS)});
   p.holdings = normalizeHoldings(p.holdings);
   if(p.id===STATE.active) HOLDINGS = p.holdings;
   saveState(); rebuild();
