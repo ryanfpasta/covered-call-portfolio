@@ -1,488 +1,4288 @@
 {
-"about": "The covered call funds the app lists (plus the reference ETFs, CDRs and stocks shown beside them). src/funds.py fills in everything else from Yahoo Finance each night. Optional hand-kept fields per fund: category, strategy, coverage / coverageText, moneyness / moneynessOtmPct, leverage / leverageText, website, distCurrency (distributions declared in another currency than the units trade in). Funds added by hand with their own data live in extra-funds.json. distScale: a factor applied to Yahoo's amounts where Yahoo reports a class's distributions on a different footing (Brompton's USD units, checked against Brompton's published USD amounts, Dec 2026).",
-"funds": [
-{"ticker": "HMAX", "exchange": "TSX"},
-{"ticker": "ZWB", "exchange": "TSX"},
-{"ticker": "ZWU", "exchange": "TSX"},
-{"ticker": "ZWC", "exchange": "TSX"},
-{"ticker": "ENCC", "exchange": "TSX", "coverage": 37.6, "coverageText": "37.6%", "moneynessOtmPct": 3.27, "moneyness": "3.27% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "HHL", "exchange": "TSX"},
-{"ticker": "HTA", "exchange": "TSX"},
-{"ticker": "HDIF", "exchange": "TSX", "coverageText": "Up to 33%"},
-{"ticker": "VFV", "exchange": "TSX"},
-{"ticker": "XIU", "exchange": "TSX"},
-{"ticker": "XEQT", "exchange": "TSX"},
-{"ticker": "ZSP", "exchange": "TSX"},
-{"ticker": "ZAG", "exchange": "TSX"},
-{"ticker": "NVDA", "exchange": "CBOE"},
-{"ticker": "AAPL", "exchange": "CBOE"},
-{"ticker": "MSFT", "exchange": "CBOE"},
-{"ticker": "AMZN", "exchange": "CBOE"},
-{"ticker": "HYLD", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "QDAY", "exchange": "CBOE", "leverage": 25, "leverageText": "25"},
-{"ticker": "BDAY", "exchange": "CBOE", "leverage": 25, "leverageText": "25"},
-{"ticker": "GLCL", "exchange": "TSX", "coverage": 30.51, "coverageText": "30.51%", "moneynessOtmPct": 6.34, "moneyness": "6.34% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "RMAX", "exchange": "TSX"},
-{"ticker": "PAYG", "exchange": "TSX"},
-{"ticker": "ECHI", "exchange": "TSX", "leverage": 25, "leverageText": "Up to 25%"},
-{"ticker": "QQCL", "exchange": "TSX", "coverage": 48.23, "coverageText": "48.23%", "moneynessOtmPct": 1.5, "moneyness": "1.5% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "CCBD", "exchange": "TSX"},
-{"ticker": "HIND", "exchange": "TSX"},
-{"ticker": "RSCL", "exchange": "CBOE", "coverage": 50.46, "coverageText": "50.46%", "moneynessOtmPct": 0.89, "moneyness": "0.89% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "RUDC.U", "exchange": "TSX"},
-{"ticker": "CCDC", "exchange": "TSX"},
-{"ticker": "ETSX", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "JEPQ", "exchange": "TSX"},
-{"ticker": "CBNK", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "ETHY", "exchange": "TSX"},
-{"ticker": "CMAX", "exchange": "TSX"},
-{"ticker": "IMAX", "exchange": "TSX"},
-{"ticker": "SMAX", "exchange": "TSX"},
-{"ticker": "SMAX.U", "exchange": "TSX"},
-{"ticker": "CDAY", "exchange": "CBOE", "leverage": 25, "leverageText": "25"},
-{"ticker": "SDAY", "exchange": "CBOE", "holdings": [["SMVP", "Hamilton Champions U.S. Dividend Index ETF", 102.4], ["VOO", "Vanguard S&P 500 ETF", 23.1]], "holdingsAsOf": "2026-11-30", "holdingsSource": "Hamilton", "leverage": 25, "leverageText": "25"},
-{"ticker": "HYLD.U", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HDIV", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HBIL", "exchange": "TSX"},
-{"ticker": "HBIL.U", "exchange": "TSX"},
-{"ticker": "HBND", "exchange": "TSX"},
-{"ticker": "HBND.U", "exchange": "TSX"},
-{"ticker": "UMAX", "exchange": "TSX"},
-{"ticker": "QMAX", "exchange": "TSX"},
-{"ticker": "QMAX.U", "exchange": "TSX"},
-{"ticker": "AMAX", "exchange": "TSX"},
-{"ticker": "EMAX", "exchange": "TSX"},
-{"ticker": "LMAX", "exchange": "TSX"},
-{"ticker": "FMAX", "exchange": "TSX"},
-{"ticker": "BANK", "exchange": "TSX", "leverage": 25, "leverageText": "Up to 25%", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "VSP", "exchange": "TSX"},
-{"ticker": "EDGF", "exchange": "TSX"},
-{"ticker": "BFIN", "exchange": "TSX"},
-{"ticker": "BFIN.U", "exchange": "TSX", "distScale": 1.585},
-{"ticker": "BDIV", "exchange": "TSX"},
-{"ticker": "HIG", "exchange": "TSX"},
-{"ticker": "HIG.U", "exchange": "TSX", "distScale": 1.605},
-{"ticker": "BGIE", "exchange": "TSX"},
-{"ticker": "BLOV", "exchange": "TSX"},
-{"ticker": "BMAX", "exchange": "TSX", "leverage": 33, "leverageText": "33"},
-{"ticker": "TLF", "exchange": "TSX"},
-{"ticker": "TLF.U", "exchange": "TSX", "distScale": 1.598},
-{"ticker": "PAYU", "exchange": "TSX"},
-{"ticker": "PAYI", "exchange": "TSX"},
-{"ticker": "BTCY", "exchange": "TSX"},
-{"ticker": "BTCY.B", "exchange": "TSX"},
-{"ticker": "BNC", "exchange": "TSX"},
-{"ticker": "YAMZ", "exchange": "CBOE"},
-{"ticker": "YTSL", "exchange": "CBOE"},
-{"ticker": "YGOG", "exchange": "CBOE"},
-{"ticker": "BRKY", "exchange": "CBOE"},
-{"ticker": "APLY", "exchange": "CBOE"},
-{"ticker": "CNQY", "exchange": "CBOE"},
-{"ticker": "DOLY", "exchange": "CBOE"},
-{"ticker": "ENBY", "exchange": "CBOE"},
-{"ticker": "SHPY", "exchange": "CBOE"},
-{"ticker": "ATDY", "exchange": "CBOE"},
-{"ticker": "BNSY", "exchange": "CBOE"},
-{"ticker": "TY", "exchange": "CBOE"},
-{"ticker": "TDY", "exchange": "CBOE"},
-{"ticker": "BNY", "exchange": "CBOE"},
-{"ticker": "RBCY", "exchange": "CBOE"},
-{"ticker": "YAMD", "exchange": "CBOE"},
-{"ticker": "YNET", "exchange": "CBOE"},
-{"ticker": "YAVG", "exchange": "CBOE"},
-{"ticker": "YUNH", "exchange": "CBOE"},
-{"ticker": "YPLT", "exchange": "CBOE"},
-{"ticker": "YCST", "exchange": "CBOE"},
-{"ticker": "YCON", "exchange": "CBOE"},
-{"ticker": "YMET", "exchange": "CBOE"},
-{"ticker": "MSFY", "exchange": "CBOE"},
-{"ticker": "YNVD", "exchange": "CBOE"},
-{"ticker": "YMAG", "exchange": "CBOE"},
-{"ticker": "PHW", "exchange": "TSX"},
-{"ticker": "JPYS", "exchange": "CBOE"},
-{"ticker": "SPXY", "exchange": "CBOE"},
-{"ticker": "HHIS", "exchange": "TSX", "coverage": 41.5, "coverageText": "~33-50%", "moneynessOtmPct": 2.5, "moneyness": "0% ATM to ~5% OTM", "optionAsOf": "2026-12-14", "leverage": 25, "leverageText": "25", "holdingsCount": 20, "holdings": [["AMHE", "Harvest Amazon Enhanced High Income Shares ETF", 7.3], ["LLHE", "Harvest Eli Lilly Enhanced High Income Shares ETF", 7.24], ["APLE", "Harvest Apple Enhanced High Income Shares ETF", 7.03], ["MSHE", "Harvest Microsoft Enhanced High Income Shares ETF", 6.92], ["TSLY", "Harvest Tesla Enhanced High Income Shares ETF", 6.77], ["COSY", "Harvest Costco Enhanced High Income Shares ETF", 6.43], ["GOGY", "Harvest Alphabet Enhanced High Income Shares ETF", 6.42], ["CRWY", "Harvest CrowdStrike Enhanced High Income Shares ETF", 6.16], ["AVGY", "Harvest Broadcom Enhanced High Income Shares ETF", 5.95], ["NVHE", "Harvest NVIDIA Enhanced High Income Shares ETF", 5.87], ["PLTE", "Harvest Palantir Enhanced High Income Shares ETF", 5.84], ["METE", "Harvest Meta Enhanced High Income Shares ETF", 5.57], ["SPXE", "Harvest SpaceX Enhanced High Income Shares ETF", 5.28], ["AMDY", "Harvest AMD Enhanced High Income Shares ETF", 4.75], ["SOFY", "Harvest SoFi Enhanced High Income Shares ETF", 2.88], ["HODY", "Harvest Robinhood Enhanced High Income Shares ETF", 2.76], ["RDDY", "Harvest Reddit Enhanced High Income Shares ETF", 2.05], ["CNYE", "Harvest Coinbase Enhanced High Income Shares ETF", 1.83], ["MSTE", "Harvest Strategy Inc. Enhanced High Income Shares ETF", 1.7], ["ANTE", "Harvest Anthropic Enhanced High Income Shares ETF", 1.26]], "holdingsAsOf": "2026-11-30", "holdingsSource": "Harvest"},
-{"ticker": "QQC", "exchange": "TSX"},
-{"ticker": "QQC.F", "exchange": "TSX"},
-{"ticker": "TDHI", "exchange": "TSX"},
-{"ticker": "NRGI", "exchange": "TSX"},
-{"ticker": "TXF", "exchange": "TSX"},
-{"ticker": "SUHI", "exchange": "TSX"},
-{"ticker": "SHHI", "exchange": "TSX"},
-{"ticker": "RYHI", "exchange": "TSX"},
-{"ticker": "ENHI", "exchange": "TSX"},
-{"ticker": "CRHI", "exchange": "TSX"},
-{"ticker": "CQHI", "exchange": "TSX"},
-{"ticker": "CCHI", "exchange": "TSX"},
-{"ticker": "BCHI", "exchange": "TSX"},
-{"ticker": "ABHI", "exchange": "TSX"},
-{"ticker": "CSUC", "exchange": "TSX"},
-{"ticker": "CSHI", "exchange": "TSX"},
-{"ticker": "CLHI", "exchange": "TSX"},
-{"ticker": "KGHI", "exchange": "TSX"},
-{"ticker": "NVHI", "exchange": "TSX"},
-{"ticker": "TSHI", "exchange": "TSX"},
-{"ticker": "PLHI", "exchange": "TSX"},
-{"ticker": "GOHI", "exchange": "TSX"},
-{"ticker": "INHI", "exchange": "TSX"},
-{"ticker": "SXHI", "exchange": "TSX"},
-{"ticker": "BCCC", "exchange": "CBOE", "coverage": 46.28, "coverageText": "46.28%", "moneynessOtmPct": 2.54, "moneyness": "2.54% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "BCCC.U", "exchange": "CBOE", "distCurrency": "CAD", "coverage": 46.28, "coverageText": "46.28%", "moneynessOtmPct": 2.54, "moneyness": "2.54% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "BCCL", "exchange": "CBOE", "coverage": 46.28, "coverageText": "46.28%", "moneynessOtmPct": 2.54, "moneyness": "2.54% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "BCCL.U", "exchange": "CBOE", "distCurrency": "CAD", "coverage": 46.28, "coverageText": "46.28%", "moneynessOtmPct": 2.54, "moneyness": "2.54% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "BKCC", "exchange": "TSX", "coverage": 45.65, "coverageText": "45.65%", "moneynessOtmPct": 1.01, "moneyness": "1.01% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "BKCL", "exchange": "TSX", "coverage": 45.65, "coverageText": "45.65%", "moneynessOtmPct": 1.01, "moneyness": "1.01% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "ENCL", "exchange": "TSX", "coverage": 37.6, "coverageText": "37.6%", "moneynessOtmPct": 3.27, "moneyness": "3.27% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "RNCC", "exchange": "TSX", "coverage": 42.16, "coverageText": "42.16%", "moneynessOtmPct": 5.38, "moneyness": "5.38% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "RNCL", "exchange": "TSX", "coverage": 42.16, "coverageText": "42.16%", "moneynessOtmPct": 5.38, "moneyness": "5.38% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "EACC", "exchange": "CBOE", "coverage": 50.83, "coverageText": "50.83%", "moneynessOtmPct": 0.54, "moneyness": "0.54% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "EACL", "exchange": "CBOE", "coverage": 50.83, "coverageText": "50.83%", "moneynessOtmPct": 0.54, "moneyness": "0.54% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "EMCC", "exchange": "CBOE", "coverage": 50.52, "coverageText": "50.52%", "moneynessOtmPct": 1.0, "moneyness": "1% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "EMCL", "exchange": "CBOE", "coverage": 50.52, "coverageText": "50.52%", "moneynessOtmPct": 1.0, "moneyness": "1% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "GRCC", "exchange": "TSX", "coverage": 44.09, "coverageText": "44.09%", "moneynessOtmPct": 0.88, "moneyness": "0.88% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "EQCC", "exchange": "TSX", "coverage": 48.22, "coverageText": "48.22%", "moneynessOtmPct": 0.78, "moneyness": "0.78% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "EQCL", "exchange": "TSX", "coverage": 48.22, "coverageText": "48.22%", "moneynessOtmPct": 0.78, "moneyness": "0.78% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "HGY", "exchange": "TSX", "coverage": 31.87, "coverageText": "31.87%", "moneynessOtmPct": 1.2, "moneyness": "1.2% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "GLCC", "exchange": "TSX", "coverage": 30.51, "coverageText": "30.51%", "moneynessOtmPct": 6.34, "moneyness": "6.34% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "QQCC", "exchange": "TSX", "coverage": 48.23, "coverageText": "48.23%", "moneynessOtmPct": 1.5, "moneyness": "1.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "QQCC.U", "exchange": "TSX", "coverage": 48.23, "coverageText": "48.23%", "moneynessOtmPct": 1.5, "moneyness": "1.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "RSCC", "exchange": "CBOE", "coverage": 50.46, "coverageText": "50.46%", "moneynessOtmPct": 0.89, "moneyness": "0.89% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "RSCC.U", "exchange": "CBOE", "distCurrency": "CAD", "coverage": 50.46, "coverageText": "50.46%", "moneynessOtmPct": 0.89, "moneyness": "0.89% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "USCC", "exchange": "TSX", "coverage": 45.05, "coverageText": "45.05%", "moneynessOtmPct": 0.6, "moneyness": "0.6% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "USCC.U", "exchange": "TSX", "coverage": 45.05, "coverageText": "45.05%", "moneynessOtmPct": 0.6, "moneyness": "0.6% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "USCL", "exchange": "TSX", "coverage": 45.05, "coverageText": "45.05%", "moneynessOtmPct": 0.6, "moneyness": "0.6% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "PAYS", "exchange": "TSX", "coverage": 11.03, "coverageText": "11.03%", "moneynessOtmPct": 0.51, "moneyness": "0.51% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "PAYM", "exchange": "TSX", "coverage": 17.56, "coverageText": "17.56%", "moneynessOtmPct": 0.5, "moneyness": "0.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "PAYL", "exchange": "TSX", "coverage": 22.34, "coverageText": "22.34%", "moneynessOtmPct": 0.5, "moneyness": "0.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "SPAY", "exchange": "TSX", "coverage": 10.93, "coverageText": "10.93%", "moneynessOtmPct": 0.51, "moneyness": "0.51% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "SPAY.U", "exchange": "TSX", "coverage": 10.93, "coverageText": "10.93%", "moneynessOtmPct": 0.51, "moneyness": "0.51% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "MPAY", "exchange": "TSX", "coverage": 18.14, "coverageText": "18.14%", "moneynessOtmPct": 0.47, "moneyness": "0.47% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "MPAY.U", "exchange": "TSX", "coverage": 18.14, "coverageText": "18.14%", "moneynessOtmPct": 0.47, "moneyness": "0.47% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "LPAY", "exchange": "TSX", "coverage": 22.3, "coverageText": "22.3%", "moneynessOtmPct": 0.5, "moneyness": "0.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "LPAY.U", "exchange": "TSX", "coverage": 22.3, "coverageText": "22.3%", "moneynessOtmPct": 0.5, "moneyness": "0.5% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CNCC", "exchange": "TSX", "coverage": 48.75, "coverageText": "48.75%", "moneynessOtmPct": 1.0, "moneyness": "1% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CNCL", "exchange": "TSX", "coverage": 48.75, "coverageText": "48.75%", "moneynessOtmPct": 1.0, "moneyness": "1% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "AGCC", "exchange": "TSX", "coverage": 30.69, "coverageText": "30.69%", "moneynessOtmPct": 3.77, "moneyness": "3.77% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CPCC", "exchange": "TSX", "coverage": 33.8, "coverageText": "33.8%", "moneynessOtmPct": 7.64, "moneyness": "7.64% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CMCC", "exchange": "TSX", "coverage": 30.41, "coverageText": "30.41%", "moneynessOtmPct": 4.73, "moneyness": "4.73% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CMCL", "exchange": "TSX", "coverage": 30.54, "coverageText": "30.54%", "moneynessOtmPct": 4.75, "moneyness": "4.75% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "SVCC", "exchange": "TSX", "coverage": 45.3, "coverageText": "45.3%", "moneynessOtmPct": 5.61, "moneyness": "5.61% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "SVCL", "exchange": "TSX", "coverage": 45.3, "coverageText": "45.3%", "moneynessOtmPct": 5.61, "moneyness": "5.61% OTM", "optionAsOf": "2026-10-30", "leverage": 25, "leverageText": "25"},
-{"ticker": "URCC", "exchange": "TSX", "coverage": 38.08, "coverageText": "38.08%", "moneynessOtmPct": 5.05, "moneyness": "5.05% OTM", "optionAsOf": "2026-10-30"},
-{"ticker": "CANY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "OILY", "exchange": "TSX", "leverage": 25, "leverageText": "Up to 25%", "coverageText": "Target 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "UTES", "exchange": "TSX", "leverage": 25, "leverageText": "Up to 25%", "coverageText": "Target 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "EBNK", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "EBNK.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "EBNK.U", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "AGG", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BOND", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BOND.U", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "MIDB", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "MIDB.U", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "MIDB.B", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BOND.B", "exchange": "TSX", "coverageText": "Target 50%", "coverage": 50, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "LIFE", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "LIFE.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "LIFE.U", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BASE", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BASE.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "LEAD", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "LEAD.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "LEAD.U", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "QQQY", "exchange": "TSX", "coverageText": "Up to 50%", "coverage": 50, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "ESPX", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "ESPX.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "ESPX.U", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "BIGY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "CALL", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "CALL.B", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "CALL.U", "exchange": "TSX", "coverageText": "Up to 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "QQQY.U", "exchange": "TSX", "coverageText": "Up to 50%", "coverage": 50, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "leverage": 0, "leverageText": "None", "optionAsOf": "2026-08-13"},
-{"ticker": "SIXY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "INTY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "EASY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "CUTE", "exchange": "TSX", "coverageText": "Target 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "CFIN", "exchange": "TSX", "coverageText": "Target 33%", "coverage": 33, "moneyness": "2–5% OTM (typical)", "moneynessOtmPct": 3.5, "optionAsOf": "2026-08-13"},
-{"ticker": "TECY", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%", "coverageText": "About 50%", "coverage": 50, "moneyness": "Near ATM", "optionAsOf": "2026-08-13"},
-{"ticker": "XSP", "exchange": "TSX"},
-{"ticker": "HBIG", "exchange": "TSX"},
-{"ticker": "HBIE", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HBIX", "exchange": "CBOE", "leverage": 25, "leverageText": "25"},
-{"ticker": "HHIC", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "HBTE", "exchange": "CBOE", "leverage": 25, "leverageText": "25"},
-{"ticker": "HPF", "exchange": "TSX"},
-{"ticker": "HPF.U", "exchange": "TSX"},
-{"ticker": "HHL.B", "exchange": "TSX"},
-{"ticker": "HHL.U", "exchange": "TSX"},
-{"ticker": "HHLE", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HVOI", "exchange": "TSX"},
-{"ticker": "HBF", "exchange": "TSX"},
-{"ticker": "HBF.B", "exchange": "TSX"},
-{"ticker": "HBF.U", "exchange": "TSX"},
-{"ticker": "HRIF", "exchange": "TSX"},
-{"ticker": "HGR", "exchange": "TSX"},
-{"ticker": "LLHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "LLHE.U", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "AMHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "AMHE.U", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "MSHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "MSHE.U", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "NVHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "NVHE.U", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "PLTE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "TSLY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "METE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "AMDY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "AVGY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "CNYE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "COSY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "GOGY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "MSTE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "NFLY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "APLE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "SHPE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "RYHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "TDHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "TEHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "BCEE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "CCOE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "CNQE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "ENBE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "SUHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "AEME", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "LLYH", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "LLYH.U", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "AMZH", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "AMZH.U", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "MSFH", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "MSFH.U", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "NVDH", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "NVDH.U", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "MSTY", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "CONY", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "CRCY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "RDDY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "HODY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "SOFY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "HTA.B", "exchange": "TSX"},
-{"ticker": "HTA.U", "exchange": "TSX"},
-{"ticker": "HTAE", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HHIH", "exchange": "TSX", "coverageText": "Up to 50%"},
-{"ticker": "TRVI", "exchange": "TSX"},
-{"ticker": "HPYT", "exchange": "TSX"},
-{"ticker": "HPYT.B", "exchange": "TSX"},
-{"ticker": "HPYT.U", "exchange": "TSX"},
-{"ticker": "HPYM", "exchange": "TSX"},
-{"ticker": "HPYM.U", "exchange": "TSX"},
-{"ticker": "HLIF", "exchange": "TSX"},
-{"ticker": "HUBL", "exchange": "TSX"},
-{"ticker": "HUBL.U", "exchange": "TSX"},
-{"ticker": "HUTL", "exchange": "TSX"},
-{"ticker": "HUTE", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HHIS.U", "exchange": "TSX", "coverage": 41.5, "coverageText": "~33-50%", "moneynessOtmPct": 2.5, "moneyness": "0% ATM to ~5% OTM", "optionAsOf": "2026-12-14", "leverage": 25, "leverageText": "25", "holdings": [["AMHE", "Harvest Amazon Enhanced High Income Shares ETF", 7.3], ["LLHE", "Harvest Eli Lilly Enhanced High Income Shares ETF", 7.24], ["APLE", "Harvest Apple Enhanced High Income Shares ETF", 7.03], ["MSHE", "Harvest Microsoft Enhanced High Income Shares ETF", 6.92], ["TSLY", "Harvest Tesla Enhanced High Income Shares ETF", 6.77], ["COSY", "Harvest Costco Enhanced High Income Shares ETF", 6.43], ["GOGY", "Harvest Alphabet Enhanced High Income Shares ETF", 6.42], ["CRWY", "Harvest CrowdStrike Enhanced High Income Shares ETF", 6.16], ["AVGY", "Harvest Broadcom Enhanced High Income Shares ETF", 5.95], ["NVHE", "Harvest NVIDIA Enhanced High Income Shares ETF", 5.87], ["PLTE", "Harvest Palantir Enhanced High Income Shares ETF", 5.84], ["METE", "Harvest Meta Enhanced High Income Shares ETF", 5.57], ["SPXE", "Harvest SpaceX Enhanced High Income Shares ETF", 5.28], ["AMDY", "Harvest AMD Enhanced High Income Shares ETF", 4.75], ["SOFY", "Harvest SoFi Enhanced High Income Shares ETF", 2.88], ["HODY", "Harvest Robinhood Enhanced High Income Shares ETF", 2.76], ["RDDY", "Harvest Reddit Enhanced High Income Shares ETF", 2.05], ["CNYE", "Harvest Coinbase Enhanced High Income Shares ETF", 1.83], ["MSTE", "Harvest Strategy Inc. Enhanced High Income Shares ETF", 1.7], ["ANTE", "Harvest Anthropic Enhanced High Income Shares ETF", 1.26]], "holdingsAsOf": "2026-11-30", "holdingsSource": "Harvest"},
-{"ticker": "JPHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "BLKY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "CRWY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "JNJY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "NOVY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "ORCY", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "HPYB", "exchange": "TSX"},
-{"ticker": "HPYE", "exchange": "TSX", "leverage": null, "leverageText": "Not stated"},
-{"ticker": "HPYG", "exchange": "TSX"},
-{"ticker": "SPXE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "HHII", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "CLSA", "exchange": "TSX", "leverage": null, "leverageText": "Not stated"},
-{"ticker": "CCCB", "exchange": "TSX"},
-{"ticker": "CUDC", "exchange": "TSX"},
-{"ticker": "CUDC.F", "exchange": "TSX"},
-{"ticker": "RUDC", "exchange": "TSX"},
-{"ticker": "RCDC", "exchange": "TSX"},
-{"ticker": "WHYP", "exchange": "TSX"},
-{"ticker": "WHYP.U", "exchange": "TSX"},
-{"ticker": "USHI", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%"},
-{"ticker": "EDHI", "exchange": "TSX", "leverage": 33, "leverageText": "Up to 33%"},
-{"ticker": "HONE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25", "holdings": [["HHIS", "Harvest Diversified High Income Shares ETF", 38.54], ["HHIC", "Harvest Canadian High Income Shares ETF", 31.89], ["HHII", "Harvest International High Income Shares ETF", 29.33]], "holdingsAsOf": "2026-11-30", "holdingsSource": "Harvest"},
-{"ticker": "ASME", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "BRKE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "INTE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "MUHE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "ZPAY", "exchange": "TSX"},
-{"ticker": "ZPAY.F", "exchange": "TSX"},
-{"ticker": "ZPAY.U", "exchange": "TSX"},
-{"ticker": "ZWB.U", "exchange": "TSX"},
-{"ticker": "ZWB.T", "exchange": "TSX"},
-{"ticker": "CIC", "exchange": "TSX"},
-{"ticker": "NXF", "exchange": "TSX"},
-{"ticker": "NXF.B", "exchange": "TSX"},
-{"ticker": "NXF.U", "exchange": "TSX"},
-{"ticker": "CGXF", "exchange": "TSX"},
-{"ticker": "CGXF.U", "exchange": "TSX"},
-{"ticker": "FHI", "exchange": "TSX"},
-{"ticker": "FHI.B", "exchange": "TSX"},
-{"ticker": "FHI.U", "exchange": "TSX"},
-{"ticker": "FLI", "exchange": "TSX"},
-{"ticker": "TXF.B", "exchange": "TSX"},
-{"ticker": "TXF.U", "exchange": "TSX"},
-{"ticker": "CUTL", "exchange": "TSX"},
-{"ticker": "CUTL.B", "exchange": "TSX"},
-{"ticker": "ZWA", "exchange": "TSX"},
-{"ticker": "ZWA.T", "exchange": "TSX"},
-{"ticker": "ZWU.T", "exchange": "TSX"},
-{"ticker": "ZWEN", "exchange": "TSX"},
-{"ticker": "ZWEN.T", "exchange": "TSX"},
-{"ticker": "ZWE", "exchange": "TSX"},
-{"ticker": "ZWP", "exchange": "TSX"},
-{"ticker": "ZWE.T", "exchange": "TSX"},
-{"ticker": "ZWQT", "exchange": "TSX", "leverage": 0, "leverageText": "None"},
-{"ticker": "ZWG", "exchange": "TSX"},
-{"ticker": "ZWGD", "exchange": "TSX"},
-{"ticker": "ZWGD.T", "exchange": "TSX"},
-{"ticker": "ZWHC", "exchange": "TSX"},
-{"ticker": "ZWHC.T", "exchange": "TSX"},
-{"ticker": "ZWT", "exchange": "TSX"},
-{"ticker": "ZWT.T", "exchange": "TSX"},
-{"ticker": "ZWK", "exchange": "TSX"},
-{"ticker": "ZWK.T", "exchange": "TSX"},
-{"ticker": "ZWH", "exchange": "TSX"},
-{"ticker": "ZWH.U", "exchange": "TSX"},
-{"ticker": "ZWH.T", "exchange": "TSX"},
-{"ticker": "ZWS", "exchange": "TSX"},
-{"ticker": "ZWS.T", "exchange": "TSX"},
-{"ticker": "ZWC.T", "exchange": "TSX"},
-{"ticker": "ZWP.T", "exchange": "TSX"},
-{"ticker": "JEPI", "exchange": "TSX"},
-{"ticker": "JPQH", "exchange": "TSX"},
-{"ticker": "JEPH", "exchange": "TSX"},
-{"ticker": "MBNK", "exchange": "TSX"},
-{"ticker": "PIC.A", "exchange": "TSX"},
-{"ticker": "TSLA", "exchange": "CBOE"},
-{"ticker": "GOOG", "exchange": "CBOE"},
-{"ticker": "BRK", "exchange": "CBOE"},
-{"ticker": "AMD", "exchange": "CBOE"},
-{"ticker": "NFLX", "exchange": "CBOE"},
-{"ticker": "AVGO", "exchange": "CBOE"},
-{"ticker": "UNH", "exchange": "CBOE"},
-{"ticker": "PLTR", "exchange": "CBOE"},
-{"ticker": "COST", "exchange": "CBOE"},
-{"ticker": "COIN", "exchange": "CBOE"},
-{"ticker": "SPCX", "exchange": "CBOE"},
-{"ticker": "MSTR", "exchange": "CBOE"},
-{"ticker": "HOOD", "exchange": "CBOE"},
-{"ticker": "CRWD", "exchange": "CBOE"},
-{"ticker": "JNJ", "exchange": "CBOE"},
-{"ticker": "MU", "exchange": "CBOE"},
-{"ticker": "ASML", "exchange": "CBOE"},
-{"ticker": "LLY", "exchange": "CBOE"},
-{"ticker": "INTC", "exchange": "CBOE"},
-{"ticker": "JPM", "exchange": "CBOE"},
-{"ticker": "META", "exchange": "CBOE"},
-{"ticker": "RDDT", "exchange": "CBOE"},
-{"ticker": "NOVO", "exchange": "CBOE"},
-{"ticker": "ORAC", "exchange": "CBOE"},
-{"ticker": "CNQ", "exchange": "TSX"},
-{"ticker": "DOL", "exchange": "TSX"},
-{"ticker": "ENB", "exchange": "TSX"},
-{"ticker": "SHOP", "exchange": "TSX"},
-{"ticker": "ATD", "exchange": "TSX"},
-{"ticker": "BNS", "exchange": "TSX"},
-{"ticker": "T", "exchange": "TSX"},
-{"ticker": "TD", "exchange": "TSX"},
-{"ticker": "BN", "exchange": "TSX"},
-{"ticker": "RY", "exchange": "TSX"},
-{"ticker": "SU", "exchange": "TSX"},
-{"ticker": "CNR", "exchange": "TSX"},
-{"ticker": "CCO", "exchange": "TSX"},
-{"ticker": "BCE", "exchange": "TSX"},
-{"ticker": "ABX", "exchange": "TSX"},
-{"ticker": "CSU", "exchange": "TSX"},
-{"ticker": "CLS", "exchange": "TSX"},
-{"ticker": "K", "exchange": "TSX"},
-{"ticker": "AEM", "exchange": "TSX"},
-{"ticker": "ZUE", "exchange": "TSX"},
-{"ticker": "XUS", "exchange": "TSX"},
-{"ticker": "HXS", "exchange": "TSX"},
-{"ticker": "USSX", "exchange": "TSX"},
-{"ticker": "USSL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "XQQ", "exchange": "TSX"},
-{"ticker": "ZQQ", "exchange": "TSX"},
-{"ticker": "XQQU", "exchange": "TSX"},
-{"ticker": "ZNQ", "exchange": "TSX"},
-{"ticker": "HXQ", "exchange": "TSX"},
-{"ticker": "QQQX", "exchange": "TSX"},
-{"ticker": "QQQL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "VCE", "exchange": "TSX"},
-{"ticker": "ZIU", "exchange": "TSX"},
-{"ticker": "HXT", "exchange": "TSX"},
-{"ticker": "CNDX", "exchange": "TSX"},
-{"ticker": "CANL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "BTCC", "exchange": "TSX"},
-{"ticker": "FBTC", "exchange": "TSX"},
-{"ticker": "BTCX.B", "exchange": "TSX"},
-{"ticker": "BTCC.B", "exchange": "TSX"},
-{"ticker": "EBIT", "exchange": "TSX"},
-{"ticker": "LBIT", "exchange": "TSX", "leverage": 25, "leverageText": "Up to 25%"},
-{"ticker": "CEW", "exchange": "TSX"},
-{"ticker": "ZEB", "exchange": "TSX"},
-{"ticker": "HEB", "exchange": "TSX"},
-{"ticker": "HEWB", "exchange": "TSX"},
-{"ticker": "HBNK", "exchange": "TSX"},
-{"ticker": "HCAL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "BNKL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "HFN", "exchange": "TSX"},
-{"ticker": "XFN", "exchange": "TSX"},
-{"ticker": "HFIN", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "XEG", "exchange": "TSX"},
-{"ticker": "ZEO", "exchange": "TSX"},
-{"ticker": "NRGY", "exchange": "TSX"},
-{"ticker": "HXE", "exchange": "TSX"},
-{"ticker": "XRE", "exchange": "TSX"},
-{"ticker": "VRE", "exchange": "TSX"},
-{"ticker": "ZRE", "exchange": "TSX"},
-{"ticker": "MREL", "exchange": "TSX"},
-{"ticker": "RIT", "exchange": "TSX"},
-{"ticker": "REIT", "exchange": "TSX"},
-{"ticker": "HCRE", "exchange": "TSX"},
-{"ticker": "RING", "exchange": "TSX"},
-{"ticker": "XUT", "exchange": "TSX"},
-{"ticker": "ZUT", "exchange": "TSX"},
-{"ticker": "UTIL", "exchange": "TSX"},
-{"ticker": "HUTS", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "VEQT", "exchange": "TSX"},
-{"ticker": "ZEQT", "exchange": "TSX"},
-{"ticker": "HEQT", "exchange": "TSX"},
-{"ticker": "HEQL", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "CGL", "exchange": "TSX"},
-{"ticker": "ZGLH", "exchange": "TSX"},
-{"ticker": "KILO", "exchange": "TSX"},
-{"ticker": "CGL.C", "exchange": "TSX"},
-{"ticker": "ZGLD", "exchange": "TSX"},
-{"ticker": "KILO.B", "exchange": "TSX"},
-{"ticker": "XGD", "exchange": "TSX"},
-{"ticker": "ZJG", "exchange": "TSX"},
-{"ticker": "ZGD", "exchange": "TSX"},
-{"ticker": "GLDX", "exchange": "TSX"},
-{"ticker": "HGGG", "exchange": "TSX"},
-{"ticker": "XHC", "exchange": "TSX"},
-{"ticker": "MHCD", "exchange": "TSX"},
-{"ticker": "TECH", "exchange": "TSX"},
-{"ticker": "QQQT", "exchange": "TSX"},
-{"ticker": "TECH.B", "exchange": "TSX"},
-{"ticker": "QQQT.B", "exchange": "TSX"},
-{"ticker": "ZUB", "exchange": "TSX"},
-{"ticker": "ZBK", "exchange": "TSX"},
-{"ticker": "BTCQ", "exchange": "TSX"},
-{"ticker": "HSH", "exchange": "TSX"},
-{"ticker": "NPS", "exchange": "TSX"},
-{"ticker": "PAYT", "exchange": "TSX"},
-{"ticker": "PAYB", "exchange": "TSX"},
-{"ticker": "HURA", "exchange": "TSX"},
-{"ticker": "NICC", "exchange": "TSX"},
-{"ticker": "NUCC", "exchange": "TSX"},
-{"ticker": "NSUY", "exchange": "TSX", "leverage": 25, "leverageText": "25"},
-{"ticker": "EGHI", "exchange": "TSX"},
-{"ticker": "ANTY", "exchange": "CBOE"},
-{"ticker": "MUY", "exchange": "CBOE"},
-{"ticker": "ANTE", "exchange": "TSX", "coverageText": "Up to 50%", "leverage": 25, "leverageText": "25"},
-{"ticker": "ANHI", "exchange": "TSX"}
-]}
+ "about": "The covered call funds the app lists (plus the reference ETFs, CDRs and stocks shown beside them). src/funds.py fills in everything else from Yahoo Finance each night. Optional hand-kept fields per fund: category, strategy, coverage / coverageText, moneyness / moneynessOtmPct, leverage / leverageText, website, distCurrency (distributions declared in another currency than the units trade in). Funds added by hand with their own data live in extra-funds.json. distScale: a factor applied to Yahoo's amounts where Yahoo reports a class's distributions on a different footing (Brompton's USD units, checked against Brompton's published USD amounts, Dec 2026).",
+ "funds": [
+  {
+   "ticker": "HMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWB",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWU",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWC",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ENCC",
+   "exchange": "TSX",
+   "coverage": 37.6,
+   "coverageText": "37.6%",
+   "moneynessOtmPct": 3.27,
+   "moneyness": "3.27% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "HHL",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HTA",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HDIF",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "VFV",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XIU",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XEQT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZSP",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZAG",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "NVDA",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "AAPL",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "MSFT",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "AMZN",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "HYLD",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "QDAY",
+   "exchange": "CBOE",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BDAY",
+   "exchange": "CBOE",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "GLCL",
+   "exchange": "TSX",
+   "coverage": 30.51,
+   "coverageText": "30.51%",
+   "moneynessOtmPct": 6.34,
+   "moneyness": "6.34% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "RMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PAYG",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "~2-3% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ECHI",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "Up to 25%",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "QQCL",
+   "exchange": "TSX",
+   "coverage": 48.23,
+   "coverageText": "48.23%",
+   "moneynessOtmPct": 1.5,
+   "moneyness": "1.5% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "CCBD",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HIND",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RSCL",
+   "exchange": "CBOE",
+   "coverage": 50.46,
+   "coverageText": "50.46%",
+   "moneynessOtmPct": 0.89,
+   "moneyness": "0.89% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "RUDC.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Out-of-the-money",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CCDC",
+   "exchange": "TSX",
+   "coverageText": "~30-50%",
+   "coverage": 40.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ETSX",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "JEPQ",
+   "exchange": "TSX",
+   "coverageText": "~20%",
+   "coverage": 20.0,
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CBNK",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ETHY",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to 4% OTM",
+   "moneynessOtmPct": 2.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "IMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SMAX.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CDAY",
+   "exchange": "CBOE",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SDAY",
+   "exchange": "CBOE",
+   "holdings": [
+    [
+     "SMVP",
+     "Hamilton Champions U.S. Dividend Index ETF",
+     102.4
+    ],
+    [
+     "VOO",
+     "Vanguard S&P 500 ETF",
+     23.1
+    ]
+   ],
+   "holdingsAsOf": "2026-11-30",
+   "holdingsSource": "Hamilton",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HYLD.U",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HDIV",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverage": 25,
+   "coverageText": "~25%",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15"
+  },
+  {
+   "ticker": "HBIL",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBIL.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBND",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBND.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "UMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "QMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "QMAX.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "EMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "LMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "FMAX",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BANK",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "Up to 25%",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "VSP",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "EDGF",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BFIN",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BFIN.U",
+   "exchange": "TSX",
+   "distScale": 1.585,
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BDIV",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HIG",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HIG.U",
+   "exchange": "TSX",
+   "distScale": 1.605,
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BGIE",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BLOV",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BMAX",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "33",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TLF",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TLF.U",
+   "exchange": "TSX",
+   "distScale": 1.598,
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PAYU",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "~2-3% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PAYI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "~2-3% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BTCY",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~12% OTM",
+   "moneynessOtmPct": 6.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BTCY.B",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~12% OTM",
+   "moneynessOtmPct": 6.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BNC",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YAMZ",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YTSL",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YGOG",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BRKY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "APLY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CNQY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "DOLY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ENBY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SHPY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ATDY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BNSY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TDY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BNY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RBCY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YAMD",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YNET",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YAVG",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YUNH",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YPLT",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YCST",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YCON",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YMET",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSFY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YNVD",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "YMAG",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PHW",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "JPYS",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SPXY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHIS",
+   "exchange": "TSX",
+   "coverage": 41.5,
+   "coverageText": "~33-50%",
+   "moneynessOtmPct": 2.5,
+   "moneyness": "0% ATM to ~5% OTM",
+   "optionAsOf": "2026-12-14",
+   "leverage": 25,
+   "leverageText": "25",
+   "holdingsCount": 20,
+   "holdings": [
+    [
+     "AMHE",
+     "Harvest Amazon Enhanced High Income Shares ETF",
+     7.3
+    ],
+    [
+     "LLHE",
+     "Harvest Eli Lilly Enhanced High Income Shares ETF",
+     7.24
+    ],
+    [
+     "APLE",
+     "Harvest Apple Enhanced High Income Shares ETF",
+     7.03
+    ],
+    [
+     "MSHE",
+     "Harvest Microsoft Enhanced High Income Shares ETF",
+     6.92
+    ],
+    [
+     "TSLY",
+     "Harvest Tesla Enhanced High Income Shares ETF",
+     6.77
+    ],
+    [
+     "COSY",
+     "Harvest Costco Enhanced High Income Shares ETF",
+     6.43
+    ],
+    [
+     "GOGY",
+     "Harvest Alphabet Enhanced High Income Shares ETF",
+     6.42
+    ],
+    [
+     "CRWY",
+     "Harvest CrowdStrike Enhanced High Income Shares ETF",
+     6.16
+    ],
+    [
+     "AVGY",
+     "Harvest Broadcom Enhanced High Income Shares ETF",
+     5.95
+    ],
+    [
+     "NVHE",
+     "Harvest NVIDIA Enhanced High Income Shares ETF",
+     5.87
+    ],
+    [
+     "PLTE",
+     "Harvest Palantir Enhanced High Income Shares ETF",
+     5.84
+    ],
+    [
+     "METE",
+     "Harvest Meta Enhanced High Income Shares ETF",
+     5.57
+    ],
+    [
+     "SPXE",
+     "Harvest SpaceX Enhanced High Income Shares ETF",
+     5.28
+    ],
+    [
+     "AMDY",
+     "Harvest AMD Enhanced High Income Shares ETF",
+     4.75
+    ],
+    [
+     "SOFY",
+     "Harvest SoFi Enhanced High Income Shares ETF",
+     2.88
+    ],
+    [
+     "HODY",
+     "Harvest Robinhood Enhanced High Income Shares ETF",
+     2.76
+    ],
+    [
+     "RDDY",
+     "Harvest Reddit Enhanced High Income Shares ETF",
+     2.05
+    ],
+    [
+     "CNYE",
+     "Harvest Coinbase Enhanced High Income Shares ETF",
+     1.83
+    ],
+    [
+     "MSTE",
+     "Harvest Strategy Inc. Enhanced High Income Shares ETF",
+     1.7
+    ],
+    [
+     "ANTE",
+     "Harvest Anthropic Enhanced High Income Shares ETF",
+     1.26
+    ]
+   ],
+   "holdingsAsOf": "2026-11-30",
+   "holdingsSource": "Harvest"
+  },
+  {
+   "ticker": "QQC",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "QQC.F",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "TDHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NRGI",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TXF",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SUHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SHHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RYHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ENHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CRHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CQHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CCHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BCHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ABHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CSUC",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CSHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CLHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "KGHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NVHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TSHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PLHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "GOHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "INHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SXHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BCCC",
+   "exchange": "CBOE",
+   "coverage": 46.28,
+   "coverageText": "46.28%",
+   "moneynessOtmPct": 2.54,
+   "moneyness": "2.54% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "BCCC.U",
+   "exchange": "CBOE",
+   "distCurrency": "CAD",
+   "coverage": 46.28,
+   "coverageText": "46.28%",
+   "moneynessOtmPct": 2.54,
+   "moneyness": "2.54% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "BCCL",
+   "exchange": "CBOE",
+   "coverage": 46.28,
+   "coverageText": "46.28%",
+   "moneynessOtmPct": 2.54,
+   "moneyness": "2.54% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "BCCL.U",
+   "exchange": "CBOE",
+   "distCurrency": "CAD",
+   "coverage": 46.28,
+   "coverageText": "46.28%",
+   "moneynessOtmPct": 2.54,
+   "moneyness": "2.54% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "BKCC",
+   "exchange": "TSX",
+   "coverage": 45.65,
+   "coverageText": "45.65%",
+   "moneynessOtmPct": 1.01,
+   "moneyness": "1.01% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "BKCL",
+   "exchange": "TSX",
+   "coverage": 45.65,
+   "coverageText": "45.65%",
+   "moneynessOtmPct": 1.01,
+   "moneyness": "1.01% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "ENCL",
+   "exchange": "TSX",
+   "coverage": 37.6,
+   "coverageText": "37.6%",
+   "moneynessOtmPct": 3.27,
+   "moneyness": "3.27% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "RNCC",
+   "exchange": "TSX",
+   "coverage": 42.16,
+   "coverageText": "42.16%",
+   "moneynessOtmPct": 5.38,
+   "moneyness": "5.38% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "RNCL",
+   "exchange": "TSX",
+   "coverage": 42.16,
+   "coverageText": "42.16%",
+   "moneynessOtmPct": 5.38,
+   "moneyness": "5.38% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "EACC",
+   "exchange": "CBOE",
+   "coverage": 50.83,
+   "coverageText": "50.83%",
+   "moneynessOtmPct": 0.54,
+   "moneyness": "0.54% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "EACL",
+   "exchange": "CBOE",
+   "coverage": 50.83,
+   "coverageText": "50.83%",
+   "moneynessOtmPct": 0.54,
+   "moneyness": "0.54% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "EMCC",
+   "exchange": "CBOE",
+   "coverage": 50.52,
+   "coverageText": "50.52%",
+   "moneynessOtmPct": 1.0,
+   "moneyness": "1% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "EMCL",
+   "exchange": "CBOE",
+   "coverage": 50.52,
+   "coverageText": "50.52%",
+   "moneynessOtmPct": 1.0,
+   "moneyness": "1% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "GRCC",
+   "exchange": "TSX",
+   "coverage": 44.09,
+   "coverageText": "44.09%",
+   "moneynessOtmPct": 0.88,
+   "moneyness": "0.88% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "EQCC",
+   "exchange": "TSX",
+   "coverage": 48.22,
+   "coverageText": "48.22%",
+   "moneynessOtmPct": 0.78,
+   "moneyness": "0.78% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "EQCL",
+   "exchange": "TSX",
+   "coverage": 48.22,
+   "coverageText": "48.22%",
+   "moneynessOtmPct": 0.78,
+   "moneyness": "0.78% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "HGY",
+   "exchange": "TSX",
+   "coverage": 31.87,
+   "coverageText": "31.87%",
+   "moneynessOtmPct": 1.2,
+   "moneyness": "1.2% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "GLCC",
+   "exchange": "TSX",
+   "coverage": 30.51,
+   "coverageText": "30.51%",
+   "moneynessOtmPct": 6.34,
+   "moneyness": "6.34% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "QQCC",
+   "exchange": "TSX",
+   "coverage": 48.23,
+   "coverageText": "48.23%",
+   "moneynessOtmPct": 1.5,
+   "moneyness": "1.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "QQCC.U",
+   "exchange": "TSX",
+   "coverage": 48.23,
+   "coverageText": "48.23%",
+   "moneynessOtmPct": 1.5,
+   "moneyness": "1.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "RSCC",
+   "exchange": "CBOE",
+   "coverage": 50.46,
+   "coverageText": "50.46%",
+   "moneynessOtmPct": 0.89,
+   "moneyness": "0.89% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "RSCC.U",
+   "exchange": "CBOE",
+   "distCurrency": "CAD",
+   "coverage": 50.46,
+   "coverageText": "50.46%",
+   "moneynessOtmPct": 0.89,
+   "moneyness": "0.89% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "USCC",
+   "exchange": "TSX",
+   "coverage": 45.05,
+   "coverageText": "45.05%",
+   "moneynessOtmPct": 0.6,
+   "moneyness": "0.6% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "USCC.U",
+   "exchange": "TSX",
+   "coverage": 45.05,
+   "coverageText": "45.05%",
+   "moneynessOtmPct": 0.6,
+   "moneyness": "0.6% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "USCL",
+   "exchange": "TSX",
+   "coverage": 45.05,
+   "coverageText": "45.05%",
+   "moneynessOtmPct": 0.6,
+   "moneyness": "0.6% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "PAYS",
+   "exchange": "TSX",
+   "coverage": 11.03,
+   "coverageText": "11.03%",
+   "moneynessOtmPct": 0.51,
+   "moneyness": "0.51% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "PAYM",
+   "exchange": "TSX",
+   "coverage": 17.56,
+   "coverageText": "17.56%",
+   "moneynessOtmPct": 0.5,
+   "moneyness": "0.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "PAYL",
+   "exchange": "TSX",
+   "coverage": 22.34,
+   "coverageText": "22.34%",
+   "moneynessOtmPct": 0.5,
+   "moneyness": "0.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "SPAY",
+   "exchange": "TSX",
+   "coverage": 10.93,
+   "coverageText": "10.93%",
+   "moneynessOtmPct": 0.51,
+   "moneyness": "0.51% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "SPAY.U",
+   "exchange": "TSX",
+   "coverage": 10.93,
+   "coverageText": "10.93%",
+   "moneynessOtmPct": 0.51,
+   "moneyness": "0.51% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "MPAY",
+   "exchange": "TSX",
+   "coverage": 18.14,
+   "coverageText": "18.14%",
+   "moneynessOtmPct": 0.47,
+   "moneyness": "0.47% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "MPAY.U",
+   "exchange": "TSX",
+   "coverage": 18.14,
+   "coverageText": "18.14%",
+   "moneynessOtmPct": 0.47,
+   "moneyness": "0.47% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "LPAY",
+   "exchange": "TSX",
+   "coverage": 22.3,
+   "coverageText": "22.3%",
+   "moneynessOtmPct": 0.5,
+   "moneyness": "0.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "LPAY.U",
+   "exchange": "TSX",
+   "coverage": 22.3,
+   "coverageText": "22.3%",
+   "moneynessOtmPct": 0.5,
+   "moneyness": "0.5% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CNCC",
+   "exchange": "TSX",
+   "coverage": 48.75,
+   "coverageText": "48.75%",
+   "moneynessOtmPct": 1.0,
+   "moneyness": "1% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CNCL",
+   "exchange": "TSX",
+   "coverage": 48.75,
+   "coverageText": "48.75%",
+   "moneynessOtmPct": 1.0,
+   "moneyness": "1% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "AGCC",
+   "exchange": "TSX",
+   "coverage": 30.69,
+   "coverageText": "30.69%",
+   "moneynessOtmPct": 3.77,
+   "moneyness": "3.77% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CPCC",
+   "exchange": "TSX",
+   "coverage": 33.8,
+   "coverageText": "33.8%",
+   "moneynessOtmPct": 7.64,
+   "moneyness": "7.64% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CMCC",
+   "exchange": "TSX",
+   "coverage": 30.41,
+   "coverageText": "30.41%",
+   "moneynessOtmPct": 4.73,
+   "moneyness": "4.73% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CMCL",
+   "exchange": "TSX",
+   "coverage": 30.54,
+   "coverageText": "30.54%",
+   "moneynessOtmPct": 4.75,
+   "moneyness": "4.75% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "SVCC",
+   "exchange": "TSX",
+   "coverage": 45.3,
+   "coverageText": "45.3%",
+   "moneynessOtmPct": 5.61,
+   "moneyness": "5.61% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "SVCL",
+   "exchange": "TSX",
+   "coverage": 45.3,
+   "coverageText": "45.3%",
+   "moneynessOtmPct": 5.61,
+   "moneyness": "5.61% OTM",
+   "optionAsOf": "2026-10-30",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "URCC",
+   "exchange": "TSX",
+   "coverage": 38.08,
+   "coverageText": "38.08%",
+   "moneynessOtmPct": 5.05,
+   "moneyness": "5.05% OTM",
+   "optionAsOf": "2026-10-30"
+  },
+  {
+   "ticker": "CANY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "OILY",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "Up to 25%",
+   "coverageText": "Target 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "UTES",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "Up to 25%",
+   "coverageText": "Target 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "EBNK",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "EBNK.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "EBNK.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "AGG",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "BOND",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "BOND.U",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "MIDB",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "MIDB.U",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "MIDB.B",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "BOND.B",
+   "exchange": "TSX",
+   "coverageText": "Target 50%",
+   "coverage": 50,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13",
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5
+  },
+  {
+   "ticker": "LIFE",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "LIFE.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "LIFE.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "BASE",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "BASE.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "LEAD",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "LEAD.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "LEAD.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "QQQY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "coverage": 50,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "ESPX",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "ESPX.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "ESPX.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "BIGY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "CALL",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "CALL.B",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "CALL.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "QQQY.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "coverage": 50,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "leverage": 0,
+   "leverageText": "None",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "SIXY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "INTY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "EASY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "CUTE",
+   "exchange": "TSX",
+   "coverageText": "Target 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "CFIN",
+   "exchange": "TSX",
+   "coverageText": "Target 33%",
+   "coverage": 33,
+   "moneyness": "2–5% OTM (typical)",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "TECY",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "About 50%",
+   "coverage": 50,
+   "moneyness": "Near ATM",
+   "optionAsOf": "2026-08-13"
+  },
+  {
+   "ticker": "XSP",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HBIG",
+   "exchange": "TSX",
+   "coverageText": "~33-100%",
+   "coverage": 66.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBIE",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33-100%",
+   "coverage": 66.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBIX",
+   "exchange": "CBOE",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33-50%",
+   "coverage": 41.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHIC",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBTE",
+   "exchange": "CBOE",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33-50%",
+   "coverage": 41.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPF",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPF.U",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHL.B",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHL.U",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHLE",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HVOI",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBF",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBF.B",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HBF.U",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HRIF",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HGR",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "LLHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "LLHE.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMHE.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSHE.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NVHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NVHE.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PLTE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TSLY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "METE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMDY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AVGY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CNYE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "COSY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "GOGY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSTE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NFLY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "APLE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SHPE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RYHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TDHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TEHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BCEE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CCOE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CNQE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ENBE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SUHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AEME",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "LLYH",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "LLYH.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMZH",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "AMZH.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSFH",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSFH.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NVDH",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NVDH.U",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MSTY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CONY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CRCY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RDDY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HODY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SOFY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HTA.B",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HTA.U",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HTAE",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHIH",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TRVI",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYT",
+   "exchange": "TSX",
+   "coverageText": "~75-100%",
+   "coverage": 87.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYT.B",
+   "exchange": "TSX",
+   "coverageText": "~75-100%",
+   "coverage": 87.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYT.U",
+   "exchange": "TSX",
+   "coverageText": "~75-100%",
+   "coverage": 87.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYM",
+   "exchange": "TSX",
+   "coverageText": "~75-100%",
+   "coverage": 87.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYM.U",
+   "exchange": "TSX",
+   "coverageText": "~75-100%",
+   "coverage": 87.5,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HLIF",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HUBL",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HUBL.U",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HUTL",
+   "exchange": "TSX",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HUTE",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "~33%",
+   "coverage": 33.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHIS.U",
+   "exchange": "TSX",
+   "coverage": 41.5,
+   "coverageText": "~33-50%",
+   "moneynessOtmPct": 2.5,
+   "moneyness": "0% ATM to ~5% OTM",
+   "optionAsOf": "2026-12-14",
+   "leverage": 25,
+   "leverageText": "25",
+   "holdings": [
+    [
+     "AMHE",
+     "Harvest Amazon Enhanced High Income Shares ETF",
+     7.3
+    ],
+    [
+     "LLHE",
+     "Harvest Eli Lilly Enhanced High Income Shares ETF",
+     7.24
+    ],
+    [
+     "APLE",
+     "Harvest Apple Enhanced High Income Shares ETF",
+     7.03
+    ],
+    [
+     "MSHE",
+     "Harvest Microsoft Enhanced High Income Shares ETF",
+     6.92
+    ],
+    [
+     "TSLY",
+     "Harvest Tesla Enhanced High Income Shares ETF",
+     6.77
+    ],
+    [
+     "COSY",
+     "Harvest Costco Enhanced High Income Shares ETF",
+     6.43
+    ],
+    [
+     "GOGY",
+     "Harvest Alphabet Enhanced High Income Shares ETF",
+     6.42
+    ],
+    [
+     "CRWY",
+     "Harvest CrowdStrike Enhanced High Income Shares ETF",
+     6.16
+    ],
+    [
+     "AVGY",
+     "Harvest Broadcom Enhanced High Income Shares ETF",
+     5.95
+    ],
+    [
+     "NVHE",
+     "Harvest NVIDIA Enhanced High Income Shares ETF",
+     5.87
+    ],
+    [
+     "PLTE",
+     "Harvest Palantir Enhanced High Income Shares ETF",
+     5.84
+    ],
+    [
+     "METE",
+     "Harvest Meta Enhanced High Income Shares ETF",
+     5.57
+    ],
+    [
+     "SPXE",
+     "Harvest SpaceX Enhanced High Income Shares ETF",
+     5.28
+    ],
+    [
+     "AMDY",
+     "Harvest AMD Enhanced High Income Shares ETF",
+     4.75
+    ],
+    [
+     "SOFY",
+     "Harvest SoFi Enhanced High Income Shares ETF",
+     2.88
+    ],
+    [
+     "HODY",
+     "Harvest Robinhood Enhanced High Income Shares ETF",
+     2.76
+    ],
+    [
+     "RDDY",
+     "Harvest Reddit Enhanced High Income Shares ETF",
+     2.05
+    ],
+    [
+     "CNYE",
+     "Harvest Coinbase Enhanced High Income Shares ETF",
+     1.83
+    ],
+    [
+     "MSTE",
+     "Harvest Strategy Inc. Enhanced High Income Shares ETF",
+     1.7
+    ],
+    [
+     "ANTE",
+     "Harvest Anthropic Enhanced High Income Shares ETF",
+     1.26
+    ]
+   ],
+   "holdingsAsOf": "2026-11-30",
+   "holdingsSource": "Harvest"
+  },
+  {
+   "ticker": "JPHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BLKY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CRWY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "JNJY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NOVY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ORCY",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYB",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYE",
+   "exchange": "TSX",
+   "leverage": null,
+   "leverageText": "Not stated",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HPYG",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "SPXE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HHII",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CLSA",
+   "exchange": "TSX",
+   "leverage": null,
+   "leverageText": "Not stated",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CCCB",
+   "exchange": "TSX",
+   "coverageText": "~30-50%",
+   "coverage": 40.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CUDC",
+   "exchange": "TSX",
+   "coverageText": "~30-50%",
+   "coverage": 40.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CUDC.F",
+   "exchange": "TSX",
+   "coverageText": "~30-50%",
+   "coverage": 40.0,
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RUDC",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Out-of-the-money",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "RCDC",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Out-of-the-money",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "WHYP",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "WHYP.U",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "USHI",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "EDHI",
+   "exchange": "TSX",
+   "leverage": 33,
+   "leverageText": "Up to 33%",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HONE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "holdings": [
+    [
+     "HHIS",
+     "Harvest Diversified High Income Shares ETF",
+     38.54
+    ],
+    [
+     "HHIC",
+     "Harvest Canadian High Income Shares ETF",
+     31.89
+    ],
+    [
+     "HHII",
+     "Harvest International High Income Shares ETF",
+     29.33
+    ]
+   ],
+   "holdingsAsOf": "2026-11-30",
+   "holdingsSource": "Harvest",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ASME",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "BRKE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "INTE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MUHE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZPAY",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZPAY.F",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZPAY.U",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWB.U",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWB.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CIC",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NXF",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NXF.B",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NXF.U",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CGXF",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CGXF.U",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "FHI",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "FHI.B",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "FHI.U",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "FLI",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TXF.B",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TXF.U",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CUTL",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "CUTL.B",
+   "exchange": "TSX",
+   "coverageText": "~25%",
+   "coverage": 25.0,
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWA",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWA.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWU.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWEN",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWEN.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWE",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWP",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWE.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWQT",
+   "exchange": "TSX",
+   "leverage": 0,
+   "leverageText": "None",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWG",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWGD",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWGD.T",
+   "exchange": "TSX",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWHC",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWHC.T",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWT",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWT.T",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWK",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWK.T",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWH",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWH.U",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWH.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWS",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWS.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWC.T",
+   "exchange": "TSX",
+   "coverageText": "Aggressive",
+   "moneyness": "At-the-money",
+   "moneynessOtmPct": 0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ZWP.T",
+   "exchange": "TSX",
+   "coverageText": "~20-50%",
+   "coverage": 35.0,
+   "moneyness": "~3-15% OTM",
+   "moneynessOtmPct": 9.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "JEPI",
+   "exchange": "TSX",
+   "coverageText": "~20%",
+   "coverage": 20.0,
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "JPQH",
+   "exchange": "TSX",
+   "coverageText": "~20%",
+   "coverage": 20.0,
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "JEPH",
+   "exchange": "TSX",
+   "coverageText": "~20%",
+   "coverage": 20.0,
+   "moneyness": "~2-5% OTM",
+   "moneynessOtmPct": 3.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MBNK",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PIC.A",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "TSLA",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "GOOG",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "BRK",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "AMD",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "NFLX",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "AVGO",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "UNH",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "PLTR",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "COST",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "COIN",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "SPCX",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "MSTR",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "HOOD",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "CRWD",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "JNJ",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "MU",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "ASML",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "LLY",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "INTC",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "JPM",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "META",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "RDDT",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "NOVO",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "ORAC",
+   "exchange": "CBOE"
+  },
+  {
+   "ticker": "CNQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "DOL",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ENB",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "SHOP",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ATD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BNS",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "T",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "TD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BN",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "RY",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "SU",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CNR",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CCO",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BCE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ABX",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CSU",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CLS",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "K",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "AEM",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZUE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XUS",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HXS",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "USSX",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "USSL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "XQQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZQQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XQQU",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZNQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HXQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "QQQX",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "QQQL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "VCE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZIU",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HXT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CNDX",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CANL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "BTCC",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "FBTC",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BTCX.B",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BTCC.B",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "EBIT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "LBIT",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "Up to 25%"
+  },
+  {
+   "ticker": "CEW",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZEB",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HEB",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HEWB",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HBNK",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HCAL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "BNKL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "HFN",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XFN",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HFIN",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "XEG",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZEO",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "NRGY",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HXE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XRE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "VRE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZRE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "MREL",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "RIT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "REIT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HCRE",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "RING",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XUT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZUT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "UTIL",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HUTS",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "VEQT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZEQT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HEQT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HEQL",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25"
+  },
+  {
+   "ticker": "CGL",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZGLH",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "KILO",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "CGL.C",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZGLD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "KILO.B",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XGD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZJG",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZGD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "GLDX",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HGGG",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "XHC",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "MHCD",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "TECH",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "QQQT",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "TECH.B",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "QQQT.B",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZUB",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "ZBK",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "BTCQ",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "HSH",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "NPS",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PAYT",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PAYB",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "Active management",
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "HURA",
+   "exchange": "TSX"
+  },
+  {
+   "ticker": "NICC",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "~1-3% OTM",
+   "moneynessOtmPct": 2.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NUCC",
+   "exchange": "TSX",
+   "coverageText": "Flexible",
+   "moneyness": "~1-3% OTM",
+   "moneynessOtmPct": 2.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "NSUY",
+   "exchange": "TSX",
+   "leverage": 25,
+   "leverageText": "25",
+   "coverageText": "Flexible",
+   "moneyness": "~1-3% OTM",
+   "moneynessOtmPct": 2.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "EGHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ANTY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "MUY",
+   "exchange": "CBOE",
+   "coverageText": "~50%",
+   "coverage": 50.0,
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ANTE",
+   "exchange": "TSX",
+   "coverageText": "Up to 50%",
+   "leverage": 25,
+   "leverageText": "25",
+   "moneyness": "0% ATM to ~5% OTM",
+   "moneynessOtmPct": 2.5,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "ANHI",
+   "exchange": "TSX",
+   "coverageText": "~40-50%",
+   "coverage": 45.0,
+   "moneyness": "1% to ~7% OTM",
+   "moneynessOtmPct": 4.0,
+   "optionAsOf": "2026-12-15",
+   "optionSource": "coveredcalldirectory.com"
+  }
+ ]
+}
