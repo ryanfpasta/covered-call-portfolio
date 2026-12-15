@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-15T16:57:22Z">
+<meta name="ccp-build" content="2026-12-15T18:00:15Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1682,6 +1682,14 @@ const taxOf = t => { const u = STATE.tax[String(t).toUpperCase()]; return u ? {.
      in CAD. Trailing-12-months PAID income is reported separately.
    ============================================================ */
 const NOTIONAL = 10000;
+/* a payment belongs to the investor only if they owned the fund before it went ex-dividend. Applies when real share
+   counts are entered; the $10,000 illustration has no purchase, so it counts every payment. Without an ex-date the
+   pay date less the fund's usual lag stands in for it. */
+const ownedForPayment = (f, d) => {
+  const b = isNum(f.shares) && f.shares>0 ? f.buyDate : ""; if(!b) return true;
+  const ex = d.exDate || new Date(Date.parse(d.payDate+"T00:00:00Z") - (isNum(f.payLag) && f.payLag>=0 ? f.payLag : 7)*864e5).toISOString().slice(0,10);
+  return ex >= b;
+};
 function computePortfolio(funds){
   // Market-value mode as soon as ANY holding has a share count; holdings
   // still missing shares then count for nothing and are listed in `needShares`.
@@ -1722,6 +1730,7 @@ function computePortfolio(funds){
   const rank = {paid:0, declared:1, est:2};
   const byMonth = new Map();
   holdings.forEach(h=> h.fund.distributions.forEach(d=>{
+    if(!ownedForPayment(h.fund, d)) return;   // paid before the purchase date
     const key = d.payDate.slice(0,7);
     if(!byMonth.has(key)) byMonth.set(key,{month:key,total:0,parts:{},status:"paid"});
     const m = byMonth.get(key), amt = d.amount * h.fx * h.units;
@@ -1731,7 +1740,7 @@ function computePortfolio(funds){
   const history = [...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month));
   const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   let ttmPaid = 0;
-  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += d.amount*h.fx*h.units; }));
+  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo && ownedForPayment(h.fund, d)) ttmPaid += d.amount*h.fx*h.units; }));
 
   const mix = {ATM:0, OTM:0, Active:0, Undisclosed:0};
   funds.forEach((f,i)=>{ const p=f.moneynessOtmPct;
@@ -3161,7 +3170,7 @@ function calEvents(){
   P.holdings.forEach(h=>{
     const f = h.fund, ds = f.distributions || []; if(!h.units || !ds.length) return;
     // a payment counts only if the holding was bought before it went ex-dividend (no Bought date: all of them)
-    const bought = f.buyDate || "";
+    const bought = isNum(f.shares) && f.shares>0 ? (f.buyDate || "") : "";   // the illustration has no purchase
     // days from ex-date to pay date: the fund's own, else the median of its record, else a week
     const lags = ds.filter(d=>d.exDate && d.payDate && !d.payEst).map(d=>Math.round((Date.parse(d.payDate)-Date.parse(d.exDate))/864e5)).filter(n=>n>=0 && n<120).sort((a,b)=>a-b);
     const lag = isNum(f.payLag) && f.payLag>=0 ? f.payLag : lags.length ? lags[lags.length>>1] : 7;
