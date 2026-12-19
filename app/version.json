@@ -1,8 +1,8 @@
 {
-  "build": "2026-12-18T08:48:19Z",
-  "sha256": "1fa56b6f438d167ca04d0f7f62fc8333b79b7ead60ec225ed73e1bb6a7e62b5e",
-  "bytes": 2125335,
-  "asOf": "2026-12-17",
+  "build": "2026-12-19T00:47:55Z",
+  "sha256": "1b5973c682ce342a139da70adf59fd816c561ab001b900bea9547220e7085c4f",
+  "bytes": 2125423,
+  "asOf": "2026-12-18",
   "app": "1.0.7",
   "appUrl": "https://apps.microsoft.com/detail/9MZWH4NM1393",
   "storeApp": "1.0.7"
