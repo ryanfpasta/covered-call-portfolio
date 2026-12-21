@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-21T13:01:24Z">
+<meta name="ccp-build" content="2026-12-21T13:14:03Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -946,6 +946,25 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .rng .bar i{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}
 .rng small{font-size:11.5px;color:var(--ink-3)}
 .held-tag{font-size:11px;color:var(--ink-3);font-weight:600}
+.cmpb{margin-right:6px}.cmpb.on{background:var(--brass);color:var(--card);border-color:var(--brass)}
+.cmpbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--rule-strong);border-radius:14px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:12.5px}
+.cmpbar .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg-deep);border-radius:999px;padding:3px 6px 3px 10px;font-weight:700;letter-spacing:.03em}
+.cmpbar .chip button{all:unset;cursor:pointer;color:var(--ink-3);width:18px;height:18px;display:grid;place-items:center;border-radius:50%}
+.cmpbar .chip button:hover{color:var(--down)}
+.cmpbar input{font:inherit;font-size:12px;width:130px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:5px 8px}
+.cmp-verdict{font-size:14px;line-height:1.5;margin:0 0 14px;color:var(--ink-2)}
+.cmp{width:100%;border-collapse:collapse;font-size:13px}
+.cmp th,.cmp td{padding:9px 14px;border-top:1px solid var(--rule);text-align:right;vertical-align:top}
+.cmp th:first-child,.cmp td:first-child{text-align:left;color:var(--ink-3);width:30%;padding-left:20px}
+.cmp thead th{border-top:0;font-size:15px;letter-spacing:.04em;vertical-align:bottom}
+.cmp thead th{width:35%}.cmp thead th:first-child{width:30%}
+.cmp thead th div{font-size:11.5px;color:var(--ink-3);font-weight:400;letter-spacing:0;max-width:240px;margin-left:auto;white-space:normal;line-height:1.35;text-transform:none}
+.cmp tr.sec td{background:var(--bg-deep);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);padding:6px 20px;text-align:left}
+.cmp td.win{background:color-mix(in srgb,var(--green) 11%,transparent);font-weight:600}
+.cmp td.win::after{content:"✓";color:var(--green);font-weight:700;margin-left:6px;display:inline}.cmp td.win small{display:block}
+.cmp td small{display:block;color:var(--ink-3);font-weight:400}
+.cmp .dbars{width:100%;height:74px}
+.cmp-note{font-size:12px;color:var(--ink-3);margin:10px 20px 14px}
 .addc{padding:5px 11px}
 .scr-table tbody tr.open{background:color-mix(in srgb,var(--brass) 6%,transparent)}
 .scr-table tbody tr.open .chev{transform:rotate(90deg);color:var(--brass)}
@@ -4755,6 +4774,89 @@ function scrPresetsHtml(){
 
 /* ---- view ---- */
 let scrShown = 40, scrOpen = null;
+/* ---- compare two funds side by side ---- */
+let SCR_CMP = [], SCR_CMP_OPEN = false;
+const cmpTol = () => Math.max(0, numOrNull(SCR.f.tol) ?? 2);
+const cmpRowOf = f => { const s = screenStats(f), tol = cmpTol(); return {f, s, sc: steadiness(s, tol), tol, held: new Set(scrTarget().holdings.map(h=>h.ticker)).has(String(f.ticker).toUpperCase())}; };
+/* top holdings of the candidate that the funds already in the target portfolio also hold */
+function cmpOverlap(f){
+  const mine = new Set();
+  scrTarget().holdings.forEach(h=>{ if(h.ticker===f.ticker) return; const g = byTicker.get(h.ticker); (g && g.holdings || []).forEach(x=>{ if(x[0]) mine.add(x[0]); }); });
+  const own = (f.holdings||[]).filter(x=>x[0]);
+  if(!own.length) return null;
+  const hit = own.filter(x=>mine.has(x[0]));
+  return {names:hit.map(x=>x[0]), pct:hit.reduce((t,x)=>t+(x[2]||0),0), n:own.length, havePortfolio:mine.size>0};
+}
+function cmpTable(){
+  const [A, B] = SCR_CMP.map(t=>byTicker.get(t)).filter(Boolean).map(cmpRowOf); if(!A || !B) return "";
+  const num = (g, fm, better, note) => ({g, fm, better, note});
+  const pct1 = v => fmt.pct(v,1);
+  const rows = [
+    {sec:"Payout record"},
+    {l:"Steadiness score", ...num(r=>r.sc?r.sc.total:null, r=>r.sc?`<b>${r.sc.total}</b>/100<small>${scoreLabel(r.sc.total)}${r.sc.provisional?" · provisional":""}</small>`:"—", "high")},
+    {l:"Distribution yield", ...num(r=>r.f.distributionYield, r=>fmt.pct(r.f.distributionYield)+(oneOffMark(r.f)||""), "high")},
+    {l:"Income per $10,000 a year", ...num(r=>isNum(r.f.distributionYield)?r.f.distributionYield*100:null, r=>isNum(r.f.distributionYield)?fmt.money(r.f.distributionYield*100,0):"—", "high")},
+    {l:"Latest distribution", ...num(r=>null, r=>isNum(r.f.latestDist)?pu(r.f,r.f.latestDist,4):"—")},
+    {l:"Paid", ...num(r=>null, r=>esc(r.f.frequency||"—"))},
+    {l:"Payout change, last 12 months", ...num(r=>r.s.trend, r=>chgHtml(r.s.trend), "high")},
+    {l:"Cuts of more than "+cmpTol()+"%", ...num(r=>r.sc?r.sc.cuts:null, r=>r.sc?String(r.sc.cuts):"—", "low")},
+    {l:"Payment variation", ...num(r=>r.s.cv, r=>isNum(r.s.cv)?pct1(r.s.cv):"—", "low")},
+    {sec:"Price"},
+    {l:"Price", ...num(r=>null, r=>isNum(r.f.price)?pu(r.f,r.f.price):"—")},
+    {l:"Below its 52-week high", ...num(r=>r.s.offHigh, r=>isNum(r.s.offHigh)?(r.s.offHigh<0.05?"At its high":pct1(r.s.offHigh)):"—", "low")},
+    {l:"52-week price swing", ...num(r=>r.s.swing, r=>isNum(r.s.swing)?pct1(r.s.swing):"—", "low")},
+    {sec:"Strategy and cost"},
+    {l:"Coverage", ...num(r=>null, r=>hasCov(r.f)?esc(covText(r.f)):"—")},
+    {l:"Moneyness", ...num(r=>null, r=>hasMny(r.f)?esc(mnyText(r.f)):"—")},
+    {l:"Leverage", ...num(r=>null, r=>esc(levText(r.f)))},
+    {l:"MER (annual fee)", ...num(r=>r.f.mer, r=>fmt.pct(r.f.mer,2), "low")},
+    {l:"Fund size (AUM)", ...num(r=>isNum(r.f.aum)?r.f.aum*toD(r.f.aumCurrency):null, r=>fmt.aum(isNum(r.f.aum)?r.f.aum*toD(r.f.aumCurrency):r.f.aum)+" "+DISP(), "high")},
+    {l:"Inception", ...num(r=>null, r=>r.f.inceptionBefore?`Before ${String(r.f.inception).slice(0,4)}`:r.f.inception?fmt.date(r.f.inception):"—")},
+    {l:"Provider", ...num(r=>null, r=>esc(r.f.provider||"—"))},
+    {l:"Category", ...num(r=>null, r=>esc(r.f.category||"—"))},
+    {sec:`Fit with ${esc(scrTarget().name)}`},
+    {l:"Already in this portfolio", ...num(r=>null, r=>r.held?"Yes":"No")},
+    {l:"Same top holdings as your funds", ...num(r=>{ const o = cmpOverlap(r.f); return o && o.havePortfolio ? o.pct : null; }, r=>{ const o = cmpOverlap(r.f);
+        if(!o) return "<span class='dim'>No holdings data</span>"; if(!o.havePortfolio) return "<span class='dim'>Nothing to compare with</span>";
+        return o.names.length ? `${pct1(o.pct)} of the fund<small>${o.names.map(esc).join(", ")}</small>` : "None"; }, "low")},
+  ];
+  let wA = 0, wB = 0, nm = 0;
+  const body = rows.map(r=>{
+    if(r.sec) return `<tr class="sec"><td colspan="3">${r.sec}</td></tr>`;
+    const a = r.g(A), b = r.g(B); let ca = "", cb = "";
+    if(r.better && isNum(a) && isNum(b) && Math.abs(a-b) > 1e-9){ nm++; const aw = r.better==="high" ? a>b : a<b; if(aw){ ca = "win"; wA++; } else { cb = "win"; wB++; } }
+    return `<tr><td>${r.l}</td><td class="${ca}">${r.fm(A)}</td><td class="${cb}">${r.fm(B)}</td></tr>`;
+  }).join("");
+  const verdict = nm ? (wA===wB ? `${esc(A.f.ticker)} and ${esc(B.f.ticker)} are level: each is ahead on ${wA} of ${nm} measures.`
+      : `${esc((wA>wB?A:B).f.ticker)} is ahead on ${Math.max(wA,wB)} of ${nm} measures, ${esc((wA>wB?B:A).f.ticker)} on ${Math.min(wA,wB)}.`) : "";
+  const head = r => `<th scope="col">${esc(r.f.ticker)}${ccyTag(r.f)}<div>${esc(r.f.name)}</div></th>`;
+  return `${verdict?`<p class="cmp-verdict">${verdict} A ✓ marks the better figure on that line; it does not say which fund is right for you.</p>`:""}
+    <div class="card table-card" style="overflow-x:auto"><table class="cmp"><thead><tr><th scope="col"></th>${head(A)}${head(B)}</tr></thead><tbody>${body}
+      <tr class="sec"><td colspan="3">Distributions, last 12 months</td></tr>
+      <tr><td></td><td>${distBars(A.s)}</td><td>${distBars(B.s)}</td></tr></tbody></table>
+      <p class="cmp-note">Past payouts and prices don’t predict future ones. Yield is the fund’s published distribution yield; “same top holdings” compares each fund’s top ten holdings with those of the funds already in ${esc(scrTarget().name)}.</p></div>
+    <div class="acts" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${[A,B].map(r=>r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(r.f.ticker)}">Open ${esc(r.f.ticker)}</a>`:`<button class="btn sm primary" data-addc="${esc(r.f.ticker)}">+ Add ${esc(r.f.ticker)} to ${esc(scrTarget().name)}</button>`).join("")}<button class="btn sm" data-cmpclose>Close comparison</button></div>`;
+}
+function renderCmp(){
+  const sec = document.getElementById("scrCmpSec"), bar = document.getElementById("cmpBar"); if(!sec || !bar) return;
+  SCR_CMP = SCR_CMP.filter(t=>byTicker.has(t)).slice(0,2);
+  if(SCR_CMP.length<2) SCR_CMP_OPEN = false;
+  sec.hidden = !SCR_CMP_OPEN;
+  if(SCR_CMP_OPEN) sec.querySelector("#scrCmpBody").innerHTML = cmpTable();
+  bar.hidden = SCR_CMP.length===0;
+  bar.innerHTML = `<span>Compare</span>${SCR_CMP.map(t=>`<span class="chip">${esc(t)}<button type="button" data-cmprm="${esc(t)}" aria-label="Remove ${esc(t)} from the comparison">✕</button></span>`).join("")}
+    ${SCR_CMP.length<2?`<input id="cmpTicker" list="cmpList" placeholder="Add a fund by ticker" aria-label="Add a fund to compare by ticker" autocomplete="off"><datalist id="cmpList">${CATALOG.map(f=>`<option value="${esc(f.ticker)}">`).join("")}</datalist><small class="dim">or tap Compare on a row</small>`
+      : `<button class="btn sm primary" data-cmpgo>${SCR_CMP_OPEN?"Refresh":"Compare side by side"}</button>`}
+    <button class="btn sm" data-cmpclear>Clear</button>`;
+  document.querySelectorAll("#scrResults [data-cmp]").forEach(b=>{ const on = SCR_CMP.includes(b.dataset.cmp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+}
+function cmpToggle(t, force){
+  t = String(t).toUpperCase(); if(!byTicker.has(t)){ toast(`${t} isn’t in the fund list`); return; }
+  if(SCR_CMP.includes(t)){ if(force!==true) SCR_CMP = SCR_CMP.filter(x=>x!==t); }
+  else { if(SCR_CMP.length>=2){ toast("Two funds at a time. Remove one first"); return; } SCR_CMP.push(t); }
+  if(SCR_CMP.length===2 && !SCR_CMP_OPEN){ SCR_CMP_OPEN = true; renderCmp(); document.getElementById("scrCmpSec").scrollIntoView({block:"start", behavior:"smooth"}); return; }
+  renderCmp();
+}
 function renderScreener(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
@@ -4769,6 +4871,10 @@ function renderScreener(){
       <span class="scr-save" id="scrSaveWrap"><button class="btn sm" id="scrSaveBtn">Save these filters as a preset</button></span>
     </div>
   </section>
+  <section class="section" id="scrCmpSec" hidden>
+    <div class="section-head"><div><span class="eyebrow">Compare</span><h2 style="margin-top:6px">Side by side</h2><p>Which fits your portfolio better? Figures are as of the latest data refresh.</p></div></div>
+    <div id="scrCmpBody"></div>
+  </section>
   <section class="section" id="scrResSec">
     <div class="section-head"><div><span class="eyebrow">Candidates</span><h2 style="margin-top:6px" id="scrCount"></h2><p id="scrSub"></p></div>
       <div class="scr-tools">
@@ -4777,9 +4883,11 @@ function renderScreener(){
       </div></div>
     <div class="card table-card rise" style="overflow-x:auto"><div id="scrResults"></div></div>
     <p class="scr-method"><b>How the steadiness score works.</b> Up to 35 points if no distribution was cut in the last 12 months (18 for one cut), 15 for the payout trend (full marks at +10% or better), 10 for payments of similar size, 20 for a price close to its 52-week high and 20 for a narrow 52-week range. Payments over 1.5 times the usual amount are treated as special distributions and don’t count as cuts. Funds with less than a year of history are marked * and scored 10% lower. The snapshot has no daily price history, so price stability is judged from the 52-week high and low only. Data as of ${fmt.date(DATA.asOf)}.</p>
-  </section>`;
+  </section>
+  <div class="cmpbar" id="cmpBar" role="region" aria-label="Compare two funds" hidden></div>`;
   renderScrResults();
   wireScreener();
+  renderCmp();
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
 function scrTh(k, label, cls=""){
@@ -4810,7 +4918,7 @@ function renderScrResults(){
         <td class="num scr-hide-xs">${rangeHtml(f, s)}</td>
         <td class="num scr-hide-md">${fmt.pct(f.mer,2)}</td>
         <td class="num scr-hide-md">${fmt.aum(isNum(f.aum)?f.aum*toD(f.aumCurrency):f.aum)}</td>
-        <td class="num">${r.held?`<span class="held-tag">In ${esc(tgt.name.length>14?"portfolio":tgt.name)}</span>`:`<button class="btn sm addc" data-addc="${t}" aria-label="Add ${t} to ${esc(tgt.name)}">+<span class="lbl"> Add</span></button>`}</td></tr>
+        <td class="num"><button class="btn sm cmpb" data-cmp="${t}" aria-pressed="${SCR_CMP.includes(f.ticker)}" title="Compare ${t} with another fund">Compare</button>${r.held?`<span class="held-tag">In ${esc(tgt.name.length>14?"portfolio":tgt.name)}</span>`:`<button class="btn sm addc" data-addc="${t}" aria-label="Add ${t} to ${esc(tgt.name)}">+<span class="lbl"> Add</span></button>`}</td></tr>
       ${open?`<tr class="scr-detail"><td colspan="9">${scrDetail(r)}</td></tr>`:""}`; }).join("")}</tbody></table>
     ${rows.length>scrShown?`<button class="more" id="scrMore">Show ${Math.min(40, rows.length-scrShown)} more of ${rows.length-scrShown} remaining</button>`:""}`;
 }
@@ -4873,6 +4981,19 @@ function wireScreener(){
     SCR.target = e.target.value; saveScr();
     document.getElementById("scrFilters").innerHTML = scrFiltersHtml(); renderScrResults();
   });
+  const pageCmp = e=>{
+    const c = e.target.closest("[data-cmp]"); if(c){ e.stopPropagation(); cmpToggle(c.dataset.cmp); return; }
+    const rm = e.target.closest("[data-cmprm]"); if(rm){ SCR_CMP = SCR_CMP.filter(x=>x!==rm.dataset.cmprm); renderCmp(); return; }
+    if(e.target.closest("[data-cmpclear]")){ SCR_CMP = []; SCR_CMP_OPEN = false; renderCmp(); return; }
+    if(e.target.closest("[data-cmpgo]")){ SCR_CMP_OPEN = true; renderCmp(); document.getElementById("scrCmpSec").scrollIntoView({block:"start", behavior:"smooth"}); return; }
+    if(e.target.closest("[data-cmpclose]")){ SCR_CMP_OPEN = false; renderCmp(); return; }
+    const add = e.target.closest("#scrCmpSec [data-addc]"); if(add){ addToPortfolio(scrTarget().id, add.dataset.addc); renderScrResults(); renderCmp(); return; }
+  };
+  document.getElementById("scrResults").addEventListener("click", pageCmp, true);
+  document.getElementById("scrCmpSec").addEventListener("click", pageCmp);
+  document.getElementById("cmpBar").addEventListener("click", pageCmp);
+  document.getElementById("cmpBar").addEventListener("change", e=>{ if(e.target.id==="cmpTicker"){ const v = e.target.value.trim(); e.target.value = ""; if(v) cmpToggle(v, true); } });
+  document.getElementById("cmpBar").addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.id==="cmpTicker"){ e.preventDefault(); e.target.blur(); } });
   const res = document.getElementById("scrResults");
   res.addEventListener("click", e=>{
     const th = e.target.closest("th[data-sk]");
