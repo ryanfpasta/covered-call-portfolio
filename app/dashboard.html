@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-21T13:22:31Z">
+<meta name="ccp-build" content="2026-12-21T15:27:10Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -972,6 +972,15 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .cmp td.win::after{content:"✓";color:var(--green);font-weight:700;margin-left:6px;display:inline}.cmp td.win small{display:block}
 .cmp td small{display:block;color:var(--ink-3);font-weight:400}
 .cmp .dbars{width:100%;height:74px}
+.cmp-glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.cmp-g{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.cmp-g span{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.cmp-g b{font-size:20px;letter-spacing:.03em}
+.cmp-g.lead b{color:var(--green)}
+.cmp-g small{font-size:12px;color:var(--ink-3)}
+.cmp td:first-child small{display:block;font-size:11.5px;line-height:1.35;margin-top:2px;color:var(--ink-3)}
+.cmp tr.sec td small{display:none}
+.cmpbar .cmp-help{font-size:12px;color:var(--ink-2)}
 .cmp-note{font-size:12px;color:var(--ink-3);margin:10px 20px 14px}
 .addc{padding:5px 11px}
 .scr-table tbody tr.open{background:color-mix(in srgb,var(--brass) 6%,transparent)}
@@ -999,11 +1008,15 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .scr-method{font-size:12.5px;color:var(--ink-3);line-height:1.6;margin:16px 2px 0;max-width:880px}
 .scr-method b{color:var(--ink-2)}
 @media (max-width:1180px){ .scr-filters{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:1100px){ .scr-hide-md{display:none} }
-@media (max-width:900px){ .scr-hide-sm{display:none} .scr-table .tkname div{max-width:140px} }
+/* Candidates: wider than the page column, every column kept, scrollbar above and below */
+#scrResSec .scr-wide{position:relative;left:50%;width:min(1560px,calc(100vw - 64px));transform:translateX(-50%)}
+.scr-scroll{overflow-x:auto;overflow-y:hidden}
+.scr-scroll-top{height:16px;margin-bottom:6px}
+.scr-scroll-top > div{height:1px}
+.scr-table{min-width:980px}
+@media (max-width:900px){ .scr-table .tkname div{max-width:140px} #scrResSec .scr-wide{width:calc(100vw - 32px)} }
 @media (max-width:760px){
   .scr-filters{grid-template-columns:1fr}
-  .scr-hide-xs{display:none}
   .sd{grid-template-columns:1fr}
   .scr-table .rk{display:none}
   .scr-table .tkcell{gap:8px}
@@ -2131,6 +2144,16 @@ function holdRow(x, sub){
   const pad = sub ? ' style="padding-left:22px"' : "";
   return `<dt${pad}>${esc(x[1])}${x[0]?` <span style="color:var(--ink-3)">${esc(x[0])}</span>`:""}</dt><dd>${fmt.pct(x[2],2)}</dd>`;
 }
+/* dollar-cost average: total cost of every purchase divided by every share bought, so cheaper and dearer buys are weighted by size */
+function avgFoot(lots, cc, perUnit, many){
+  const priced = lots.filter(l=>l.price!=null);
+  if(!priced.length) return "";
+  const sh = priced.reduce((t,l)=>t+l.shares,0), cost = priced.reduce((t,l)=>t+l.shares*l.price*cc,0);
+  if(!sh) return "";
+  const val = sh*perUnit, gain = val-cost, partial = priced.length<lots.length;
+  const lab = many ? `Average of ${priced.length} purchases${partial?" with a price":""}` : "Average cost per share";
+  return `<tfoot><tr><td style="padding-left:20px"><b>${lab}</b></td><td class="num"><b>${sh.toLocaleString("en-CA")}</b></td><td class="num"><b>${fmt.money(cost/sh,4)}</b></td><td class="num"><b>${fmt.money(cost,2)}</b></td><td class="num"><b>${fmt.money(val,2)}</b></td><td class="num ${gainCls(gain)}" style="padding-right:20px"><b>${signMoney(gain,2)}</b></td></tr></tfoot>`;
+}
 /* the investor's own record for one holding: each purchase, and each payment received on the shares owned at the time */
 function positionHistory(h){
   const f = h.fund; if(P.mode!=="shares" || !h.shares) return "";
@@ -2149,7 +2172,7 @@ function positionHistory(h){
   return `<section class="section rise"><div class="section-head"><div><span class="eyebrow">Your position</span><h2 style="margin-top:6px">Purchases and payments received</h2>
     <p>${many?`${lots.length} purchases. `:""}Each payment counts only the shares you owned before it went ex-dividend.${many?"":` <button class="linkbtn" data-edit>Add another purchase</button>`}</p></div>${many?`<button class="btn" data-edit>Edit purchases</button>`:""}</div>
     <div class="card table-card" style="overflow-x:auto"><table class="taxtable" style="margin:0"><thead><tr><th style="padding-left:20px">Bought</th><th>Shares</th><th>Price</th><th>Cost</th><th>Value now</th><th style="padding-right:20px">Gain/loss</th></tr></thead>
-      <tbody>${lots.map(lrow).join("")}</tbody></table></div>
+      <tbody>${lots.map(lrow).join("")}</tbody>${avgFoot(lots, cc, perUnit, many)}</table></div>
     <div class="card table-card" style="overflow-x:auto;margin-top:14px"><table class="taxtable" style="margin:0"><thead><tr><th style="padding-left:20px">Paid</th><th>Ex-dividend</th><th>Per share</th><th>Shares earning</th><th style="padding-right:20px">Received (${DISP()})</th></tr></thead>
       <tbody>${pays.slice(0,24).map(prow).join("")||`<tr><td colspan="5" style="padding:14px 20px" class="dim">No payments since your first purchase.</td></tr>`}</tbody>
       ${got.length?`<tfoot><tr><td style="padding-left:20px"><b>Received to date</b></td><td></td><td></td><td></td><td class="num" style="padding-right:20px"><b>${fmt.money(total,2)}</b></td></tr></tfoot>`:""}</table></div>
@@ -4856,17 +4879,33 @@ function cmpTable(){
         if(!o) return "<span class='dim'>No holdings data</span>"; if(!o.havePortfolio) return "<span class='dim'>Nothing to compare with</span>";
         return o.names.length ? `${pct1(o.pct)} of the fund<small>${o.names.map(esc).join(", ")}</small>` : "None"; }, "low")},
   ];
-  let wA = 0, wB = 0, nm = 0;
+  const hints = [["Steadiness score","Out of 100. Higher means payouts held steady and the price stayed near its highs."],
+    ["Income per $10,000","What $10,000 invested would pay in a year at the current yield."],
+    ["Payout change","How this year’s payments compare with last year’s."],
+    ["Cuts of more than","Times a payment fell by more than this in the last 12 months."],
+    ["Payment variation","How much payments bounce around. Lower is steadier."],
+    ["Below its 52-week high","How far the price sits under its best level of the year."],
+    ["52-week price swing","Gap between the year’s high and low. Smaller is calmer."],
+    ["Coverage","Share of the fund’s holdings that have call options sold against them."],
+    ["Moneyness","Where the call strikes sit against the current price."],
+    ["MER","Yearly fee taken from the fund. Lower is better."],
+    ["Same top holdings","How much of this fund’s top holdings you already own through your other funds."]];
+  const hintOf = l => { const h = hints.find(x=>String(l).startsWith(x[0])); return h ? `<small>${h[1]}</small>` : ""; };
+  let wA = 0, wB = 0, nm = 0, cur = null; const secs = [];
   const body = rows.map(r=>{
-    if(r.sec) return `<tr class="sec"><td colspan="3">${r.sec}</td></tr>`;
+    if(r.sec){ cur = {name:r.sec, a:0, b:0}; secs.push(cur); return `<tr class="sec"><td colspan="3">${r.sec}</td></tr>`; }
     const a = r.g(A), b = r.g(B); let ca = "", cb = "";
-    if(r.better && isNum(a) && isNum(b) && Math.abs(a-b) > 1e-9){ nm++; const aw = r.better==="high" ? a>b : a<b; if(aw){ ca = "win"; wA++; } else { cb = "win"; wB++; } }
-    return `<tr><td>${r.l}</td><td class="${ca}">${r.fm(A)}</td><td class="${cb}">${r.fm(B)}</td></tr>`;
+    if(r.better && isNum(a) && isNum(b) && Math.abs(a-b) > 1e-9){ nm++; const aw = r.better==="high" ? a>b : a<b; if(aw){ ca = "win"; wA++; cur.a++; } else { cb = "win"; wB++; cur.b++; } }
+    return `<tr><td>${r.l}${hintOf(r.l)}</td><td class="${ca}">${r.fm(A)}</td><td class="${cb}">${r.fm(B)}</td></tr>`;
   }).join("");
   const verdict = nm ? (wA===wB ? `${esc(A.f.ticker)} and ${esc(B.f.ticker)} are level: each is ahead on ${wA} of ${nm} measures.`
       : `${esc((wA>wB?A:B).f.ticker)} is ahead on ${Math.max(wA,wB)} of ${nm} measures, ${esc((wA>wB?B:A).f.ticker)} on ${Math.min(wA,wB)}.`) : "";
+  const glance = secs.filter(x=>x.a+x.b>0).map(x=>{
+    const lead = x.a===x.b ? "Level" : esc((x.a>x.b?A:B).f.ticker), line = x.a===x.b ? `${x.a} each` : `${Math.max(x.a,x.b)} to ${Math.min(x.a,x.b)}`;
+    return `<div class="cmp-g${x.a===x.b?"":" lead"}"><span>${x.name}</span><b>${lead}</b><small>${line}</small></div>`; }).join("");
   const head = r => `<th scope="col">${esc(r.f.ticker)}${ccyTag(r.f)}<div>${esc(r.f.name)}</div><button class="btn sm" style="margin-top:6px" data-chart="${esc(r.f.ticker)}">Price chart</button></th>`;
-  return `${verdict?`<p class="cmp-verdict">${verdict} A ✓ marks the better figure on that line; it does not say which fund is right for you.</p>`:""}
+  return `${verdict?`<p class="cmp-verdict"><b>${verdict}</b> A green ✓ marks the better figure on a line. It doesn’t say which fund is right for you.</p>`:""}
+    ${glance?`<div class="cmp-glance" aria-label="Who leads in each area">${glance}</div>`:""}
     <div class="card table-card" style="overflow-x:auto"><table class="cmp"><thead><tr><th scope="col"></th>${head(A)}${head(B)}</tr></thead><tbody>${body}
       <tr class="sec"><td colspan="3">Distributions, last 12 months</td></tr>
       <tr><td></td><td>${distBars(A.s)}</td><td>${distBars(B.s)}</td></tr></tbody></table>
@@ -4881,10 +4920,16 @@ function renderCmp(){
   if(SCR_CMP_OPEN) sec.querySelector("#scrCmpBody").innerHTML = cmpTable();
   bar.hidden = SCR_CMP.length===0;
   bar.innerHTML = `<span>Compare</span>${SCR_CMP.map(t=>`<span class="chip">${esc(t)}<button type="button" data-cmprm="${esc(t)}" aria-label="Remove ${esc(t)} from the comparison">✕</button></span>`).join("")}
-    ${SCR_CMP.length<2?`<input id="cmpTicker" list="cmpList" placeholder="Add a fund by ticker" aria-label="Add a fund to compare by ticker" autocomplete="off"><datalist id="cmpList">${CATALOG.map(f=>`<option value="${esc(f.ticker)}">`).join("")}</datalist><small class="dim">or tap Compare on a row</small>`
+    ${SCR_CMP.length<2?`<input id="cmpTicker" list="cmpList" placeholder="Add a fund by ticker" aria-label="Add a fund to compare by ticker" autocomplete="off"><datalist id="cmpList">${CATALOG.map(f=>`<option value="${esc(f.ticker)}">`).join("")}</datalist><small class="cmp-help">${SCR_CMP.length?`Now pick a second fund: tap \u201cvs ${esc(SCR_CMP[0])}\u201d on any row, or type its ticker.`:""}</small>`
       : `<button class="btn sm primary" data-cmpgo>${SCR_CMP_OPEN?"Refresh":"Compare side by side"}</button>`}
     <button class="btn sm" data-cmpclear>Clear</button>`;
-  document.querySelectorAll("#scrResults [data-cmp]").forEach(b=>{ const on = SCR_CMP.includes(b.dataset.cmp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  cmpMark();
+}
+/* row buttons say what a tap will do: Compare, pair with the fund already chosen, or take it back */
+function cmpMark(){
+  document.querySelectorAll("#scrResults [data-cmp]").forEach(b=>{ const t = b.dataset.cmp, on = SCR_CMP.includes(t); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
+    b.textContent = on ? "\u2713 Chosen" : SCR_CMP.length===1 ? "vs "+SCR_CMP[0] : "Compare";
+    b.title = on ? `Tap to take ${t} out of the comparison` : SCR_CMP.length===1 ? `Compare ${t} with ${SCR_CMP[0]}` : `Pick ${t}, then pick a second fund to compare it with`; });
 }
 function cmpToggle(t, force){
   t = String(t).toUpperCase(); if(!byTicker.has(t)){ toast(`${t} isn’t in the fund list`); return; }
@@ -4917,12 +4962,16 @@ function renderScreener(){
         <label>Sort by <select id="scrSort">${SCR_SORTS.map(s=>`<option value="${s.k}" ${SCR.sort===s.k?"selected":""}>${s.l}</option>`).join("")}</select></label>
         <label>Add to <select id="scrTarget">${STATE.portfolios.map(p=>`<option value="${esc(p.id)}" ${p.id===scrTarget().id?"selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
       </div></div>
-    <div class="card table-card rise" style="overflow-x:auto"><div id="scrResults"></div></div>
+    <div class="scr-wide">
+      <div class="scr-scroll scr-scroll-top" id="scrTop" aria-hidden="true"><div></div></div>
+      <div class="card table-card rise scr-scroll" id="scrBody"><div id="scrResults"></div></div>
+    </div>
     <p class="scr-method"><b>How the steadiness score works.</b> Up to 35 points if no distribution was cut in the last 12 months (18 for one cut), 15 for the payout trend (full marks at +10% or better), 10 for payments of similar size, 20 for a price close to its 52-week high and 20 for a narrow 52-week range. Payments over 1.5 times the usual amount are treated as special distributions and don’t count as cuts. Funds with less than a year of history are marked * and scored 10% lower. The snapshot has no daily price history, so price stability is judged from the 52-week high and low only. Data as of ${fmt.date(DATA.asOf)}.</p>
   </section>
   <div class="cmpbar" id="cmpBar" role="region" aria-label="Compare two funds" hidden></div>`;
   renderScrResults();
   wireScreener();
+  wireScrScroll();
   renderCmp();
   if(!quiet) window.scrollTo({top:0,behavior:"auto"});
 }
@@ -4957,6 +5006,22 @@ function renderScrResults(){
         <td class="num"><button class="btn sm chartb" data-chart="${t}" title="Quick look: ${t} price chart" aria-label="Price chart of ${t}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg></button><button class="btn sm cmpb" data-cmp="${t}" aria-pressed="${SCR_CMP.includes(f.ticker)}" title="Compare ${t} with another fund">Compare</button>${r.held?`<span class="held-tag">In ${esc(tgt.name.length>14?"portfolio":tgt.name)}</span>`:`<button class="btn sm addc" data-addc="${t}" aria-label="Add ${t} to ${esc(tgt.name)}">+<span class="lbl"> Add</span></button>`}</td></tr>
       ${open?`<tr class="scr-detail"><td colspan="9">${scrDetail(r)}</td></tr>`:""}`; }).join("")}</tbody></table>
     ${rows.length>scrShown?`<button class="more" id="scrMore">Show ${Math.min(40, rows.length-scrShown)} more of ${rows.length-scrShown} remaining</button>`:""}`;
+  cmpMark();
+}
+/* Keeps the scrollbar above the Candidates table in step with the one below it */
+function wireScrScroll(){
+  const top = document.getElementById("scrTop"), body = document.getElementById("scrBody");
+  if(!top || !body) return;
+  const size = () => {
+    const t = body.querySelector("table");
+    top.firstElementChild.style.width = (t ? t.scrollWidth : body.scrollWidth) + "px";
+    top.style.display = body.scrollWidth > body.clientWidth + 1 ? "" : "none";
+  };
+  top.addEventListener("scroll", () => { if(body.scrollLeft !== top.scrollLeft) body.scrollLeft = top.scrollLeft; });
+  body.addEventListener("scroll", () => { if(top.scrollLeft !== body.scrollLeft) top.scrollLeft = body.scrollLeft; });
+  if(window.ResizeObserver){ const ro = new ResizeObserver(size); ro.observe(body); ro.observe(document.getElementById("scrResults")); }
+  window.addEventListener("resize", size);
+  size();
 }
 function scrChanged(){ SCR.preset = ""; saveScr(); document.getElementById("scrPresets").innerHTML = scrPresetsHtml(); scrShown = 40; renderScrResults(); }
 function addToPortfolio(pid, t){
