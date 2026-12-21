@@ -799,6 +799,20 @@ sup.oneoff{font-size:.65em;color:var(--brass);margin-left:2px;cursor:help;font-w
 .hrow .bd input{width:auto;padding:1px 4px;font-size:11px;text-align:left;color:var(--ink-2);background:transparent;border:1px solid transparent;border-radius:6px;color-scheme:light dark}
 .hrow .bd input:hover,.hrow .bd input:focus{border-color:var(--rule)}
 .hrow .bd.dflt input{color:var(--ink-3)}
+.hrow .lotbar{grid-column:2/-1;margin-top:-4px}
+.hrow .lotbar button{all:unset;cursor:pointer;font-size:11.5px;color:var(--brass);letter-spacing:.02em}
+.hrow .lotbar button:hover{text-decoration:underline}.hrow .lotbar button:focus-visible{outline:2px solid var(--brass)}
+.lots{grid-column:2/-1;background:var(--bg-deep);border-radius:10px;padding:10px 12px;font-size:12px}
+.lots h4{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.lots .lr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,.9fr) 28px;gap:6px;align-items:center;padding:3px 0}
+.lots .lr.hd{font-size:10.5px;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+.lots .lr.hd span:not(:first-child){text-align:right}
+.lots .lr input{width:100%;font:inherit;font-size:12px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:7px;padding:4px 6px;color-scheme:light dark}
+.lots .lr input[type=date]{text-align:left}.lots .lr input.auto{font-style:italic}
+.lots .lr .amt{text-align:right}
+.lots .lsum{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px solid var(--rule);color:var(--ink-2)}
+.lots .ladd{margin-top:6px;padding-top:6px;border-top:1px dashed var(--rule)}
+.lots .ladd .btn{justify-self:end;font-size:11.5px;padding:4px 10px}
 .hl-head .shrt{display:none}
 @media (max-width:760px){ .hl-head .lg{display:none} .hl-head .shrt{display:inline} }
 /* positions & tax */
@@ -1422,6 +1436,19 @@ const TAX_CATS = [
 ];
 const posNum = v => { const n = typeof v==="string" ? parseFloat(v.replace(/[$,\s]/g,"")) : v; return isNum(n) && n>0 ? n : null; };
 function freeSlot(list){ const used = new Set(list.map(h=>h.c).filter(c=>c!=null)); for(let k=0;k<NSLOTS;k++) if(!used.has(k)) return k; return null; }
+/* Purchases ("lots"): holding.lots = [{id, date, shares, price, auto?, note?}], price = cost per share in the holding's
+   cost currency. When a holding has lots its shares, book cost, cost per share and Bought date are derived from them
+   (oldest date = Bought; book cost only when every lot has a price), and income counts each lot only from its own date. */
+const newLotId = () => "l" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+function syncLots(h){
+  if(!h.lots || !h.lots.length) return h;
+  h.lots.sort((a,b)=>a.date<b.date ? -1 : a.date>b.date ? 1 : 0);
+  const sh = h.lots.reduce((s,l)=>s+l.shares,0), priced = h.lots.every(l=>l.price!=null);
+  h.shares = Math.round(sh*1e6)/1e6; h.buyDate = h.lots[0].date; h.cpsAuto = false; delete h.cpsAuto;
+  if(priced){ h.bookCost = Math.round(h.lots.reduce((s,l)=>s+l.shares*l.price,0)*100)/100; h.cps = null; }
+  else { h.bookCost = null; h.cps = null; }
+  return h;
+}
 function normalizeHoldings(list){
   // accepts [{ticker, shares?, bookCost?, c?}] or ["TICKER", ...]; dedupes, keeps order, assigns colour slots
   const out = [], seen = new Set();
@@ -1434,6 +1461,13 @@ function normalizeHoldings(list){
     if(x && x.costCcy==="USD") r.costCcy = "USD";   // book cost / cost per share typed in USD (absent = CAD)
     if(x && x.cpsAuto && r.cps!=null) r.cpsAuto = true;
     if(x && /^\d{4}-\d\d-\d\d$/.test(x.buyDate||"")) r.buyDate = x.buyDate;   // purchase date the investor picked   // cost per share was filled in with the price on that day, not typed
+    if(x && Array.isArray(x.lots)){   // dated purchases: shares, book cost and Bought date are then worked out from them
+      const ids = new Set();
+      r.lots = x.lots.map(l=>{ const d = l && /^\d{4}-\d\d-\d\d$/.test(l.date||"") ? l.date : null, s = posNum(l && l.shares); if(!d || !s) return null;
+        let id = String((l && l.id) || ""); if(!id || ids.has(id)) id = newLotId(); ids.add(id);
+        const o = {id, date:d, shares:s, price:posNum(l.price)}; if(l.auto && o.price!=null) o.auto = true; if(l.note) o.note = String(l.note).slice(0,80); return o; }).filter(Boolean);
+      if(r.lots.length) syncLots(r); else delete r.lots;
+    }
     out.push(r);
   });
   const used = new Set();
@@ -1685,11 +1719,15 @@ const NOTIONAL = 10000;
 /* a payment belongs to the investor only if they owned the fund before it went ex-dividend. Applies when real share
    counts are entered; the $10,000 illustration has no purchase, so it counts every payment. Without an ex-date the
    pay date less the fund's usual lag stands in for it. */
-const ownedForPayment = (f, d) => {
-  const b = isNum(f.shares) && f.shares>0 ? f.buyDate : ""; if(!b) return true;
-  const ex = d.exDate || new Date(Date.parse(d.payDate+"T00:00:00Z") - (isNum(f.payLag) && f.payLag>=0 ? f.payLag : 7)*864e5).toISOString().slice(0,10);
-  return ex >= b;
+const exOf = (f, d) => d.exDate || new Date(Date.parse(d.payDate+"T00:00:00Z") - (isNum(f.payLag) && f.payLag>=0 ? f.payLag : 7)*864e5).toISOString().slice(0,10);
+/* units that earn a payment going ex on `ex`: with dated purchases, the lots bought before that day (a buy on the ex-date itself misses the payment); else all
+   `units` from the Bought date on. */
+const unitsOnEx = (f, ex, units) => {
+  if(!(isNum(f.shares) && f.shares>0)) return units;
+  if(Array.isArray(f.lots) && f.lots.length) return f.lots.reduce((s,l)=> ex > l.date ? s+l.shares : s, 0);
+  return f.buyDate && ex <= f.buyDate ? 0 : units;
 };
+const unitsForPayment = (f, d, units) => unitsOnEx(f, exOf(f, d), units);
 function computePortfolio(funds){
   // Market-value mode as soon as ANY holding has a share count; holdings
   // still missing shares then count for nothing and are listed in `needShares`.
@@ -1730,17 +1768,17 @@ function computePortfolio(funds){
   const rank = {paid:0, declared:1, est:2};
   const byMonth = new Map();
   holdings.forEach(h=> h.fund.distributions.forEach(d=>{
-    if(!ownedForPayment(h.fund, d)) return;   // paid before the purchase date
+    const u = unitsForPayment(h.fund, d, h.units); if(!u) return;   // went ex before any purchase
     const key = d.payDate.slice(0,7);
     if(!byMonth.has(key)) byMonth.set(key,{month:key,total:0,parts:{},status:"paid"});
-    const m = byMonth.get(key), amt = d.amount * h.fx * h.units;
+    const m = byMonth.get(key), amt = d.amount * h.fx * u;
     m.total += amt; m.parts[h.fund.ticker]=(m.parts[h.fund.ticker]||0)+amt;
     if(rank[d.status] > rank[m.status]) m.status = d.status;
   }));
   const history = [...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month));
   const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   let ttmPaid = 0;
-  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo && ownedForPayment(h.fund, d)) ttmPaid += d.amount*h.fx*h.units; }));
+  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += d.amount*h.fx*unitsForPayment(h.fund, d, h.units); }));
 
   const mix = {ATM:0, OTM:0, Active:0, Undisclosed:0};
   funds.forEach((f,i)=>{ const p=f.moneynessOtmPct;
@@ -1818,7 +1856,7 @@ function rebuild(){
   FUNDS = HOLDINGS.map(h=>{
     const f = byTicker.get(h.ticker);
     if(!f){ MISSING.push(h.ticker); return null; }
-    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, _c:h.c};
+    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c};
   }).filter(Boolean);
   P = computePortfolio(FUNDS);
   document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${DISP()}${P.hasUSD?` · USD/CAD ${FX.toFixed(4)}`:""}`;
@@ -2065,6 +2103,30 @@ function portfolioSentence(){
 function holdRow(x, sub){
   const pad = sub ? ' style="padding-left:22px"' : "";
   return `<dt${pad}>${esc(x[1])}${x[0]?` <span style="color:var(--ink-3)">${esc(x[0])}</span>`:""}</dt><dd>${fmt.pct(x[2],2)}</dd>`;
+}
+/* the investor's own record for one holding: each purchase, and each payment received on the shares owned at the time */
+function positionHistory(h){
+  const f = h.fund; if(P.mode!=="shares" || !h.shares) return "";
+  const cc = toD(f.costCcy||"CAD"), perUnit = h.units ? h.value/h.units : 0;
+  const lots = Array.isArray(f.lots) && f.lots.length ? f.lots : [{date:f.buyDate||"", shares:h.shares, price:h.bookCost!=null?h.bookCost/h.shares/toD(f.costCcy||"CAD"):null}];
+  const many = lots.length>1;
+  const lrow = l => { const cost = l.price!=null ? l.shares*l.price*cc : null, val = l.shares*perUnit;
+    return `<tr><td style="padding-left:20px">${l.date?esc(fmt.date(l.date)):"<span class='dim'>no date</span>"}</td><td class="num">${l.shares.toLocaleString("en-CA")}</td>
+      <td class="num">${l.price!=null?fmt.money(l.price*cc,4):"—"}</td><td class="num">${cost!=null?fmt.money(cost,2):"—"}</td><td class="num">${fmt.money(val,2)}</td>
+      <td class="num ${gainCls(cost!=null?val-cost:null)}" style="padding-right:20px">${cost!=null?signMoney(val-cost,2):"—"}</td></tr>`; };
+  const pays = (f.distributions||[]).filter(d=>d.status==="paid" || d.status==="declared").map(d=>({d, u:unitsForPayment(f, d, h.units)})).filter(x=>x.u>0)
+    .sort((a,b)=>b.d.payDate.localeCompare(a.d.payDate));
+  const got = pays.filter(x=>x.d.status==="paid"), total = got.reduce((t,x)=>t+x.d.amount*h.fx*x.u,0);
+  const prow = x => `<tr><td style="padding-left:20px">${esc(fmt.date(x.d.payDate))}${x.d.status==="declared"?" <small class='dim'>declared</small>":""}</td><td class="num">${esc(fmt.date(exOf(f, x.d)))}${x.d.exDate?"":" <small class='dim' title='This fund has not published an ex-date, so it is estimated from the pay date'>est.</small>"}</td><td class="num">${fmt.money(x.d.amount*h.fx,4)}</td>
+      <td class="num">${x.u.toLocaleString("en-CA")}${x.u!==h.units?` <small class="dim" title="Only the shares bought before this payment went ex-dividend">of ${h.units.toLocaleString("en-CA")}</small>`:""}</td><td class="num" style="padding-right:20px">${fmt.money(x.d.amount*h.fx*x.u,2)}</td></tr>`;
+  return `<section class="section rise"><div class="section-head"><div><span class="eyebrow">Your position</span><h2 style="margin-top:6px">Purchases and payments received</h2>
+    <p>${many?`${lots.length} purchases. `:""}Each payment counts only the shares you owned before it went ex-dividend.${many?"":` <button class="linkbtn" data-edit>Add another purchase</button>`}</p></div>${many?`<button class="btn" data-edit>Edit purchases</button>`:""}</div>
+    <div class="card table-card" style="overflow-x:auto"><table class="taxtable" style="margin:0"><thead><tr><th style="padding-left:20px">Bought</th><th>Shares</th><th>Price</th><th>Cost</th><th>Value now</th><th style="padding-right:20px">Gain/loss</th></tr></thead>
+      <tbody>${lots.map(lrow).join("")}</tbody></table></div>
+    <div class="card table-card" style="overflow-x:auto;margin-top:14px"><table class="taxtable" style="margin:0"><thead><tr><th style="padding-left:20px">Paid</th><th>Ex-dividend</th><th>Per share</th><th>Shares earning</th><th style="padding-right:20px">Received (${DISP()})</th></tr></thead>
+      <tbody>${pays.slice(0,24).map(prow).join("")||`<tr><td colspan="5" style="padding:14px 20px" class="dim">No payments since your first purchase.</td></tr>`}</tbody>
+      ${got.length?`<tfoot><tr><td style="padding-left:20px"><b>Received to date</b></td><td></td><td></td><td></td><td class="num" style="padding-right:20px"><b>${fmt.money(total,2)}</b></td></tr></tfoot>`:""}</table></div>
+    ${pays.length>24?`<p class="note-line">Showing the latest 24 of ${pays.length} payments.</p>`:""}</section>`;
 }
 function holdingsSection(f, host){
   const list = f.holdings||[]; if(!list.length) return "";
@@ -2507,7 +2569,7 @@ function breadcrumb(items, extra=""){
   return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><div class="bc-left">${back}<ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol></div>${extra}</div></nav>`;
 }
 const BC_ROOT = {label:"Portfolios", href:"#/portfolios"};
-function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, _c:h.c} : null; }).filter(Boolean); }
+function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c} : null; }).filter(Boolean); }
 function renderPortfolios(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
@@ -2963,6 +3025,7 @@ async function applyBroker(groups){
     port.holdings = normalizeHoldings(g.items.map(x=>{
       const was = old.get(x.key) || {}, cps = x.costed===x.shares && x.cost>0 ? Math.round(x.cost/x.shares*1e4)/1e4 : null;
       // a file without costs doesn't wipe costs already entered for an unchanged position
+      if(was.lots && was.shares===x.shares) return {...was};   // same share count: keep the purchase history
       if(!cps && g.broker==="file" && was.shares===x.shares) return {...was};
       return {ticker:x.key, shares:x.shares, cps, bookCost: cps ? cents(cps*x.shares) : null, costCcy: x.p.currency==="USD" ? "USD" : undefined, buyDate:was.buyDate, c:was.c};
     }));
@@ -3037,6 +3100,7 @@ function renderHowto(){
       <li><b>Quickest:</b> bring your holdings in from your broker, below.</li>
       <li><b>Add your funds.</b> On <a href="#/">Portfolio</a>, use <b>Add funds</b> or <b>Add or remove funds</b> and search by ticker or name.</li>
       <li><b>Enter your shares.</b> Add share counts and book cost so the figures show your own money, not a $10,000 example.</li>
+      <li><b>Track each purchase.</b> Bought more shares later, at a different price? In Edit portfolio, open <b>Purchases</b> under the holding and add each buy with its date, shares and price. Your dividends then count only the shares you owned before each payment’s <b>ex-dividend date</b>, so a payment is larger once your extra shares qualify. Each holding’s page lists every payment you received and how many shares earned it. Buying on the ex-dividend date itself misses that payment.</li>
       <li><b>Add fixed income.</b> Mortgages, loans and GICs go on the <a href="#/private">Fixed income</a> page.</li>
       <li><b>Keep accounts apart.</b> Make a portfolio for each account on <a href="#/portfolios">All portfolios</a>.</li>
     </ol></div>
@@ -3169,8 +3233,7 @@ function calEvents(){
   const R = calRange(), out = [];
   P.holdings.forEach(h=>{
     const f = h.fund, ds = f.distributions || []; if(!h.units || !ds.length) return;
-    // a payment counts only if the holding was bought before it went ex-dividend (no Bought date: all of them)
-    const bought = isNum(f.shares) && f.shares>0 ? (f.buyDate || "") : "";   // the illustration has no purchase
+    // a payment counts only for shares bought before it went ex-dividend (no Bought date: all of them)
     // days from ex-date to pay date: the fund's own, else the median of its record, else a week
     const lags = ds.filter(d=>d.exDate && d.payDate && !d.payEst).map(d=>Math.round((Date.parse(d.payDate)-Date.parse(d.exDate))/864e5)).filter(n=>n>=0 && n<120).sort((a,b)=>a-b);
     const lag = isNum(f.payLag) && f.payLag>=0 ? f.payLag : lags.length ? lags[lags.length>>1] : 7;
@@ -3178,8 +3241,8 @@ function calEvents(){
       let exD = ex, exEst = !ex;
       if(!exD){ exD = dayAdd(pay, -lag);   // estimated: roll back off weekends and market holidays (ex-dates fall on trading days)
         for(let g=0; g<7; g++){ const wd = new Date(exD+"T12:00:00Z").getUTCDay(); if(wd && wd<6 && !/-(12-25|12-26|01-01)$/.test(exD)) break; exD = dayAdd(exD, -1); } }
-      if(bought && exD < bought) return;
-      const base = {h, t:f.ticker, pay, ex:exD, exEst, ps:ps*h.fx, amt:ps*h.fx*h.units, st, payEst:!!est};
+      const u = unitsOnEx(f, exD, h.units); if(!u) return;
+      const base = {h, t:f.ticker, pay, ex:exD, exEst, ps:ps*h.fx, u, amt:ps*h.fx*u, st, payEst:!!est};
       if(pay>=R.start && pay<=R.end) out.push({...base, kind:"pay", date:pay});
       if(exD>=R.start && exD<=R.end) out.push({...base, kind:"ex", date:exD});
     };
@@ -3209,7 +3272,7 @@ function calEvents(){
 function calendarSection(per){
   return `<section class="section" id="calSec">
     <div class="section-head"><div><span class="eyebrow">Distribution calendar</span><h2 style="margin-top:6px">When your distributions arrive</h2>
-      <p>Pay dates and ex-dividend dates, ${per}, in ${DISP()}. Two years back and six months ahead, counting each holding from its Bought date; months not yet declared are estimated from each fund’s pay schedule.${privatesOf(activePortfolio()).length?" Fixed income interest in this portfolio is included, on the dates its payment schedule gives.":""} To receive a payment, own the fund before its ex-dividend date.</p></div>
+      <p>Pay dates and ex-dividend dates, ${per}, in ${DISP()}. Two years back and six months ahead, counting only the shares you owned before each ex-dividend date (see Purchases in Edit portfolio); months not yet declared are estimated from each fund’s pay schedule.${privatesOf(activePortfolio()).length?" Fixed income interest in this portfolio is included, on the dates its payment schedule gives.":""} To receive a payment, own the fund before its ex-dividend date.</p></div>
       <div class="cal-key"><span><i></i>Paid</span><span><i class="d"></i>Declared</span><span><i class="e"></i>Estimate</span><span><i class="x"></i>Ex-dividend</span>${privatesOf(activePortfolio()).some(v=>v.maturity)?`<span><i class="m"></i>Maturity (principal)</span>`:""}</div></div>
     <div class="cal-wrap rise" style="animation-delay:.18s" id="calWrap"></div>
   </section>`;
@@ -3229,7 +3292,8 @@ function renderCalendar(){
   const inMonth = ev.filter(e=>e.date.startsWith(k));
   const mats = all.filter(e=>e.kind==="mat");
   const shown = all.filter(e=>e.date.startsWith(k) && (CAL_SHOW==="both" || e.kind===CAL_SHOW || (CAL_SHOW==="pay" && e.kind==="mat")));
-  const buys = P.holdings.filter(h=>h.fund.buyDate && h.fund.buyDate.startsWith(k));
+  const buyDates = h => h.fund.lots && h.fund.lots.length ? h.fund.lots.map(l=>l.date) : h.fund.buyDate ? [h.fund.buyDate] : [];
+  const buys = P.holdings.filter(h=>buyDates(h).some(d=>d.startsWith(k)));
   const wd = i => new Date(2026,10,1+i).toLocaleDateString(loc,{weekday:"short"});   // Nov 1 2026 is a Sunday
   const dLong = iso => new Date(iso+"T12:00:00").toLocaleDateString(loc,{weekday:"short",month:"short",day:"numeric"});
   const stWord = e => e.st==="paid"?"paid":e.st==="declared"?"declared, not yet paid":"estimate";
@@ -3247,7 +3311,7 @@ function renderCalendar(){
   for(let d=1; d<=dim; d++){
     const ds = `${k}-${String(d).padStart(2,"0")}`, w = (first+d-1)%7;
     const pe = CAL_SHOW==="ex" ? [] : inMonth.filter(e=>e.date===ds), xe = CAL_SHOW==="pay" ? [] : exs.filter(e=>e.date===ds), me = CAL_SHOW==="ex" ? [] : mats.filter(e=>e.date===ds);
-    const bt = buys.filter(h=>h.fund.buyDate===ds).map(h=>esc(h.fund.ticker));
+    const bt = buys.filter(h=>buyDates(h).includes(ds)).map(h=>esc(h.fund.ticker));
     let body = "";
       if(pe.length + xe.length + me.length <= CAL_BUSY) body = me.map(chip).join("") + pe.map(chip).join("") + xe.map(chip).join("");
       else {
@@ -3264,7 +3328,7 @@ function renderCalendar(){
   const isCur = k===R.cur, fut = k>R.cur;
   const tot = sum(inMonth), paid = sum(inMonth.filter(e=>e.st==="paid")), toCome = tot - paid;
   const showUnits = P.mode==="shares";
-  const unitTxt = e => showUnits ? `${(+e.h.units).toLocaleString(loc,{maximumFractionDigits:3})} × ${fmtUnit(e.ps.toFixed(6))}` : `${fmtUnit(e.ps.toFixed(6))} a unit`;
+  const unitTxt = e => showUnits ? `${(+(e.u!=null?e.u:e.h.units)).toLocaleString(loc,{maximumFractionDigits:3})} × ${fmtUnit(e.ps.toFixed(6))}` : `${fmtUnit(e.ps.toFixed(6))} a unit`;
   const stLab = {paid:"Paid", declared:"Declared", est:"Estimate"};
   // schedule: grouped by day; a busy day shows its five largest until opened
   const sched = shown;
@@ -3772,6 +3836,8 @@ function renderDetail(ticker){
     </div>
   </section>
 
+  ${!browse?positionHistory(h):""}
+
   ${holdingsSection(f, host)}
 
   <section class="section">
@@ -3958,15 +4024,15 @@ function renderEditor(){
     const f = byTicker.get(h.ticker), cc = h.bookCost!=null||h.cps!=null ? (h.costCcy||"CAD") : HOME();
     return `<li class="hrow ${f?"":"missing"}">
       <span class="sw" style="background:${f?colorOf(h.c):"var(--rule-strong)"}"></span>
-      <div style="min-width:0"><div class="t">${esc(h.ticker)}${f?ccyTag(f):`<span class="flag">Data unavailable</span>`}</div><div class="nm">${f?esc(f.name):"Not in the current catalog; excluded from figures"}</div>${f?`<label class="bd${h.buyDate?"":" dflt"}">Bought <input type="date" data-date="${esc(h.ticker)}" value="${h.buyDate||TODAY}" max="${TODAY}" aria-label="Purchase date of ${esc(h.ticker)}" title="When you bought ${esc(h.ticker)}. The cost per share defaults to that day’s closing price"></label>`:""}</div>
-      <input type="number" min="0" step="any" inputmode="decimal" data-shares="${esc(h.ticker)}" value="${h.shares??""}" placeholder="0" aria-label="Shares of ${esc(h.ticker)}" title="Number of shares (units) you own">
-      <input type="text" inputmode="decimal" data-cps="${esc(h.ticker)}" value="${cpsText(h)}" class="${cpsClass(h)}" placeholder="${h.bookCost==null&&h.cps==null&&priceHome(f)!=null?esc(fmtCps(priceHome(f))):"—"}" aria-label="Cost per share of ${esc(h.ticker)} in ${cc}" title="${cpsTitle(h, cc)}">
-      <input type="text" inputmode="decimal" data-cost="${esc(h.ticker)}" value="${h.bookCost!=null?h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}):""}" placeholder="—" aria-label="Total ${cost()} of ${esc(h.ticker)} in ${cc}" title="Total ${US()?"cost basis":"book cost (adjusted cost base)"} in ${cc}, as shown on your brokerage statement">
+      <div style="min-width:0"><div class="t">${esc(h.ticker)}${f?ccyTag(f):`<span class="flag">Data unavailable</span>`}</div><div class="nm">${f?esc(f.name):"Not in the current catalog; excluded from figures"}</div>${f&&h.lots?`<span class="bd lotsum">First bought ${esc(fmt.date(h.buyDate))}</span>`:f?`<label class="bd${h.buyDate?"":" dflt"}">Bought <input type="date" data-date="${esc(h.ticker)}" value="${h.buyDate||TODAY}" max="${TODAY}" aria-label="Purchase date of ${esc(h.ticker)}" title="When you bought ${esc(h.ticker)}. The cost per share defaults to that day’s closing price"></label>`:""}</div>
+      <input type="number" min="0" step="any" inputmode="decimal" data-shares="${esc(h.ticker)}" ${h.lots?"disabled":""} value="${h.shares??""}" placeholder="0" aria-label="Shares of ${esc(h.ticker)}" title="Number of shares (units) you own">
+      <input type="text" inputmode="decimal" data-cps="${esc(h.ticker)}" ${h.lots?"disabled":""} value="${cpsText(h)}" class="${cpsClass(h)}" placeholder="${h.bookCost==null&&h.cps==null&&priceHome(f)!=null?esc(fmtCps(priceHome(f))):"—"}" aria-label="Cost per share of ${esc(h.ticker)} in ${cc}" title="${cpsTitle(h, cc)}">
+      <input type="text" inputmode="decimal" data-cost="${esc(h.ticker)}" ${h.lots?"disabled":""} value="${h.bookCost!=null?h.bookCost.toLocaleString("en-CA",{maximumFractionDigits:2}):""}" placeholder="—" aria-label="Total ${cost()} of ${esc(h.ticker)} in ${cc}" title="Total ${US()?"cost basis":"book cost (adjusted cost base)"} in ${cc}, as shown on your brokerage statement">
       <div class="acts">
         <button class="ibtn" data-mv="-1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} up" ${i===0?"disabled":""}>${svg("up")}</button>
         <button class="ibtn" data-mv="1" data-t="${esc(h.ticker)}" aria-label="Move ${esc(h.ticker)} down" ${i===n-1?"disabled":""}>${svg("down")}</button>
         <button class="ibtn rm" data-rm="${esc(h.ticker)}" aria-label="Remove ${esc(h.ticker)}">${svg("rm")}</button>
-      </div></li>`; }).join("")
+      </div>${f?lotsBlock(h):""}</li>`; }).join("")
     : `<li class="hl-empty">No holdings yet. Search above to add your first fund.</li>`;
 }
 drQ.addEventListener("input", renderResults);
@@ -4145,6 +4211,83 @@ drList.addEventListener("change", e=>{
   clearTimeout(dateT[t]); dateT[t] = setTimeout(()=>fillFromDate(t), 500);   // typing a date fires a change per digit
 });
 const dateT = {};
+/* ---- purchases (lots) per holding ---- */
+const LOT_OPEN = new Set();
+function lotsBlock(h){
+  const t = esc(h.ticker), open = LOT_OPEN.has(h.ticker), n = h.lots ? h.lots.length : 0;
+  const bar = `<div class="lotbar"><button type="button" data-lots="${t}" aria-expanded="${open}">${open?"▾":"▸"} Purchases${n?` (${n})`:""}${open?"":n?" · history":" · track each buy date and price"}</button></div>`;
+  if(!open) return bar;
+  const cc = h.bookCost!=null || (h.lots||[]).some(l=>l.price!=null) ? (h.costCcy||"CAD") : HOME();
+  const rows = (h.lots||[]).map(l=>`<div class="lr"><input type="date" data-lotf="date" data-t="${t}" data-lid="${esc(l.id)}" value="${l.date}" max="${TODAY}" aria-label="Purchase date">
+      <input type="number" min="0" step="any" inputmode="decimal" data-lotf="shares" data-t="${t}" data-lid="${esc(l.id)}" value="${l.shares}" aria-label="Shares bought">
+      <input type="text" inputmode="decimal" data-lotf="price" data-t="${t}" data-lid="${esc(l.id)}" class="${l.auto?"auto":""}" value="${l.price!=null?fmtCps(l.price):""}" placeholder="…" aria-label="Price per share in ${cc}" title="${l.auto?"Closing price on that date, filled in because none was entered. Type what you paid to replace it.":"Price paid per share in "+cc}">
+      <span class="amt num">${l.price!=null?fmt.money(l.shares*l.price,2):"—"}</span>
+      <button class="ibtn rm" type="button" data-lotrm="${esc(l.id)}" data-t="${t}" aria-label="Remove this purchase">✕</button></div>`).join("");
+  const sh = h.shares||0, avg = h.bookCost!=null && sh ? h.bookCost/sh : null;
+  return bar + `<div class="lots" data-lotpanel="${t}"><h4>Purchases of ${t}</h4>
+    ${n?`<div class="lr hd"><span>Date</span><span>Shares</span><span>Price (${cc})</span><span>Cost</span><span></span></div>${rows}
+    <div class="lsum"><span>${sh.toLocaleString("en-CA")} shares in ${n} purchase${n===1?"":"s"}</span><span>${avg!=null?`Avg cost ${fmtCps(avg)} · Book ${fmt.money(h.bookCost,2)} ${cc}`:"Add a price to every purchase for the average cost"}</span></div>`:`<div class="dim">No purchases yet.</div>`}
+    <div class="ladd"><div class="lr"><input type="date" data-addf="date" value="${TODAY}" max="${TODAY}" aria-label="Date of new purchase"><input type="number" min="0" step="any" inputmode="decimal" data-addf="shares" placeholder="Shares" aria-label="Shares in new purchase"><input type="text" inputmode="decimal" data-addf="price" placeholder="Price (auto)" aria-label="Price per share of new purchase" title="Leave blank to use the closing price on that date"><span></span><span></span></div>
+    <div class="lr" style="grid-template-columns:1fr"><button class="btn sm" type="button" data-lotadd="${t}">Add purchase</button></div></div></div>`;
+}
+function lotsChanged(h, msg){
+  if(h.lots && !h.lots.length){ delete h.lots; h.shares = null; h.bookCost = null; h.cps = null; delete h.costCcy; }
+  else if(h.lots){ syncLots(h); if(h.bookCost!=null){ if(HOME()==="USD") h.costCcy = "USD"; else delete h.costCcy; } }
+  commit(msg||null);
+}
+// closing price on `iso` in the home currency (or today's price); null if unavailable
+async function priceOnDate(f, iso){
+  if(iso >= (DATA.asOf || TODAY) || f.userEntered) return priceHome(f);
+  const nat = nativeCcy(f), home = HOME();
+  const [hist, fxh] = await Promise.all([loadCloses(f.ticker), nat!==home ? loadCloses("USDCAD") : null]);
+  const c = closeOn(hist, iso); if(!c) return null;
+  let k = 1; if(nat!==home){ const r = closeOn(fxh, iso) || closeOn(fxh, c.date); const rate = r ? r.close : FX; k = nat==="USD" ? rate : 1/rate; }
+  return Math.round(c.close*k*1e4)/1e4;
+}
+async function fillLotPrice(t, id){
+  const h = HOLDINGS.find(x=>x.ticker===t), f = byTicker.get(t), l = h && h.lots && h.lots.find(x=>x.id===id); if(!l || !f || l.price!=null) return;
+  const date = l.date, px = await priceOnDate(f, date).catch(()=>null);
+  const cur = HOLDINGS.find(x=>x.ticker===t), l2 = cur && cur.lots && cur.lots.find(x=>x.id===id);
+  if(!l2 || l2.price!=null || l2.date!==date) return;
+  if(px==null){ toast(`No closing price found for ${t} on ${niceDay(date)}. Type the price you paid`); return; }
+  l2.price = px; l2.auto = true; lotsChanged(cur, `${t}: price set to the close on ${niceDay(date)}. Change it if you know what you paid`);
+}
+drList.addEventListener("click", e=>{
+  const tg = e.target.closest("[data-lots]");
+  if(tg){ const t = tg.dataset.lots, h = HOLDINGS.find(x=>x.ticker===t); if(!h) return;
+    if(LOT_OPEN.has(t)) LOT_OPEN.delete(t);
+    else { LOT_OPEN.add(t);
+      if(!h.lots && h.shares){   // an existing position becomes the first purchase
+        const price = h.cps!=null ? h.cps : h.bookCost!=null ? h.bookCost/h.shares : null;
+        h.lots = [{id:newLotId(), date:h.buyDate||TODAY, shares:h.shares, price:price!=null?Math.round(price*1e4)/1e4:null, ...(h.cpsAuto&&price!=null?{auto:true}:{})}];
+        lotsChanged(h); return; } }
+    renderEditor(); return; }
+  const rm = e.target.closest("[data-lotrm]");
+  if(rm){ const h = HOLDINGS.find(x=>x.ticker===rm.dataset.t); if(!h||!h.lots) return;
+    if(h.lots.length===1 && !confirm(`Remove the only purchase of ${h.ticker}? Its shares and cost are cleared.`)) return;
+    h.lots = h.lots.filter(l=>l.id!==rm.dataset.lotrm); lotsChanged(h, "Purchase removed"); return; }
+  const ad = e.target.closest("[data-lotadd]");
+  if(ad){ const t = ad.dataset.lotadd, h = HOLDINGS.find(x=>x.ticker===t); if(!h) return;
+    const box = ad.closest(".lots"), g = k => box.querySelector(`[data-addf="${k}"]`);
+    const date = /^\d{4}-\d\d-\d\d$/.test(g("date").value) ? (g("date").value > TODAY ? TODAY : g("date").value) : null, shares = posNum(g("shares").value), price = posNum(g("price").value);
+    if(!date || !shares){ toast("Enter the purchase date and number of shares"); return; }
+    const lot = {id:newLotId(), date, shares, price:price}; 
+    if(!h.lots) h.lots = h.shares ? [{id:newLotId(), date:h.buyDate||TODAY, shares:h.shares, price:h.cps!=null?h.cps:h.bookCost!=null?Math.round(h.bookCost/h.shares*1e4)/1e4:null}] : [];
+    h.lots.push(lot); LOT_OPEN.add(t);
+    lotsChanged(h, `Added ${shares.toLocaleString("en-CA")} shares of ${t} bought ${niceDay(date)}`);
+    if(price==null) fillLotPrice(t, lot.id);
+  }
+});
+drList.addEventListener("change", e=>{
+  const el = e.target.closest("[data-lotf]"); if(!el) return;
+  const h = HOLDINGS.find(x=>x.ticker===el.dataset.t), l = h && h.lots && h.lots.find(x=>x.id===el.dataset.lid); if(!l) return;
+  const k = el.dataset.lotf;
+  if(k==="date"){ if(!/^\d{4}-\d\d-\d\d$/.test(el.value)) { renderEditor(); return; } l.date = el.value > TODAY ? TODAY : el.value; if(l.auto){ l.price = null; delete l.auto; } }
+  else if(k==="shares"){ const v = posNum(el.value); if(v==null){ toast("Shares must be more than zero. Use the ✕ to remove a purchase"); renderEditor(); return; } l.shares = v; }
+  else { l.price = posNum(el.value); delete l.auto; }
+  lotsChanged(h);
+  if(l.price==null) fillLotPrice(h.ticker, l.id);
+});
 drList.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target.matches("input")){ e.preventDefault(); e.target.blur(); } });
 /* portfolio management */
 function switchPortfolio(id, msg){
