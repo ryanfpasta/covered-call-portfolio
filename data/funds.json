@@ -4283,6 +4283,12 @@
    "moneynessOtmPct": 4.0,
    "optionAsOf": "2026-12-15",
    "optionSource": "coveredcalldirectory.com"
+  },
+  {
+   "ticker": "PHYS",
+   "exchange": "TSX",
+   "category": "Materials & Commodities",
+   "strategy": "Physical Gold"
   }
  ]
 }
