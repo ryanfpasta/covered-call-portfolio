@@ -946,6 +946,14 @@ details.cdn-only .cdn-body{padding:22px 28px 26px}
 .rng .bar i{position:absolute;top:50%;width:9px;height:9px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--card)}
 .rng small{font-size:11.5px;color:var(--ink-3)}
 .held-tag{font-size:11px;color:var(--ink-3);font-weight:600}
+.chartb{margin-right:6px;padding:6px 8px}
+.chart-pop{position:fixed;inset:0;z-index:70;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;background:rgba(10,12,14,.5)}
+.chart-pop .tv-wait{white-space:normal;padding:24px;text-align:center}.chart-pop .tv-card{min-width:0}
+.chart-pop .cp-card{width:min(940px,100%);min-width:0;box-sizing:border-box;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg);border-radius:16px;padding:16px 16px 14px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.chart-pop .cp-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:8px}
+.chart-pop .cp-head h3{margin:0;font-size:20px;letter-spacing:.03em}
+.chart-pop .cp-head div div{font-size:12.5px;color:var(--ink-3)}
+.chart-pop .cp-head .acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .cmpb{margin-right:6px}.cmpb.on{background:var(--brass);color:var(--card);border-color:var(--brass)}
 .cmpbar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--rule-strong);border-radius:14px;padding:10px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18);font-size:12.5px}
 .cmpbar .chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg-deep);border-radius:999px;padding:3px 6px 3px 10px;font-weight:700;letter-spacing:.03em}
@@ -4724,6 +4732,7 @@ function scrDetail(r){
         <dt>Inception</dt><dd>${f.inceptionBefore?`Before ${String(f.inception).slice(0,4)}`:f.inception?fmt.date(f.inception):"—"}</dd>
       </dl>
       <div class="acts">
+        <button class="btn sm" data-chart="${esc(f.ticker)}">Price chart</button>
         ${r.held?`<a class="btn sm" href="#/fund/${encodeURIComponent(f.ticker)}" ${scrTarget().id===STATE.active?"":"data-openpf"}>Open in ${esc(scrTarget().name)}</a>`:`<button class="btn sm primary" data-addc="${esc(f.ticker)}">+ Add to ${esc(scrTarget().name)}</button>`}
         ${f.userEntered?"":`<a class="btn sm" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.sourceName||f.provider||"Provider")} ↗</a>`}
         <a class="btn sm" href="${quoteLinks(f)[0].href}" target="_blank" rel="noopener">Yahoo Finance ↗</a>
@@ -4774,6 +4783,33 @@ function scrPresetsHtml(){
 
 /* ---- view ---- */
 let scrShown = 40, scrOpen = null;
+/* ---- quick price chart pop-up (the same chart as the fund's page) ---- */
+function closeChartPop(){
+  const el = document.getElementById("chartPop"); if(!el) return;
+  el.remove(); cleanup();
+  if(chartPopFrom && document.contains(chartPopFrom)) chartPopFrom.focus({preventScroll:true});
+  chartPopFrom = null;
+}
+let chartPopFrom = null;
+function openChartPop(t, from){
+  const f = byTicker.get(t); if(!f) return;
+  closeChartPop(); chartPopFrom = from || null;
+  const v = ccyView(f);
+  const el = document.createElement("div"); el.className = "chart-pop"; el.id = "chartPop";
+  el.innerHTML = `<div class="cp-card" role="dialog" aria-modal="true" aria-label="${esc(t)} price chart" tabindex="-1">
+    <div class="cp-head"><div><h3>${esc(t)}${ccyTag(f)}</h3><div>${esc(f.name)}</div></div>
+      <div class="acts"><a class="btn sm" href="#/fund/${encodeURIComponent(t)}" data-cpopen>Open fund page</a><button class="btn sm" type="button" data-cpclose aria-label="Close chart">Close ✕</button></div></div>
+    <div class="card tv-card"><div class="tv-bar"><div class="pc-ranges" role="group" aria-label="Chart period">${PC_RANGES.map(r=>`<button type="button" data-pcr="${r[0]}" aria-pressed="${PC_RANGE===r[0]}" class="${PC_RANGE===r[0]?"on":""}">${r[0]}</button>`).join("")}</div><div class="pc-ranges" role="group" aria-label="Chart style">${[["candles","Candles"],["line","Line"]].map(r=>`<button type="button" data-pcs="${r[0]}" aria-pressed="${PC_STYLE===r[0]}" class="${PC_STYLE===r[0]?"on":""}">${r[1]}</button>`).join("")}</div><span class="pc-sp"></span><span class="lab">Prices in ${v.show}</span></div>
+      <div class="pc-head" id="pcHead"></div><div class="tv-host pc-host" id="tvHost"><div class="tv-wait">Loading chart…</div></div></div></div>`;
+  el.addEventListener("click", e=>{ if(e.target===el || e.target.closest("[data-cpclose]")) closeChartPop(); else if(e.target.closest("[data-cpopen]")){ closeChartPop(); } });
+  document.body.appendChild(el);
+  el.querySelector(".cp-card").focus({preventScroll:true});
+  mountPriceChart(f);
+}
+// Esc closes the pop-up first, before the page's own Esc (go back one level)
+window.addEventListener("keydown", e=>{ if(e.key==="Escape" && document.getElementById("chartPop")){ e.preventDefault(); e.stopPropagation(); closeChartPop(); } }, true);
+window.addEventListener("hashchange", closeChartPop);
+
 /* ---- compare two funds side by side ---- */
 let SCR_CMP = [], SCR_CMP_OPEN = false;
 const cmpTol = () => Math.max(0, numOrNull(SCR.f.tol) ?? 2);
@@ -4829,7 +4865,7 @@ function cmpTable(){
   }).join("");
   const verdict = nm ? (wA===wB ? `${esc(A.f.ticker)} and ${esc(B.f.ticker)} are level: each is ahead on ${wA} of ${nm} measures.`
       : `${esc((wA>wB?A:B).f.ticker)} is ahead on ${Math.max(wA,wB)} of ${nm} measures, ${esc((wA>wB?B:A).f.ticker)} on ${Math.min(wA,wB)}.`) : "";
-  const head = r => `<th scope="col">${esc(r.f.ticker)}${ccyTag(r.f)}<div>${esc(r.f.name)}</div></th>`;
+  const head = r => `<th scope="col">${esc(r.f.ticker)}${ccyTag(r.f)}<div>${esc(r.f.name)}</div><button class="btn sm" style="margin-top:6px" data-chart="${esc(r.f.ticker)}">Price chart</button></th>`;
   return `${verdict?`<p class="cmp-verdict">${verdict} A ✓ marks the better figure on that line; it does not say which fund is right for you.</p>`:""}
     <div class="card table-card" style="overflow-x:auto"><table class="cmp"><thead><tr><th scope="col"></th>${head(A)}${head(B)}</tr></thead><tbody>${body}
       <tr class="sec"><td colspan="3">Distributions, last 12 months</td></tr>
@@ -4918,7 +4954,7 @@ function renderScrResults(){
         <td class="num scr-hide-xs">${rangeHtml(f, s)}</td>
         <td class="num scr-hide-md">${fmt.pct(f.mer,2)}</td>
         <td class="num scr-hide-md">${fmt.aum(isNum(f.aum)?f.aum*toD(f.aumCurrency):f.aum)}</td>
-        <td class="num"><button class="btn sm cmpb" data-cmp="${t}" aria-pressed="${SCR_CMP.includes(f.ticker)}" title="Compare ${t} with another fund">Compare</button>${r.held?`<span class="held-tag">In ${esc(tgt.name.length>14?"portfolio":tgt.name)}</span>`:`<button class="btn sm addc" data-addc="${t}" aria-label="Add ${t} to ${esc(tgt.name)}">+<span class="lbl"> Add</span></button>`}</td></tr>
+        <td class="num"><button class="btn sm chartb" data-chart="${t}" title="Quick look: ${t} price chart" aria-label="Price chart of ${t}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg></button><button class="btn sm cmpb" data-cmp="${t}" aria-pressed="${SCR_CMP.includes(f.ticker)}" title="Compare ${t} with another fund">Compare</button>${r.held?`<span class="held-tag">In ${esc(tgt.name.length>14?"portfolio":tgt.name)}</span>`:`<button class="btn sm addc" data-addc="${t}" aria-label="Add ${t} to ${esc(tgt.name)}">+<span class="lbl"> Add</span></button>`}</td></tr>
       ${open?`<tr class="scr-detail"><td colspan="9">${scrDetail(r)}</td></tr>`:""}`; }).join("")}</tbody></table>
     ${rows.length>scrShown?`<button class="more" id="scrMore">Show ${Math.min(40, rows.length-scrShown)} more of ${rows.length-scrShown} remaining</button>`:""}`;
 }
@@ -4982,6 +5018,7 @@ function wireScreener(){
     document.getElementById("scrFilters").innerHTML = scrFiltersHtml(); renderScrResults();
   });
   const pageCmp = e=>{
+    const ch = e.target.closest("[data-chart]"); if(ch){ e.stopPropagation(); openChartPop(ch.dataset.chart, ch); return; }
     const c = e.target.closest("[data-cmp]"); if(c){ e.stopPropagation(); cmpToggle(c.dataset.cmp); return; }
     const rm = e.target.closest("[data-cmprm]"); if(rm){ SCR_CMP = SCR_CMP.filter(x=>x!==rm.dataset.cmprm); renderCmp(); return; }
     if(e.target.closest("[data-cmpclear]")){ SCR_CMP = []; SCR_CMP_OPEN = false; renderCmp(); return; }
