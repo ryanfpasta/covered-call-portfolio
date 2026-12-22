@@ -355,6 +355,11 @@ td:last-child,th:last-child button{padding-right:24px}
 tbody tr{cursor:pointer;transition:background .2s}
 tbody tr:hover{background:color-mix(in srgb,var(--brass) 6%,transparent)}
 tbody tr:last-child td{border-bottom:0}
+/* sticky first column: the fund name stays in view when a table is wider than its window */
+.sticky1 th:first-child,.sticky1 td:first-child{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 var(--rule)}
+.sticky1 td:first-child{background:var(--card)}
+.sticky1 th:first-child{background:color-mix(in srgb,var(--bg-deep) 50%,var(--card))}
+.sticky1 tbody tr:hover td:first-child{background:color-mix(in srgb,var(--brass) 6%,var(--card));box-shadow:inset 3px 0 0 var(--brass),1px 0 0 var(--rule)}
 tbody tr:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
 tfoot td{border-top:1px solid var(--rule-strong);border-bottom:0;background:color-mix(in srgb,var(--bg-deep) 45%,var(--card));font-weight:700;padding-top:16px;padding-bottom:16px}
 tfoot .tkname b{font-style:italic}
@@ -1563,7 +1568,7 @@ function normalizeState(j){
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
     holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates),
     ...(normalizePaid(p && p.paid) ? {paid:normalizePaid(p.paid)} : {}),
-    ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4))}} : {})}));
+    ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4)), ...(typeof p.broker.syncedAt==="string" && !isNaN(Date.parse(p.broker.syncedAt)) ? {syncedAt:p.broker.syncedAt.slice(0,30)} : {})}} : {})}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
@@ -2284,7 +2289,7 @@ function positionsSection(){
     </div>
     ${missShares}${missCost}
     <div class="card table-card rise" style="margin-top:18px;overflow-x:auto">
-      <table class="taxtable postable" style="margin:0">
+      <table class="taxtable postable sticky1" style="margin:0">
         <thead><tr><th style="padding-left:20px">Holding</th><th>Shares</th><th class="col-hide">Price</th><th>Market value</th><th class="col-hide">${COST()}</th><th class="col-hide">Avg cost</th><th>Gain/loss</th><th class="col-hide">Yield on cost</th><th style="padding-right:20px">Income / yr</th></tr></thead>
         <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td style="padding-left:20px"><span class="tkbadge" style="display:inline-block;width:4px;height:14px;vertical-align:-2px;margin-right:8px;background:${colorOf(h.c)}"></span><b>${esc(h.fund.ticker)}</b>${ccyTag(h.fund)}</td>
           <td class="num">${h.shares?h.shares.toLocaleString("en-CA"):`<span class="dim">—</span>`}</td>
@@ -2709,7 +2714,7 @@ function combinedSection(){
     const x = by.get(t); x.per.set(r.p.id,(x.per.get(r.p.id)||0)+h.shares); x.income+=h.annualIncome; x.value+=h.value; x.shares+=h.shares; }));
   const list = [...by.values()].sort((a,b)=>b.income-a.income);
   const sh = n => n.toLocaleString("en-CA",{maximumFractionDigits:3});
-  const holdings = `<div class="card table-card" style="overflow-x:auto;margin-top:16px"><table><thead><tr><th scope="col"><span class="plain">Holding</span></th>${use.map(r=>`<th scope="col"><span class="plain">${esc(r.p.name)}</span></th>`).join("")}<th scope="col"><span class="plain">Total shares</span></th><th scope="col"><span class="plain">Value</span></th><th scope="col"><span class="plain">Income / yr</span></th></tr></thead><tbody>${
+  const holdings = `<div class="card table-card" style="overflow-x:auto;margin-top:16px"><table class="sticky1"><thead><tr><th scope="col"><span class="plain">Holding</span></th>${use.map(r=>`<th scope="col"><span class="plain">${esc(r.p.name)}</span></th>`).join("")}<th scope="col"><span class="plain">Total shares</span></th><th scope="col"><span class="plain">Value</span></th><th scope="col"><span class="plain">Income / yr</span></th></tr></thead><tbody>${
     list.map(x=>`<tr><td><b>${esc(x.t)}</b><div style="color:var(--ink-3);font-size:12px">${esc(x.name||"")}</div></td>${use.map(r=>`<td class="num">${x.per.has(r.p.id)?sh(x.per.get(r.p.id)):"—"}</td>`).join("")}<td class="num">${sh(x.shares)}</td><td class="num">${fmt.money(x.value,0)}</td><td class="num">${fmt.money(x.income,0)}</td></tr>`).join("")}</tbody></table></div>`;
   const accSlices = rows.map(r=>({name:r.p.name, color:colorOf(r.i), value:(r.known?r.Q.annualIncome:0)+r.T.income}));
   const top = list.slice(0,8).map((x,i)=>({name:x.t, color:colorOf(i), value:x.income})), rest = list.slice(8).reduce((t,x)=>t+x.income,0);
@@ -2747,6 +2752,7 @@ function renderPortfolios(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
   app.innerHTML = `${breadcrumb([{label:"Portfolios"}])}
+  ${syncStrip()}
   ${combinedSection()}
   <section class="section" style="margin-top:18px">
     <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions. To remove one, use the bin icon on its card.</p></div><button class="btn" data-broker>Import from broker</button></div>
@@ -3205,7 +3211,8 @@ function lotsAfterChange(was, x, diff){
   for(const l of lots){ if(cut<=1e-9) break; const take = Math.min(l.shares, cut); l.shares = r6(l.shares-take); cut -= take; }
   return lots.filter(l=>l.shares>1e-9);
 }
-async function applyBroker(groups){
+async function applyBroker(groups, opts){
+  const silent = !!(opts && opts.silent);
   const plain = [];
   for(const g of groups) for(const x of g.items){
     let known = byTicker.get(x.key);
@@ -3216,6 +3223,7 @@ async function applyBroker(groups){
   let first = null;
   groups.forEach(g=>{
     let port = g.broker==="file" ? g.target : brokerPortfolio(g);
+    if(!port && silent) return;          // an automatic sync only updates portfolios that already came from this broker
     if(!port){ port = {id:newId(), name:uniqueName(g.name), holdings:[], privates:[], ...(g.broker==="file" ? {} : {broker:{name:g.broker, ids:g.ids}})}; STATE.portfolios.push(port); }
     const old = new Map(port.holdings.map(h=>[h.ticker,h]));
     port.holdings = normalizeHoldings(g.items.map(x=>{
@@ -3229,8 +3237,14 @@ async function applyBroker(groups){
       return {ticker:x.key, shares:x.shares, cps, bookCost: cps ? cents(cps*x.shares) : null, costCcy: x.p.currency==="USD" ? "USD" : undefined, buyDate:was.buyDate, c:was.c};
     }));
     if(g.paid) port.paid = g.paid;       // the broker's real payouts, when it gave them
+    if(silent && port.broker) port.broker.syncedAt = new Date().toISOString();
     first = first || port;
   });
+  if(silent){
+    HOLDINGS = activePortfolio().holdings; saveState();
+    const y = window.scrollY; rebuild(); quiet = true; route(); quiet = false; window.scrollTo(0, y);
+    return plain;
+  }
   if(first){
     // drop the untouched sample once there is something real beside it
     const sample = normalizeHoldings(PORTFOLIO).map(h=>h.ticker).join();
@@ -3251,6 +3265,68 @@ function paidFrom(act, ids){
     items.push({d:i.date, t:keyFromBroker({symbol:i.symbol, currency:i.currency}), a:Math.round(i.amount*100)/100, c:i.currency==="USD"?"USD":"CAD"}); }));
   items.sort((x,y)=>x.d<y.d ? -1 : x.d>y.d ? 1 : 0);
   return {asOf:TODAY, from, to:act.to, items};
+}
+/* ---- automatic sync with Questrade (desktop app): share counts and real payouts are read again on their own ----
+   Only portfolios that were imported from Questrade are touched. Anything unexpected (not connected, no accounts, an account that
+   has gone, a portfolio that would be emptied) leaves the numbers as they were and says why. */
+const SYNC = {busy:false, err:"", tried:0};
+const syncOff = () => { try{ return localStorage.getItem("ccp.syncOff")==="1"; }catch(e){ return false; } };
+const linkedPorts = () => STATE.portfolios.filter(p=>p.broker && p.broker.name==="questrade");
+const syncedAt = () => linkedPorts().reduce((t,p)=>Math.max(t, Date.parse(p.broker.syncedAt||"")||0), 0);
+const unitsOf = h => h.lots && h.lots.length ? h.lots.reduce((t,l)=>t+l.shares,0) : (h.shares||0);
+async function syncQuestrade(manual){
+  const api = brokerBridge(), ports = linkedPorts();
+  if(!api || !ports.length || SYNC.busy) return;
+  if(editorOpen()){ if(manual) toast("Close the editor first, then sync"); return; }
+  SYNC.busy = true; SYNC.err = ""; SYNC.tried = Date.now(); renderSyncStrip();
+  let said = null;
+  try{
+    const st = await api.status();
+    if(!(st && st.ok && st.questrade && st.questrade.connected)){ SYNC.err = "Questrade isn’t connected on this computer."; return; }
+    const r = await api.positions("questrade");
+    if(!r.ok){ SYNC.err = r.message || "Questrade couldn’t be read."; return; }
+    if(!r.accounts.length){ SYNC.err = "Questrade returned no accounts, so nothing was changed."; return; }
+    const groups = [], changes = [], notes = [];
+    for(const p of ports){
+      const accs = r.accounts.filter(a=>p.broker.ids.includes(a.last4));
+      if(accs.length!==p.broker.ids.length){ notes.push(`${p.name}: an account wasn’t found at Questrade`); continue; }
+      const g = brokerGroups(accs, true, "questrade")[0]; g.ids = p.broker.ids;
+      if(!g.items.length && p.holdings.length){ notes.push(`${p.name}: Questrade shows no positions`); continue; }
+      const was = new Map(p.holdings.map(h=>[h.ticker, unitsOf(h)]));
+      g.items.forEach(x=>{ const w = was.get(x.key); if(w==null) changes.push(`${x.key} added`); else if(Math.abs(w-x.shares)>1e-6) changes.push(`${x.key} ${x.shares>w?"+":"−"}${Math.abs(Math.round((x.shares-w)*1e3)/1e3).toLocaleString("en-CA")}`); was.delete(x.key); });
+      was.forEach((u,t)=>changes.push(`${t} sold`));
+      groups.push(g);
+    }
+    if(api.activities){
+      const a = await api.activities("questrade", 24);
+      if(a && a.ok) groups.forEach(g=>{ g.paid = paidFrom(a, g.ids); });
+    }
+    if(groups.length) await applyBroker(groups, {silent:true});
+    if(notes.length) SYNC.err = notes.join(". ") + ". Those were left unchanged.";
+    said = changes.length ? `Synced from Questrade: ${changes.slice(0,5).join(", ")}${changes.length>5?"…":""}` : (manual && !notes.length ? "Questrade: already up to date" : null);
+  }catch(e){ SYNC.err = "The sync didn’t finish. Your numbers were left as they were."; }
+  finally{ SYNC.busy = false; renderSyncStrip(); if(said) toast(said); }
+}
+function syncStrip(){
+  if(!brokerBridge() || !linkedPorts().length) return "";
+  const at = syncedAt(), off = syncOff();
+  const when = at ? new Date(at).toLocaleString("en-CA",{dateStyle:"medium", timeStyle:"short"}) : "not yet";
+  return `<div class="card" id="syncStrip" style="margin-top:14px;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap" aria-live="polite">
+    <span><b>Questrade sync</b> · ${SYNC.busy ? "syncing…" : `last synced ${esc(when)}`}${off ? " · automatic sync is off" : ""}</span>
+    <button type="button" class="btn" data-sync ${SYNC.busy?"disabled":""}>Sync now</button>
+    <button type="button" class="btn" data-syncoff>${off?"Turn automatic sync on":"Turn automatic sync off"}</button>
+    ${SYNC.err ? `<span class="br-err" style="flex-basis:100%">${esc(SYNC.err)} <a href="#/howto/broker">Reconnect or check Questrade</a></span>` : ""}</div>`;
+}
+function renderSyncStrip(){ const el = document.getElementById("syncStrip"); if(el) el.outerHTML = syncStrip(); }
+document.addEventListener("click", e=>{
+  if(e.target.closest("[data-sync]")) syncQuestrade(true);
+  else if(e.target.closest("[data-syncoff]")){ try{ localStorage.setItem("ccp.syncOff", syncOff()?"0":"1"); }catch(x){} renderSyncStrip(); if(!syncOff()) syncQuestrade(true); }
+});
+// on start-up, then about once a day while the app stays open
+function syncDue(startup){ return !syncOff() && !SYNC.busy && Date.now()-SYNC.tried > 30*60e3 && Date.now()-syncedAt() > (startup ? 60*60e3 : 23*60*60e3); }
+if(brokerBridge()){
+  setTimeout(()=>{ if(syncDue(true)) syncQuestrade(false); }, 5000);
+  setInterval(()=>{ if(syncDue(false)) syncQuestrade(false); }, 30*60e3);
 }
 function mountBroker(d){
   d.innerHTML = `<label class="br-pick">Your broker<select id="brSel">${BROKERS.map(b=>`<option value="${b.id}">${b.name}${b.direct?" — can be read directly":""}</option>`).join("")}</select></label>
@@ -3283,7 +3359,7 @@ function mountBroker(d){
       }).join("")}
       <p>Cash balances aren’t imported.</p>
       <div class="row"><button type="button" class="btn primary" data-apply ${total&&!busy?"":"disabled"}>Import</button><button type="button" class="btn" data-get>Read again</button><button type="button" class="btn" data-off>Disconnect</button></div>
-      ${b.id==="questrade" ? `<p class="ht-small" style="margin-top:14px">${api.activities?"Importing also reads what Questrade has paid you over the last two years, so past income shows your real payouts. Later months are estimated, as for any fund.":"With version 1.0.9 or later of the Windows app, importing also reads what Questrade has paid you over the last two years."}</p>` : ""}`;
+      ${b.id==="questrade" ? `<p class="ht-small" style="margin-top:14px">${api.activities?"Importing also reads what Questrade has paid you over the last two years, so past income shows your real payouts. Later months are estimated, as for any fund. Once a portfolio has been imported, the app also re-reads Questrade by itself when it opens and about once a day after that. The Portfolios page has a Sync now button and an off switch.":"With version 1.0.9 or later of the Windows app, importing also reads what Questrade has paid you over the last two years."}</p>` : ""}`;
   }
   const run = async fn => { if(busy) return; busy = true; problem = ""; try{ await fn(); }catch(e){ problem = "Something went wrong. Try again."; } busy = false; if(d.isConnected) show(); };
   const take = r => { if(!r.ok) problem = r.message; return r.ok; };
@@ -3806,8 +3882,8 @@ function renderSummary(){
       <div><span class="eyebrow">Holdings</span><h2 style="margin-top:6px">${cap(word(FUNDS.length))} securit${FUNDS.length===1?"y":"ies"}${privatesOf(activePortfolio()).length?` and ${word(privatesOf(activePortfolio()).length)} fixed income`:""}</h2><p>Select any holding to open its full profile, option overlay and distribution record.${privatesOf(activePortfolio()).length?" Select a fixed income line to edit it.":""}</p></div>
       <button class="btn" data-edit><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add or remove funds</button>
     </div>
-    <div class="card table-card rise" style="animation-delay:.3s">
-      <table class="holdings-table">
+    <div class="card table-card rise" style="animation-delay:.3s;overflow-x:auto">
+      <table class="holdings-table sticky1">
         <thead><tr id="holdHead">${COLS.map(c=>`<th data-k="${c.key}" scope="col" class="${c.cls||""}">${c.nosort?`<span class="plain">${c.label}</span>`:`<button>${c.label}<span class="ar">▼</span></button>`}</th>`).join("")}</tr></thead>
         <tbody id="holdBody"></tbody>
         <tbody class="privBody">${privHoldRows()}</tbody>
