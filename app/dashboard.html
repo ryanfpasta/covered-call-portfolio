@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-22T21:06:56Z">
+<meta name="ccp-build" content="2026-12-22T22:00:46Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1488,6 +1488,8 @@ const TAX_CATS = [
   {k:"foreign", label:"Foreign income",         short:"Foreign",        color:"var(--c6)"},
   {k:"other",   label:"Other income",           short:"Other income",   color:"var(--c12)"},
 ];
+/* fixed income (GICs, bonds, notes) pays interest: every dollar of it is taxed as interest income */
+const INTEREST_CAT = {k:"interest", label:"Interest income", short:"Interest", color:"var(--c7)"};
 const posNum = v => { const n = typeof v==="string" ? parseFloat(v.replace(/[$,\s]/g,"")) : v; return isNum(n) && n>0 ? n : null; };
 function freeSlot(list){ const used = new Set(list.map(h=>h.c).filter(c=>c!=null)); for(let k=0;k<NSLOTS;k++) if(!used.has(k)) return k; return null; }
 /* Purchases ("lots"): holding.lots = [{id, date, shares, price, auto?, note?}], price = cost per share in the holding's
@@ -1888,7 +1890,7 @@ function computePortfolio(funds){
     needShares: useShares ? funds.filter(f=>!(isNum(f.shares)&&f.shares>0)).map(f=>f.ticker) : [],
     totalValue, weights, holdings, annualIncome, history, ttmPaid,
     book: {cost:bookCost, value:costedValue, gain:costedValue-bookCost, gainPct: bookCost ? (costedValue-bookCost)/bookCost*100 : null,
-           yieldOnCost: bookCost ? costedIncome/bookCost*100 : null, n:costed.length, of:funds.length,
+           yieldOnCost: bookCost ? costedIncome/bookCost*100 : null, income:costedIncome, n:costed.length, of:funds.length,
            missing: useShares ? holdings.filter(h=>h.shares && h.bookCost==null).map(h=>h.fund.ticker) : []},
     taxTotals, taxKnown, taxUnknown: Math.max(0, annualIncome - taxKnown),
     day: {change: dayChange, pct: dayBase ? dayChange/dayBase*100 : null},
@@ -2269,11 +2271,16 @@ function costNote(){
   return `${COST()} is what you entered for each holding, ${ent}${ccys.some(c=>c!==DISP())?`, shown in ${DISP()} at today’s rate`:""}.`;
 }
 function positionsSection(){
-  if(P.mode!=="shares") return `<section class="section">
+  const FIL = privatesOf(activePortfolio()), FT = privateTotals(FIL);
+  if(P.mode!=="shares" && !(FIL.length && !FUNDS.length)) return `<section class="section">
     <div class="section-head"><div><span class="eyebrow">Positions</span><h2 style="margin-top:6px">Shares and ${cost()}</h2>
       <p>Enter how many shares you own, and your ${cost()} if you want gain/loss, to switch this portfolio from the $10,000 illustration to your real holdings.</p></div>
       <button class="btn" data-edit>Enter shares</button></div></section>`;
   const B = P.book, rows = P.holdings.slice().sort((a,b)=>b.value-a.value);
+  // fixed income counts in full: its value now, and the principal put in as its book cost
+  const mv = P.totalValue + FT.value, bc = B.cost + FT.book, hasBook = B.n>0 || FIL.length>0;
+  const gain = (B.value + FT.value) - bc, gainPct = bc ? gain/bc*100 : null, inc = P.annualIncome + FT.income;
+  const yoc = bc ? (B.income + FT.income)/bc*100 : null, nHold = P.holdings.length + FIL.length;
   const missShares = P.needShares.length ? `<p class="note-line"><b>${P.needShares.map(esc).join(", ")}</b> ${P.needShares.length===1?"has":"have"} no share count yet and ${P.needShares.length===1?"is":"are"} counted as zero. <button class="linkbtn" data-edit>Add shares</button></p>` : "";
   const missCost = B.missing.length ? `<p class="note-line">${COST()} not entered for <b>${B.missing.map(esc).join(", ")}</b>; gain/loss covers the ${word(B.n)} holding${B.n===1?"":"s"} that ${B.n===1?"has":"have"} one.</p>` : "";
   return `<section class="section">
@@ -2281,11 +2288,11 @@ function positionsSection(){
       <p>Prices as of ${esc(pricesAsOf())}, in ${DISP()}${P.hasUSD?` (converted at ${FX.toFixed(4)} CAD per USD)`:""}. ${costNote()}</p></div>
       <button class="btn" data-edit>Edit shares &amp; ${cost()}</button></div>
     <div class="card metrics pos-strip rise">
-      <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(P.totalValue,0)}</div><div class="d ${gainCls(P.day.pct)}" title="Change since the previous trading day’s close${LIVE.quoteTime?"":", from the last daily price refresh"}">${isNum(P.day.pct)?`${signMoney(P.day.change)} (${signPct(P.day.pct,2)}) ${MKT_DAY===TODAY?"today":"on "+esc(fmt.date(MKT_DAY))}`:`${word(P.holdings.filter(h=>h.shares).length)} position${P.holdings.filter(h=>h.shares).length===1?"":"s"}`}</div></div>
-      <div class="metric"><div class="k">${COST()}</div><div class="v num">${B.n?fmt.money(B.cost,0):"—"}</div><div class="d">${B.n===B.of?"All holdings":B.n?`${word(B.n)} of ${word(B.of)} holdings`:"Not entered"}</div></div>
-      <div class="metric"><div class="k">Unrealized gain/loss</div><div class="v num ${gainCls(B.n?B.gain:null)}">${B.n?signMoney(B.gain):"—"}</div><div class="d ${gainCls(B.gainPct)}">${B.n?signPct(B.gainPct):"Needs book cost"}</div></div>
-      <div class="metric"><div class="k">Annual income</div><div class="v num">${fmt.money(P.annualIncome,0)}</div><div class="d">${fmt.money(P.annualIncome/12,0)} a month, projected</div></div>
-      <div class="metric"><div class="k">Yield on cost</div><div class="v num">${fmt.pct(B.yieldOnCost,2)}</div><div class="d">${B.n?`Income ÷ ${cost()}`:`Needs ${cost()}`}</div></div>
+      <div class="metric"><div class="k">Market value</div><div class="v num">${fmt.money(mv,0)}</div><div class="d ${gainCls(P.day.pct)}" title="Change since the previous trading day’s close${LIVE.quoteTime?"":", from the last daily price refresh"}">${isNum(P.day.pct)?`${signMoney(P.day.change)} (${signPct(P.day.pct,2)}) ${MKT_DAY===TODAY?"today":"on "+esc(fmt.date(MKT_DAY))}${FIL.length?` · funds only; fixed income ${fmt.money(FT.value,0)} included`:""}`:`${word(P.holdings.filter(h=>h.shares).length+FIL.length)} position${P.holdings.filter(h=>h.shares).length+FIL.length===1?"":"s"}`}</div></div>
+      <div class="metric"><div class="k">${COST()}</div><div class="v num">${hasBook?fmt.money(bc,0):"—"}</div><div class="d">${B.n===B.of?"All holdings":B.n?`${word(B.n+FIL.length)} of ${word(nHold)} holdings`:FIL.length?"Fixed income only":"Not entered"}</div></div>
+      <div class="metric"><div class="k">Unrealized gain/loss</div><div class="v num ${gainCls(hasBook?gain:null)}">${hasBook?signMoney(gain):"—"}</div><div class="d ${gainCls(gainPct)}">${hasBook?signPct(gainPct):"Needs book cost"}</div></div>
+      <div class="metric"><div class="k">Annual income</div><div class="v num">${fmt.money(inc,0)}</div><div class="d">${fmt.money(inc/12,0)} a month, projected</div></div>
+      <div class="metric"><div class="k">Yield on cost</div><div class="v num">${fmt.pct(yoc,2)}</div><div class="d">${hasBook?`Income ÷ ${cost()}`:`Needs ${cost()}`}</div></div>
     </div>
     ${missShares}${missCost}
     <div class="card table-card rise" style="margin-top:18px;overflow-x:auto">
@@ -2299,8 +2306,13 @@ function positionsSection(){
           <td class="num col-hide">${h.costPerUnit!=null?fmt.money(h.costPerUnit):`<span class="dim">—</span>`}</td>
           <td class="num ${gainCls(h.gain)}">${h.gain!=null?`${signMoney(h.gain)} <small>${signPct(h.gainPct)}</small>`:`<span class="dim">—</span>`}</td>
           <td class="num col-hide">${fmt.pct(h.yieldOnCost,2)}</td>
-          <td class="num" style="padding-right:20px">${fmt.money(h.annualIncome,0)}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><td style="padding-left:20px">Portfolio</td><td></td><td class="col-hide"></td><td class="num">${fmt.money(P.totalValue,0)}</td><td class="num col-hide">${B.n?fmt.money(B.cost,0):"—"}</td><td class="col-hide"></td><td class="num ${gainCls(B.n?B.gain:null)}">${B.n?`${signMoney(B.gain)} <small>${signPct(B.gainPct)}</small>`:"—"}</td><td class="num col-hide">${fmt.pct(B.yieldOnCost,2)}</td><td class="num" style="padding-right:20px">${fmt.money(P.annualIncome,0)}</td></tr></tfoot>
+          <td class="num" style="padding-right:20px">${fmt.money(h.annualIncome,0)}</td></tr>`).join("")}${FT.rows.map(r=>{ const g = r.value-r.book;
+          return `<tr><td style="padding-left:20px"><span class="tkbadge" style="display:inline-block;width:4px;height:14px;vertical-align:-2px;margin-right:8px;background:var(--brass)"></span><b>${esc(r.v.name)}</b> <small class="dim">Fixed income</small></td>
+          <td class="num"><span class="dim">—</span></td><td class="num col-hide"><span class="dim">—</span></td>
+          <td class="num">${fmt.money(r.value,0)}</td><td class="num col-hide">${fmt.money(r.book,0)}</td><td class="num col-hide"><span class="dim">—</span></td>
+          <td class="num ${gainCls(g)}">${signMoney(g)} <small>${signPct(r.book?g/r.book*100:null)}</small></td>
+          <td class="num col-hide">${fmt.pct(r.book?r.income/r.book*100:null,2)}</td><td class="num" style="padding-right:20px">${fmt.money(r.income,0)}</td></tr>`; }).join("")}</tbody>
+        <tfoot><tr><td style="padding-left:20px">Portfolio</td><td></td><td class="col-hide"></td><td class="num">${fmt.money(mv,0)}</td><td class="num col-hide">${hasBook?fmt.money(bc,0):"—"}</td><td class="col-hide"></td><td class="num ${gainCls(hasBook?gain:null)}">${hasBook?`${signMoney(gain)} <small>${signPct(gainPct)}</small>`:"—"}</td><td class="num col-hide">${fmt.pct(yoc,2)}</td><td class="num" style="padding-right:20px">${fmt.money(inc,0)}</td></tr></tfoot>
       </table>
     </div>
   </section>`;
@@ -2316,25 +2328,26 @@ const TAX_HIDE = new Set(["foreign","other","nonElig","cdnDiv"]);
 const fmtUnit = n => "$"+(+n).toFixed(6).replace(/(\.\d{4}\d*?)0+$/,"$1");
 function taxSection(){
   const per = P.mode==="equal" ? "per $10,000 invested" : "on your holdings";
-  const tot = P.annualIncome || 1;
-  const segs = TAX_CATS.map(c=>({...c, v:P.taxTotals[c.k]})).filter(c=>c.v>0.005);
+  const FIL = privatesOf(activePortfolio()), FT = privateTotals(FIL), TT = {...P.taxTotals, interest:FT.income};
+  const CATS = FT.income>0.005 ? [...TAX_CATS, INTEREST_CAT] : TAX_CATS, incAll = P.annualIncome + FT.income, tot = incAll || 1;
+  const segs = CATS.map(c=>({...c, v:TT[c.k]})).filter(c=>c.v>0.005);
   const years = [...new Set(P.holdings.filter(h=>h.tax&&h.tax.year).map(h=>h.tax.year))].sort();
   const nOff = P.holdings.filter(h=>h.tax&&h.tax.src==="official").length, nUser = P.holdings.filter(h=>h.tax&&h.tax.src==="user").length;
   const blank = P.holdings.filter(h=>!h.tax).map(h=>h.fund.ticker);
   const head = `<div class="section-head"><div><span class="eyebrow">Tax character</span><h2 style="margin-top:6px">How the distributions are taxed</h2>
-    <p>Projected annual income ${per}, split using each fund’s most recent tax breakdown${years.length?` (tax year${years.length>1?"s":""} ${years.join(", ")})`:""}. ${nOff?`${cap(word(nOff))} holding${nOff===1?" uses":"s use"} the provider’s official published figures`:"No holding has official published figures"}${nUser?`, ${word(nUser)} ${nUser===1?"uses figures":"use figures"} you entered`:""}${blank.length?`; no breakdown for <b>${blank.map(esc).join(", ")}</b>`:""}. Open a fund to see its source document or enter your own figures.</p></div></div>`;
-  if(!P.taxN) return US() ? "" : `<section class="section">${head}
+    <p>Projected annual income ${per}, split using each fund’s most recent tax breakdown${years.length?` (tax year${years.length>1?"s":""} ${years.join(", ")})`:""}. ${nOff?`${cap(word(nOff))} holding${nOff===1?" uses":"s use"} the provider’s official published figures`:"No holding has official published figures"}${nUser?`, ${word(nUser)} ${nUser===1?"uses figures":"use figures"} you entered`:""}${blank.length?`; no breakdown for <b>${blank.map(esc).join(", ")}</b>`:""}. Open a fund to see its source document or enter your own figures.${FT.income>0.005?" Fixed income is all taxed as interest income.":""}</p></div></div>`;
+  if(!P.taxN && !(FT.income>0.005)) return US() ? "" : `<section class="section">${head}
     <div class="card tax-card rise"><p style="margin:0;color:var(--ink-2);font-size:14px;max-width:640px">None of these holdings has an official tax breakdown for ${esc(TAX.year||"the latest year")}, usually because the fund launched after that year or the provider doesn’t publish one. Open a holding below to see why, or fill in its <b>Tax breakdown</b> card yourself from the provider’s annual tax notice.</p></div></section>`;
   const rows = P.holdings.slice().sort((a,b)=>b.annualIncome-a.annualIncome);
   const body = `
-      <div class="chart-head" style="margin:0"><div><div class="lab">Projected annual income</div><div class="big num" style="text-align:left">${fmt.money(P.annualIncome,0)}</div></div>
-        <div style="text-align:right"><div class="lab">Breakdown known for</div><div class="big num">${fmt.pct(P.taxKnown/tot*100,0)}</div></div></div>
+      <div class="chart-head" style="margin:0"><div><div class="lab">Projected annual income</div><div class="big num" style="text-align:left">${fmt.money(incAll,0)}</div></div>
+        <div style="text-align:right"><div class="lab">Breakdown known for</div><div class="big num">${fmt.pct((P.taxKnown+FT.income)/tot*100,0)}</div></div></div>
       <div class="taxbar" role="img" aria-label="Tax character of projected income">${segs.map(c=>`<i style="width:${(c.v/tot*100).toFixed(2)}%;background:${c.color}" title="${esc(c.label)} ${fmt.money(c.v,0)}"></i>`).join("")}${P.taxUnknown>0.5?`<i class="unk" style="width:${(P.taxUnknown/tot*100).toFixed(2)}%" title="Not entered ${fmt.money(P.taxUnknown,0)}"></i>`:""}</div>
-      <ul class="taxlegend">${TAX_CATS.filter(c=>P.taxTotals[c.k]>0.005||c.k!=="cdnDiv").map(c=>`<li><span class="sw" style="background:${c.color}"></span><span class="nm">${c.label}</span><b class="num">${fmt.money(P.taxTotals[c.k],0)}</b><small class="num">${fmt.pct(P.taxTotals[c.k]/tot*100,0)}</small></li>`).join("")}${P.taxUnknown>0.5?`<li><span class="sw unk" style="background:repeating-linear-gradient(45deg,var(--rule-strong) 0 3px,transparent 3px 6px)"></span><span class="nm">Not entered</span><b class="num">${fmt.money(P.taxUnknown,0)}</b><small class="num">${fmt.pct(P.taxUnknown/tot*100,0)}</small></li>`:""}</ul>
+      <ul class="taxlegend">${CATS.filter(c=>TT[c.k]>0.005||c.k!=="cdnDiv").map(c=>`<li><span class="sw" style="background:${c.color}"></span><span class="nm">${c.label}</span><b class="num">${fmt.money(TT[c.k],0)}</b><small class="num">${fmt.pct(TT[c.k]/tot*100,0)}</small></li>`).join("")}${P.taxUnknown>0.5?`<li><span class="sw unk" style="background:repeating-linear-gradient(45deg,var(--rule-strong) 0 3px,transparent 3px 6px)"></span><span class="nm">Not entered</span><b class="num">${fmt.money(P.taxUnknown,0)}</b><small class="num">${fmt.pct(P.taxUnknown/tot*100,0)}</small></li>`:""}</ul>
       <div style="overflow-x:auto"><table class="taxtable">
-        <thead><tr><th>Holding</th>${TAX_CATS.map(c=>`<th class="${TAX_HIDE.has(c.k)?"col-hide":""}">${c.short}</th>`).join("")}<th>Year</th></tr></thead>
-        <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td><b>${esc(h.fund.ticker)}</b></td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${h.tax?(h.taxAmt[c.k]>0.005?fmt.money(h.taxAmt[c.k],0):`<span class="dim">—</span>`):`<span class="dim">·</span>`}</td>`).join("")}<td class="num">${h.tax?`${esc(h.tax.year||"—")}${h.tax.src==="user"?` <small class="dim">yours</small>`:""}`:`<span class="dim">None</span>`}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><td>Portfolio</td>${TAX_CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${fmt.money(P.taxTotals[c.k],0)}</td>`).join("")}<td></td></tr></tfoot>
+        <thead><tr><th>Holding</th>${CATS.map(c=>`<th class="${TAX_HIDE.has(c.k)?"col-hide":""}">${c.short}</th>`).join("")}<th>Year</th></tr></thead>
+        <tbody>${rows.map(h=>`<tr data-t="${esc(h.fund.ticker)}"><td><b>${esc(h.fund.ticker)}</b></td>${CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${h.tax?(h.taxAmt[c.k]>0.005?fmt.money(h.taxAmt[c.k],0):`<span class="dim">—</span>`):`<span class="dim">·</span>`}</td>`).join("")}<td class="num">${h.tax?`${esc(h.tax.year||"—")}${h.tax.src==="user"?` <small class="dim">yours</small>`:""}`:`<span class="dim">None</span>`}</td></tr>`).join("")}${FT.rows.filter(r=>r.income>0.005).map(r=>`<tr><td><b>${esc(r.v.name)}</b> <small class="dim">Fixed income</small></td>${CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${c.k==="interest"?fmt.money(r.income,0):`<span class="dim">—</span>`}</td>`).join("")}<td class="num"><small class="dim">Interest</small></td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>Portfolio</td>${CATS.map(c=>`<td class="num ${TAX_HIDE.has(c.k)?"col-hide":""}">${fmt.money(TT[c.k],0)}</td>`).join("")}<td></td></tr></tfoot>
       </table></div>
       ${P.taxTotals.roc>0.5&&!US()?`<p class="note-line">Return of capital isn’t taxed when you receive it, but it lowers your book cost (adjusted cost base), which raises the capital gain when you sell.</p>`:""}`;
   if(US()) return cdnOnly("Tax character", "How the distributions are taxed in Canada", head.replace(/^[\s\S]*?<p>|<\/p>[\s\S]*$/g,""), body);
@@ -2803,12 +2816,12 @@ function privatePayments(v, from, to){
 function privateInfo(v){
   const fx = toD(v.currency), matured = !!v.maturity && v.maturity<TODAY;
   return {v, fx, matured, days: v.maturity ? daysBetween(TODAY, v.maturity) : null,
-          value: (v.value||v.principal)*fx, income: matured ? 0 : v.principal*v.rate/100*fx};
+          value: (v.value||v.principal)*fx, book: v.principal*fx, income: matured ? 0 : v.principal*v.rate/100*fx};
 }
 function privateTotals(list){
   const rows = list.map(privateInfo), sum = k => rows.reduce((s,r)=>s+r[k],0);
-  const value = sum("value"), income = sum("income");
-  return {rows, value, income, yield: value ? income/value*100 : null,
+  const value = sum("value"), income = sum("income"), book = sum("book");
+  return {rows, value, income, book, yield: value ? income/value*100 : null,
           next: rows.filter(r=>r.days!=null && !r.matured).sort((a,b)=>a.days-b.days)[0] || null};
 }
 function timeLeft(r){
