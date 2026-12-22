@@ -2659,6 +2659,19 @@ function combinedData(){
   });
   return {ids, rows};
 }
+/* simple pie: slices = [{name,value,color}]; used by the combined view */
+function pieSvg(slices, label){
+  const tot = slices.reduce((t,x)=>t+x.value,0); if(!(tot>0)) return `<div class="nodata">Nothing to show</div>`;
+  const live = slices.filter(x=>x.value>0), cx=100, cy=100, R=92;
+  const tip = x => `${esc(x.name)} · ${fmt.money(x.value,0)} · ${fmt.pct(x.value/tot*100,1)}`;
+  let a0 = -Math.PI/2, body;
+  if(live.length===1) body = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${live[0].color}"><title>${tip(live[0])}</title></circle>`;
+  else body = live.map(x=>{ const a1 = a0 + x.value/tot*2*Math.PI, big = (a1-a0)>Math.PI?1:0;
+    const d = `M${cx},${cy} L${(cx+R*Math.cos(a0)).toFixed(2)},${(cy+R*Math.sin(a0)).toFixed(2)} A${R},${R} 0 ${big} 1 ${(cx+R*Math.cos(a1)).toFixed(2)},${(cy+R*Math.sin(a1)).toFixed(2)} Z`;
+    a0 = a1; return `<path d="${d}" fill="${x.color}" stroke="var(--bg)" stroke-width="2"><title>${tip(x)}</title></path>`; }).join("");
+  return `<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 200 200" width="190" height="190" role="img" aria-label="${esc(label)}">${body}</svg>
+    <div style="display:grid;gap:5px;font-size:13px;min-width:0">${live.map(x=>`<div><span class="sw" style="background:${x.color};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px"></span>${esc(x.name)} <span class="num" style="color:var(--ink-3)">${fmt.pct(x.value/tot*100,1)}</span></div>`).join("")}</div></div>`;
+}
 function combinedSection(){
   if(STATE.portfolios.length<2) return "";
   const {ids, rows} = combinedData(), use = rows.filter(r=>r.known);
@@ -2689,7 +2702,15 @@ function combinedSection(){
   const sh = n => n.toLocaleString("en-CA",{maximumFractionDigits:3});
   const holdings = `<div class="card table-card" style="overflow-x:auto;margin-top:16px"><table><thead><tr><th scope="col"><span class="plain">Holding</span></th>${use.map(r=>`<th scope="col"><span class="plain">${esc(r.p.name)}</span></th>`).join("")}<th scope="col"><span class="plain">Total shares</span></th><th scope="col"><span class="plain">Value</span></th><th scope="col"><span class="plain">Income / yr</span></th></tr></thead><tbody>${
     list.map(x=>`<tr><td><b>${esc(x.t)}</b><div style="color:var(--ink-3);font-size:12px">${esc(x.name||"")}</div></td>${use.map(r=>`<td class="num">${x.per.has(r.p.id)?sh(x.per.get(r.p.id)):"—"}</td>`).join("")}<td class="num">${sh(x.shares)}</td><td class="num">${fmt.money(x.value,0)}</td><td class="num">${fmt.money(x.income,0)}</td></tr>`).join("")}</tbody></table></div>`;
+  const accSlices = rows.map(r=>({name:r.p.name, color:colorOf(r.i), value:(r.known?r.Q.annualIncome:0)+r.T.income}));
+  const top = list.slice(0,8).map((x,i)=>({name:x.t, color:colorOf(i), value:x.income})), rest = list.slice(8).reduce((t,x)=>t+x.income,0);
+  if(rest>0) top.push({name:"Other funds", color:"var(--ink-3)", value:rest});
+  const pies = `<div class="card" style="margin-top:16px;padding:18px 20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:24px">
+      <div><span class="eyebrow">Income by account</span><div style="margin-top:10px">${pieSvg(accSlices,"Share of yearly income by account")}</div></div>
+      <div><span class="eyebrow">Income by fund</span><div style="margin-top:10px">${pieSvg(top,"Share of yearly fund income by holding")}</div></div>
+    </div>`;
   return `<section class="section" style="margin-top:18px">${head}${metrics}
+    ${pies}
     <div class="card" style="margin-top:16px;padding:18px 20px"><span class="eyebrow">Monthly distributions by account</span><div class="chart" id="cmbChart"></div><div class="legend-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px">${use.map(r=>`<span><span class="sw" style="background:${colorOf(r.i)};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px"></span>${esc(r.p.name)}</span>`).join("")}</div></div>
     ${accounts}${holdings}
     <p class="ht-small">Fund distributions only in the chart; fixed income is in the totals above.${skipped.length?` Left out for lack of share counts: ${skipped.map(esc).join(", ")}.`:""} Amounts are shown in your display currency.</p>
