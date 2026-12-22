@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Covered Call Portfolio</title>
-<meta name="ccp-build" content="2026-12-22T22:00:46Z">
+<meta name="ccp-build" content="2026-12-22T22:23:17Z">
 <meta name="robots" content="noindex, nofollow">
 <script>
 /* The dashboard runs inside the Windows app (which provides window.ccpDesktop). Opened in a
@@ -1565,12 +1565,16 @@ function normalizePrivates(list){
   }).filter(Boolean);
 }
 const privatesOf = p => p.privates || [];
+function normalizeCheck(c){
+  if(!c || typeof c!=="object" || !["ok","warn"].includes(c.level) || !Array.isArray(c.lines)) return null;
+  return {at:String(c.at||"").slice(0,30), level:c.level, lines:c.lines.filter(x=>typeof x==="string").slice(0,10).map(x=>x.slice(0,220))};
+}
 function normalizeState(j){
   const ports = (j && Array.isArray(j.portfolios) ? j.portfolios : []).map((p,i)=>({
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
     holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates),
     ...(normalizePaid(p && p.paid) ? {paid:normalizePaid(p.paid)} : {}),
-    ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4)), ...(typeof p.broker.syncedAt==="string" && !isNaN(Date.parse(p.broker.syncedAt)) ? {syncedAt:p.broker.syncedAt.slice(0,30)} : {})}} : {})}));
+    ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4)), ...(typeof p.broker.syncedAt==="string" && !isNaN(Date.parse(p.broker.syncedAt)) ? {syncedAt:p.broker.syncedAt.slice(0,30)} : {}), ...(normalizeCheck(p.broker.check) ? {check:normalizeCheck(p.broker.check)} : {})}} : {})}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
   const active = ports.some(p=>p.id===(j&&j.active)) ? j.active : ports[0].id;
@@ -3282,6 +3286,55 @@ function paidFrom(act, ids){
 /* ---- automatic sync with Questrade (desktop app): share counts and real payouts are read again on their own ----
    Only portfolios that were imported from Questrade are touched. Anything unexpected (not connected, no accounts, an account that
    has gone, a portfolio that would be emptied) leaves the numbers as they were and says why. */
+/* ---- checks after a sync: the app's own figures against what Questrade reported ----
+   1 market value (Questrade's price x quantity against the app's value), 2 book cost (Questrade's average cost against the
+   cost kept here), 3 payouts of the last 12 months (what Questrade paid against what the app counts as received).
+   Small gaps are normal (prices move between the two sources), so each has a tolerance. */
+function reconcileQuestrade(port, g){
+  const Q = computePortfolio(portfolioFunds(port)), by = new Map(Q.holdings.map(h=>[h.fund.ticker, h])), m = v => fmt.money(v,0);
+  const pc = (a,b) => b ? (a-b)/b*100 : 0, sg = x => (x>=0?"+":"−")+Math.abs(x).toFixed(1)+"%";
+  let warn = false; const lines = [];
+  // 1 market value
+  let bv = 0, av = 0; const off = [], missing = [];
+  g.items.forEach(x=>{
+    if(!(x.p.price>0)) return;
+    const b = x.shares*x.p.price*toD(x.p.currency==="USD"?"USD":"CAD"), h = by.get(x.key);
+    if(!h){ missing.push(x.key); return; }
+    bv += b; av += h.value;
+    if(Math.abs(pc(h.value,b))>1.5) off.push(`${x.key}: here ${m(h.value)}, Questrade ${m(b)} (${sg(pc(h.value,b))})`);
+  });
+  const gap = pc(av,bv);
+  if(Math.abs(gap)>0.75 || off.length || missing.length){ warn = true;
+    lines.push(`Market value: here ${m(av)}, Questrade ${m(bv)} (${sg(gap)}).${off.length?" Differs: "+off.slice(0,4).join("; ")+(off.length>4?"…":"")+".":""}${missing.length?" Not counted here: "+missing.join(", ")+".":""}`);
+  } else lines.push(`Market value matches Questrade: ${m(av)} (within 0.75%).`);
+  // 2 book cost
+  const costIssues = []; let costed = 0;
+  g.items.forEach(x=>{
+    if(!(x.costed===x.shares && x.cost>0)) return; costed++;
+    const b = x.cost*toD(x.p.currency==="USD"?"USD":"CAD"), h = by.get(x.key); if(!h) return;
+    if(h.bookCost==null) costIssues.push(`${x.key}: no cost kept here (Questrade ${m(b)})`);
+    else if(Math.abs(pc(h.bookCost,b))>3) costIssues.push(`${x.key}: here ${m(h.bookCost)}, Questrade ${m(b)} (${sg(pc(h.bookCost,b))})`);
+  });
+  if(costIssues.length){ warn = true; lines.push(`Book cost differs for ${costIssues.length} holding${costIssues.length===1?"":"s"}: ${costIssues.slice(0,4).join("; ")}${costIssues.length>4?"…":""}.`); }
+  else if(costed) lines.push(`Book cost matches Questrade's average cost for ${costed} holding${costed===1?"":"s"} (within 3%).`);
+  else lines.push("Questrade gave no cost figures to compare.");
+  // 3 payouts, last 12 months
+  if(!g.paid){ lines.push("Payouts weren’t read this time, so past income wasn’t checked."); }
+  else if(!g.paid.items.length){ lines.push("Questrade reported no payouts, so the estimates were kept and not checked."); }
+  else {
+    const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10), got = new Map();
+    g.paid.items.forEach(i=>{ if(i.d>yearAgo) got.set(i.t,(got.get(i.t)||0)+i.a*toD(i.c)); });
+    const diffs = []; let bt = 0, at = 0;
+    Q.holdings.forEach(h=>{
+      const a = h.fund.distributions.reduce((t,d)=>d.status==="paid" && d.payDate>yearAgo ? t+payGot(h.fund,d,h.units)*h.fx : t, 0), b = got.get(h.fund.ticker)||0;
+      at += a; bt += b;
+      if(Math.abs(a-b)>Math.max(5,b*0.05)) diffs.push(`${h.fund.ticker}: counted ${m(a)}, Questrade paid ${m(b)}`);
+    });
+    if(diffs.length){ warn = true; lines.push(`Payouts, last 12 months: counted ${m(at)}, Questrade paid ${m(bt)}. Differs: ${diffs.slice(0,4).join("; ")}${diffs.length>4?"…":""}. US dividends may be shown after withholding tax.`); }
+    else lines.push(`Payouts for the last 12 months match: ${m(at)} (Questrade paid ${m(bt)}).`);
+  }
+  return {at:new Date().toISOString(), level:warn?"warn":"ok", lines};
+}
 const SYNC = {busy:false, err:"", tried:0};
 const syncOff = () => { try{ return localStorage.getItem("ccp.syncOff")==="1"; }catch(e){ return false; } };
 const linkedPorts = () => STATE.portfolios.filter(p=>p.broker && p.broker.name==="questrade");
@@ -3314,7 +3367,10 @@ async function syncQuestrade(manual){
       const a = await api.activities("questrade", 24);
       if(a && a.ok) groups.forEach(g=>{ g.paid = paidFrom(a, g.ids); });
     }
-    if(groups.length) await applyBroker(groups, {silent:true});
+    if(groups.length){ await applyBroker(groups, {silent:true});
+      groups.forEach(g=>{ const port = brokerPortfolio(g); if(!port || !port.broker) return;
+        try{ port.broker.check = reconcileQuestrade(port, g); }catch(e){ delete port.broker.check; } });
+      saveState(); }
     if(notes.length) SYNC.err = notes.join(". ") + ". Those were left unchanged.";
     said = changes.length ? `Synced from Questrade: ${changes.slice(0,5).join(", ")}${changes.length>5?"…":""}` : (manual && !notes.length ? "Questrade: already up to date" : null);
   }catch(e){ SYNC.err = "The sync didn’t finish. Your numbers were left as they were."; }
@@ -3328,6 +3384,8 @@ function syncStrip(){
     <span><b>Questrade sync</b> · ${SYNC.busy ? "syncing…" : `last synced ${esc(when)}`}${off ? " · automatic sync is off" : ""}</span>
     <button type="button" class="btn" data-sync ${SYNC.busy?"disabled":""}>Sync now</button>
     <button type="button" class="btn" data-syncoff>${off?"Turn automatic sync on":"Turn automatic sync off"}</button>
+    ${linkedPorts().filter(p=>p.broker.check).map(p=>{ const c = p.broker.check;
+      return `<div style="flex-basis:100%;font-size:13px"><b>${esc(p.name)}</b> · ${c.level==="ok"?"✓ checked against Questrade":"⚠ check the differences below"}<ul style="margin:4px 0 0;padding-left:18px">${c.lines.map(x=>`<li${/^(Market value:|Book cost differs|Payouts, last)/.test(x)?` class="br-err"`:""}>${esc(x)}</li>`).join("")}</ul></div>`; }).join("")}
     ${SYNC.err ? `<span class="br-err" style="flex-basis:100%">${esc(SYNC.err)} <a href="#/howto/broker">Reconnect or check Questrade</a></span>` : ""}</div>`;
 }
 function renderSyncStrip(){ const el = document.getElementById("syncStrip"); if(el) el.outerHTML = syncStrip(); }
