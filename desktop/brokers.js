@@ -6,13 +6,23 @@
 //   app's data folder, encrypted for this Windows user.
 // - Questrade tokens work once: every exchange returns a replacement, saved before anything else happens,
 //   and calls are queued so the same token is never sent twice.
-// - Only GET requests are made to the account server: accounts, positions and symbol names. No orders.
+// - Only GET requests are made to the account server: accounts, positions, symbol names and account activity
+//   (dividends and trades). No orders.
 'use strict';
 const LOGIN = 'https://login.questrade.com/oauth2/token';
 const FLEX = 'https://ndcdyn.interactivebrokers.com/AccountManagement/FlexWebService';
 const API_HOST = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.questrade\.com\/?$/i;
 
 function fail(code, message) { const e = new Error(message); e.code = code; return e; }
+
+// a Questrade account activity as 'div' (dividend), 'buy' or 'sell'; anything else (deposits, fees, FX) is ignored
+function activityKind(x) {
+  const type = String(x.type || '').toLowerCase(), action = String(x.action || '').toLowerCase();
+  if (type === 'dividends' || /^div/.test(action)) return Number(x.netAmount) > 0 ? 'div' : null;
+  if (type === 'trades' && /^buy/.test(action)) return 'buy';
+  if (type === 'trades' && /^sell/.test(action)) return 'sell';
+  return null;
+}
 
 /* ---------------- reading Interactive Brokers' XML report ---------------- */
 const unxml = s => String(s).replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (m, e) => e[0] === '#'
@@ -212,6 +222,33 @@ function makeBrokers({ fetch, read, write, crypt, now = Date.now, sleep = ms => 
     }) })) };
   });
 
-  return { status, connect, disconnect, keepAlive, positions, connectIbkr, disconnectIbkr, positionsIbkr };
+  // dividends received and trades over the last `months`: the dashboard shows the real payouts for the past from these.
+  // Questrade answers at most 31 days at a time, so this asks in 30-day blocks (same fixed offset, so no gap or overlap).
+  const activities = months => inTurn(async () => {
+    months = Math.min(Math.max(parseInt(months, 10) || 13, 1), 24);
+    const accounts = (await get('/v1/accounts')).accounts || [];
+    const DAY = 864e5, today = Math.floor(now() / DAY) * DAY;
+    const iso = t => new Date(t).toISOString().slice(0, 10);
+    const blocks = Math.ceil(months * 30.5 / 30);
+    const out = [];
+    for (const a of accounts) {
+      const items = [];
+      for (let k = 0; k < blocks; k++) {
+        const last = today - k * 30 * DAY, first = last - 29 * DAY;
+        const j = await get(`/v1/accounts/${encodeURIComponent(a.number)}/activities?startTime=${encodeURIComponent(iso(first) + 'T00:00:00-05:00')}&endTime=${encodeURIComponent(iso(last) + 'T23:59:59-05:00')}`);
+        for (const x of j.activities || []) {
+          const kind = activityKind(x); if (!kind) continue;
+          const day = String((kind === 'div' ? x.transactionDate || x.tradeDate : x.tradeDate || x.transactionDate) || '').slice(0, 10);
+          if (!/^\d{4}-\d\d-\d\d$/.test(day) || !x.symbol) continue;
+          items.push({ date: day, kind, symbol: String(x.symbol), currency: String(x.currency || ''),
+                       quantity: Math.abs(Number(x.quantity)) || 0, price: Number(x.price) || null, amount: Number(x.netAmount) || 0 });
+        }
+      }
+      out.push({ last4: String(a.number).slice(-4), type: String(a.type || 'Account'), items });
+    }
+    return { accounts: out, from: iso(today - (blocks * 30 - 1) * DAY), to: iso(today) };
+  });
+
+  return { status, connect, disconnect, keepAlive, positions, activities, connectIbkr, disconnectIbkr, positionsIbkr };
 }
 module.exports = { makeBrokers };

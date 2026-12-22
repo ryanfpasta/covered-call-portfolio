@@ -414,6 +414,10 @@ const guard = e => { if (!fromOurPage(e)) throw new Error('not allowed'); };
 ipcMain.handle('ccp:broker:status', e => { guard(e); return answer(() => getBrokers().status()); });
 const which = id => id === 'ibkr' ? 'ibkr' : 'questrade';
 ipcMain.handle('ccp:broker:positions', (e, id) => { guard(e); return answer(() => which(id) === 'ibkr' ? getBrokers().positionsIbkr() : getBrokers().positions()); });
+ipcMain.handle('ccp:broker:activities', (e, id, months) => { guard(e); return answer(() => {
+  if (which(id) === 'ibkr') { const err = new Error('Reading payouts from Interactive Brokers isn’t available yet.'); err.code = 'unsupported'; throw err; }
+  return getBrokers().activities(months);
+}); });
 ipcMain.handle('ccp:broker:disconnect', (e, id) => { guard(e); return answer(() => which(id) === 'ibkr' ? getBrokers().disconnectIbkr() : getBrokers().disconnect()); });
 // the token is typed into the app's own window, so the downloaded dashboard page never sees it
 ipcMain.handle('ccp:broker:connect', (e, id) => {

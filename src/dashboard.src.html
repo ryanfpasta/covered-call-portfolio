@@ -1553,6 +1553,7 @@ function normalizeState(j){
   const ports = (j && Array.isArray(j.portfolios) ? j.portfolios : []).map((p,i)=>({
     id: String(p && p.id || newId()), name: String(p && p.name || `Portfolio ${i+1}`).trim().slice(0,60) || `Portfolio ${i+1}`,
     holdings: normalizeHoldings(p && p.holdings), privates: normalizePrivates(p && p.privates),
+    ...(normalizePaid(p && p.paid) ? {paid:normalizePaid(p.paid)} : {}),
     ...(p && p.broker && ["questrade","ibkr"].includes(p.broker.name) && Array.isArray(p.broker.ids) ? {broker:{name:p.broker.name, ids:p.broker.ids.map(x=>String(x).slice(-4))}} : {})}));
   const ids = new Set(); ports.forEach(p=>{ while(ids.has(p.id)) p.id = newId(); ids.add(p.id); });
   if(!ports.length) ports.push({id:newId(), name:"Sample portfolio", holdings:normalizeHoldings(PORTFOLIO)});
@@ -1566,6 +1567,13 @@ function normalizeState(j){
    by hand (userEntered: true). A copy of each is saved with the portfolios so it shows offline and on start-up;
    the wider list's copies are refreshed from the website when the app opens. */
 const SEC_KEY_RE = /^[A-Z0-9][A-Z0-9.\-]{0,15}$/;
+const ISO_DAY = /^\d{4}-\d\d-\d\d$/;
+function normalizePaid(x){
+  if(!x || !Array.isArray(x.items) || !ISO_DAY.test(x.from||"") || !ISO_DAY.test(x.to||"")) return null;
+  const items = x.items.map(i=>{ const a = Number(i && i.a);
+    return i && ISO_DAY.test(i.d||"") && SEC_KEY_RE.test(String(i.t||"")) && a>0 ? {d:i.d, t:String(i.t), a:Math.round(a*100)/100, c:i.c==="USD"?"USD":"CAD"} : null; }).filter(Boolean);
+  return {asOf: ISO_DAY.test(x.asOf||"") ? x.asOf : x.to, from:x.from, to:x.to, items};
+}
 function normalizeSecurities(o){
   const out = {};
   if(o && typeof o==="object") Object.entries(o).forEach(([k,v])=>{
@@ -1768,6 +1776,27 @@ const unitsOnEx = (f, ex, units) => {
   return f.buyDate && ex <= f.buyDate ? 0 : units;
 };
 const unitsForPayment = (f, d, units) => unitsOnEx(f, exOf(f, d), units);
+/* what one payment brought in, in the fund's currency: the broker's own figure when it reported one (d.actual),
+   else the amount per unit times the units that earned it */
+const payGot = (f, d, units) => isNum(d.actual) ? d.actual : d.amount * unitsForPayment(f, d, units);
+/* a copy of the fund whose payments inside the broker's window carry what was really paid. Each real payment is matched
+   to the nearest listed payment (within 12 days); a listed payment with no match brought in nothing; a real payment
+   with no match (a special payment, or one the list missed) is added. */
+function withActual(f, paid){
+  if(!paid || !paid.items.length) return f;      // nothing came back: leave the estimates alone
+  const mine = paid.items.filter(i=>i.t===String(f.ticker).toUpperCase() || i.t===f.ticker), ds = f.distributions||[], fc = toD(f.currency);
+  const inWin = ds.map((d,k)=>d.status==="paid" && d.payDate>=paid.from && d.payDate<=paid.to ? k : -1).filter(k=>k>=0), pairs = [];
+  inWin.forEach(k=>mine.forEach((i,j)=>{ const gap = Math.abs(Date.parse(i.d)-Date.parse(ds[k].payDate))/864e5; if(gap<=12) pairs.push([gap,k,j]); }));
+  pairs.sort((x,y)=>x[0]-y[0]);
+  const dk = new Map(), ij = new Set();
+  pairs.forEach(([g,k,j])=>{ if(!dk.has(k) && !ij.has(j)){ dk.set(k,j); ij.add(j); } });
+  const conv = i => i.a * toD(i.c) / (fc || 1);
+  const out = ds.map((d,k)=> !inWin.includes(k) ? d : {...d, actual: dk.has(k) ? Math.round(conv(mine[dk.get(k)])*100)/100 : 0});
+  mine.forEach((i,j)=>{ if(ij.has(j)) return;
+    out.push({exDate:i.d, payDate:i.d, amount:Math.round(conv(i)/Math.max(f.shares||1,1)*1e6)/1e6, status:"paid", actual:Math.round(conv(i)*100)/100, fromBroker:true}); });
+  out.sort((x,y)=>y.payDate<x.payDate ? -1 : y.payDate>x.payDate ? 1 : 0);
+  return {...f, distributions:out};
+}
 function computePortfolio(funds){
   // Market-value mode as soon as ANY holding has a share count; holdings
   // still missing shares then count for nothing and are listed in `needShares`.
@@ -1808,17 +1837,17 @@ function computePortfolio(funds){
   const rank = {paid:0, declared:1, est:2};
   const byMonth = new Map();
   holdings.forEach(h=> h.fund.distributions.forEach(d=>{
-    const u = unitsForPayment(h.fund, d, h.units); if(!u) return;   // went ex before any purchase
+    const got = payGot(h.fund, d, h.units); if(!got) return;   // went ex before any purchase (or nothing was paid)
     const key = d.payDate.slice(0,7);
     if(!byMonth.has(key)) byMonth.set(key,{month:key,total:0,parts:{},status:"paid"});
-    const m = byMonth.get(key), amt = d.amount * h.fx * u;
+    const m = byMonth.get(key), amt = got * h.fx;
     m.total += amt; m.parts[h.fund.ticker]=(m.parts[h.fund.ticker]||0)+amt;
     if(rank[d.status] > rank[m.status]) m.status = d.status;
   }));
   const history = [...byMonth.values()].sort((a,b)=>a.month.localeCompare(b.month));
   const yearAgo = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,10);
   let ttmPaid = 0;
-  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += d.amount*h.fx*unitsForPayment(h.fund, d, h.units); }));
+  holdings.forEach(h=>h.fund.distributions.forEach(d=>{ if(d.status==="paid" && d.payDate>yearAgo) ttmPaid += payGot(h.fund, d, h.units)*h.fx; }));
 
   const mix = {ATM:0, OTM:0, Active:0, Undisclosed:0};
   funds.forEach((f,i)=>{ const p=f.moneynessOtmPct;
@@ -1896,7 +1925,7 @@ function rebuild(){
   FUNDS = HOLDINGS.map(h=>{
     const f = byTicker.get(h.ticker);
     if(!f){ MISSING.push(h.ticker); return null; }
-    return {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c};
+    return {...withActual(f, ap.paid), shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c};
   }).filter(Boolean);
   P = computePortfolio(FUNDS);
   document.getElementById("dlLeft").textContent = `${FUNDS.length} holding${FUNDS.length===1?"":"s"} · ${DISP()}${P.hasUSD?` · USD/CAD ${FX.toFixed(4)}`:""}`;
@@ -2164,11 +2193,11 @@ function positionHistory(h){
     return `<tr><td style="padding-left:20px">${l.date?esc(fmt.date(l.date)):"<span class='dim'>no date</span>"}</td><td class="num">${l.shares.toLocaleString("en-CA")}</td>
       <td class="num">${l.price!=null?fmt.money(l.price*cc,4):"—"}</td><td class="num">${cost!=null?fmt.money(cost,2):"—"}</td><td class="num">${fmt.money(val,2)}</td>
       <td class="num ${gainCls(cost!=null?val-cost:null)}" style="padding-right:20px">${cost!=null?signMoney(val-cost,2):"—"}</td></tr>`; };
-  const pays = (f.distributions||[]).filter(d=>d.status==="paid" || d.status==="declared").map(d=>({d, u:unitsForPayment(f, d, h.units)})).filter(x=>x.u>0)
+  const pays = (f.distributions||[]).filter(d=>d.status==="paid" || d.status==="declared").map(d=>({d, u:unitsForPayment(f, d, h.units)})).filter(x=>isNum(x.d.actual) ? x.d.actual>0 : x.u>0)
     .sort((a,b)=>b.d.payDate.localeCompare(a.d.payDate));
-  const got = pays.filter(x=>x.d.status==="paid"), total = got.reduce((t,x)=>t+x.d.amount*h.fx*x.u,0);
+  const got = pays.filter(x=>x.d.status==="paid"), total = got.reduce((t,x)=>t+payGot(f, x.d, h.units)*h.fx,0);
   const prow = x => `<tr><td style="padding-left:20px">${esc(fmt.date(x.d.payDate))}${x.d.status==="declared"?" <small class='dim'>declared</small>":""}</td><td class="num">${esc(fmt.date(exOf(f, x.d)))}${x.d.exDate?"":" <small class='dim' title='This fund has not published an ex-date, so it is estimated from the pay date'>est.</small>"}</td><td class="num">${fmt.money(x.d.amount*h.fx,4)}</td>
-      <td class="num">${x.u.toLocaleString("en-CA")}${x.u!==h.units?` <small class="dim" title="Only the shares bought before this payment went ex-dividend">of ${h.units.toLocaleString("en-CA")}</small>`:""}</td><td class="num" style="padding-right:20px">${fmt.money(x.d.amount*h.fx*x.u,2)}</td></tr>`;
+      <td class="num">${x.u.toLocaleString("en-CA")}${x.u!==h.units?` <small class="dim" title="Only the shares bought before this payment went ex-dividend">of ${h.units.toLocaleString("en-CA")}</small>`:""}</td><td class="num" style="padding-right:20px">${fmt.money(payGot(f, x.d, h.units)*h.fx,2)}${isNum(x.d.actual)?" <small class='dim' title='The amount your broker reported paying you'>actual</small>":""}</td></tr>`;
   return `<section class="section rise"><div class="section-head"><div><span class="eyebrow">Your position</span><h2 style="margin-top:6px">Purchases and payments received</h2>
     <p>${many?`${lots.length} purchases. `:""}Each payment counts only the shares you owned before it went ex-dividend.${many?"":` <button class="linkbtn" data-edit>Add another purchase</button>`}</p></div>${many?`<button class="btn" data-edit>Edit purchases</button>`:""}</div>
     <div class="card table-card" style="overflow-x:auto"><table class="taxtable" style="margin:0"><thead><tr><th style="padding-left:20px">Bought</th><th>Shares</th><th>Price</th><th>Cost</th><th>Value now</th><th style="padding-right:20px">Gain/loss</th></tr></thead>
@@ -2619,11 +2648,76 @@ function breadcrumb(items, extra=""){
   return `<nav class="bc rise" aria-label="Breadcrumb"><div class="bc-row"><div class="bc-left">${back}<ol>${items.map((it,i)=>`<li>${i<items.length-1?`<a href="${it.href}">${esc(it.label)}</a>`:`<span aria-current="page">${esc(it.label)}</span>`}</li>`).join("")}</ol></div>${extra}</div></nav>`;
 }
 const BC_ROOT = {label:"Portfolios", href:"#/portfolios"};
-function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...f, shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c} : null; }).filter(Boolean); }
+function portfolioFunds(p){ return p.holdings.map(h=>{ const f = byTicker.get(h.ticker); return f ? {...withActual(f, p.paid), shares:h.shares, bookCost:h.bookCost, costCcy:h.costCcy, buyDate:h.buyDate, lots:h.lots, _c:h.c} : null; }).filter(Boolean); }
+/* ---- combined accounts: add several portfolios (an RRSP and a TFSA, say) and keep each one's part visible ---- */
+let COMBINE_SEL = null;     // ids of the portfolios ticked; null = all of them
+function combinedData(){
+  const ids = new Set(COMBINE_SEL || STATE.portfolios.map(p=>p.id));
+  const rows = STATE.portfolios.filter(p=>ids.has(p.id)).map((p,i)=>{
+    const Q = computePortfolio(portfolioFunds(p)), fi = privatesOf(p), T = fi.length ? privateTotals(fi) : {value:0, income:0};
+    return {p, Q, T, i, known: Q.mode==="shares" && p.holdings.length>0};
+  });
+  return {ids, rows};
+}
+function combinedSection(){
+  if(STATE.portfolios.length<2) return "";
+  const {ids, rows} = combinedData(), use = rows.filter(r=>r.known);
+  const pick = `<div class="cmb-pick" role="group" aria-label="Accounts to add together">${STATE.portfolios.map(p=>`<label class="br-check"><input type="checkbox" data-cmb="${esc(p.id)}" ${ids.has(p.id)?"checked":""}> ${esc(p.name)}</label>`).join("")}</div>`;
+  const head = `<div class="section-head"><div><span class="eyebrow">All accounts together</span><h2 style="margin-top:6px">Combined</h2><p>Tick the accounts to add together. Each account stays separate below, so you can see what each one pays.</p></div></div>${pick}`;
+  if(!use.length) return `<section class="section" style="margin-top:18px">${head}<div class="card ht-card"><p>Enter share counts for the ticked accounts to add them together. Funds without shares only show a $10,000 illustration, which isn’t added to real money.</p></div></section>`;
+  const skipped = rows.filter(r=>!r.known).map(r=>r.p.name);
+  const fv = use.reduce((t,r)=>t+r.Q.totalValue,0), fi = use.reduce((t,r)=>t+r.Q.annualIncome,0);
+  const pv = rows.reduce((t,r)=>t+r.T.value,0), pi = rows.reduce((t,r)=>t+r.T.income,0);
+  const value = fv+pv, income = fi+pi, ttm = use.reduce((t,r)=>t+r.Q.ttmPaid,0);
+  const m = (k,v,d) => `<div class="metric"><div class="k">${k}</div><div class="v num">${v}</div><div class="d">${d}</div></div>`;
+  const split = (a,b) => pv||pi ? `Funds ${a} · Fixed income ${b}` : `${use.length} account${use.length===1?"":"s"}`;
+  const metrics = `<div class="card metrics rise" style="--n:4">
+      ${m("Total value", fmt.money(value,0), split(fmt.money(fv,0), fmt.money(pv,0)))}
+      ${m("Income per year", fmt.money(income,0), split(fmt.money(fi,0), fmt.money(pi,0)))}
+      ${m("Yield", fmt.pct(value ? income/value*100 : null,2), "Income over value")}
+      ${m("Paid, last 12 months", fmt.money(ttm,0), "Fund distributions, all accounts")}
+    </div>`;
+  const accounts = `<div class="card table-card" style="overflow-x:auto;margin-top:16px"><table><thead><tr><th scope="col"><span class="plain">Account</span></th><th scope="col"><span class="plain">Value</span></th><th scope="col"><span class="plain">Income / yr</span></th><th scope="col"><span class="plain">Share of income</span></th></tr></thead><tbody>${
+    rows.map(r=>{ const v = (r.known?r.Q.totalValue:0)+r.T.value, inc = (r.known?r.Q.annualIncome:0)+r.T.income;
+      return `<tr><td><span class="sw" style="background:${colorOf(r.i)};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px"></span>${esc(r.p.name)}${r.known?"":" <small>(no share counts)</small>"}</td><td class="num">${fmt.money(v,0)}</td><td class="num">${fmt.money(inc,0)}</td><td class="num">${income?fmt.pct(inc/income*100,1):"—"}</td></tr>`; }).join("")}</tbody></table></div>`;
+  // one line per fund, with the shares each account holds
+  const by = new Map();
+  use.forEach(r=>r.Q.holdings.forEach(h=>{ if(!h.shares) return; const t = h.fund.ticker;
+    if(!by.has(t)) by.set(t,{t, name:h.fund.name, per:new Map(), income:0, value:0, shares:0});
+    const x = by.get(t); x.per.set(r.p.id,(x.per.get(r.p.id)||0)+h.shares); x.income+=h.annualIncome; x.value+=h.value; x.shares+=h.shares; }));
+  const list = [...by.values()].sort((a,b)=>b.income-a.income);
+  const sh = n => n.toLocaleString("en-CA",{maximumFractionDigits:3});
+  const holdings = `<div class="card table-card" style="overflow-x:auto;margin-top:16px"><table><thead><tr><th scope="col"><span class="plain">Holding</span></th>${use.map(r=>`<th scope="col"><span class="plain">${esc(r.p.name)}</span></th>`).join("")}<th scope="col"><span class="plain">Total shares</span></th><th scope="col"><span class="plain">Value</span></th><th scope="col"><span class="plain">Income / yr</span></th></tr></thead><tbody>${
+    list.map(x=>`<tr><td><b>${esc(x.t)}</b><div style="color:var(--ink-3);font-size:12px">${esc(x.name||"")}</div></td>${use.map(r=>`<td class="num">${x.per.has(r.p.id)?sh(x.per.get(r.p.id)):"—"}</td>`).join("")}<td class="num">${sh(x.shares)}</td><td class="num">${fmt.money(x.value,0)}</td><td class="num">${fmt.money(x.income,0)}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<section class="section" style="margin-top:18px">${head}${metrics}
+    <div class="card" style="margin-top:16px;padding:18px 20px"><span class="eyebrow">Monthly distributions by account</span><div class="chart" id="cmbChart"></div><div class="legend-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px">${use.map(r=>`<span><span class="sw" style="background:${colorOf(r.i)};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px"></span>${esc(r.p.name)}</span>`).join("")}</div></div>
+    ${accounts}${holdings}
+    <p class="ht-small">Fund distributions only in the chart; fixed income is in the totals above.${skipped.length?` Left out for lack of share counts: ${skipped.map(esc).join(", ")}.`:""} Amounts are shown in your display currency.</p>
+  </section>`;
+}
+function mountCombined(app){
+  app.querySelectorAll("[data-cmb]").forEach(b=>b.addEventListener("change",()=>{
+    COMBINE_SEL = [...app.querySelectorAll("[data-cmb]")].filter(x=>x.checked).map(x=>x.dataset.cmb);
+    const keep = window.scrollY; quiet = true; renderPortfolios(); quiet = false; window.scrollTo({top:keep,behavior:"auto"}); }));
+  const el = document.getElementById("cmbChart"); if(!el) return;
+  const use = combinedData().rows.filter(r=>r.known), firstMonth = new Date(Date.parse(TODAY) - 365*864e5).toISOString().slice(0,7);
+  const rank = {paid:0, declared:1, est:2}, months = new Map();
+  use.forEach(r=>r.Q.history.forEach(h=>{ if(h.month<firstMonth) return;
+    if(!months.has(h.month)) months.set(h.month,{label:h.month, value:0, status:"paid", per:new Map()});
+    const x = months.get(h.month); x.value += h.total; x.per.set(r.p.id,(x.per.get(r.p.id)||0)+h.total); if(rank[h.status]>rank[x.status]) x.status = h.status; }));
+  const series = [...months.values()].sort((a,b)=>a.label.localeCompare(b.label)).map(x=>({label:x.label, value:x.value, status:x.status,
+    parts:use.map(r=>({name:r.p.name, color:colorOf(r.i), value:x.per.get(r.p.id)||0}))}));
+  if(!series.length){ el.innerHTML = `<div class="nodata">No distribution history published</div>`; return; }
+  observers.push(barChart(el, series, {color:"var(--ink-3)", yfmt:(v,step)=>"$"+v.toFixed(step<1?2:step<10?1:0), label:"Monthly distributions by account",
+    tip:s=>`<div style="margin-bottom:4px"><b>${fmt.monthLong(s.label)}</b>${STATUS_LABEL[s.status]}</div>`+
+      s.parts.filter(p=>p.value>0).sort((a,b)=>b.value-a.value).map(p=>`<div class="row"><span><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</span><span class="num">${fmt.money(p.value)}</span></div>`).join("")+
+      `<div class="row" style="border-top:1px solid rgba(127,127,127,.4);margin-top:4px;padding-top:4px"><b>Total</b><b class="num">${fmt.money(s.value)}</b></div>`}));
+}
 function renderPortfolios(){
   cleanup(); currentTicker = null;
   const app = document.getElementById("app");
   app.innerHTML = `${breadcrumb([{label:"Portfolios"}])}
+  ${combinedSection()}
   <section class="section" style="margin-top:18px">
     <div class="section-head"><div><span class="eyebrow">Saved ${WHERE}</span><h2 style="margin-top:6px">${cap(word(STATE.portfolios.length))} portfolio${STATE.portfolios.length===1?"":"s"}</h2><p>Open a portfolio to see its summary, holdings and distributions. To remove one, use the bin icon on its card.</p></div><button class="btn" data-broker>Import from broker</button></div>
     <div class="pf-grid">${STATE.portfolios.map(p=>{
@@ -2639,6 +2733,7 @@ function renderPortfolios(){
       <button class="pf-card add rise" id="pfAddCard"><span style="font-size:28px;line-height:1">+</span><span>New portfolio</span></button>
     </div>
   </section>`;
+  mountCombined(app);
   app.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{ STATE.active = b.dataset.open; HOLDINGS = activePortfolio().holdings; saveState(); rebuild(); go(null); }));
   app.querySelectorAll("[data-delpf]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); deletePortfolio(b.dataset.delpf); }));
   document.getElementById("pfAddCard").addEventListener("click",()=>{ go(null); setTimeout(()=>{ openEditor(); document.getElementById("pfNew").click(); }, 30); });
@@ -2883,7 +2978,8 @@ const BROKERS = [
      "Under your app, make a new authorization and token (shown as <b>New manual authorization</b> then <b>Generate new token</b>, or <b>+ New device</b>). Copy it: it is shown once.",
      "Back here, press <b>Connect Questrade</b> and paste it. This needs version 1.0.8 or later of the Windows app.",
      "Press <b>Get my positions</b>. One token covers every account you have with Questrade, such as your RRSP and TFSA.",
-     "Leave <b>Combine all accounts into one portfolio</b> unticked to get a separate portfolio for each account, then press <b>Import</b>. You don’t need to make the portfolios first. Import again later to update them."],
+     "Leave <b>Combine all accounts into one portfolio</b> unticked to get a separate portfolio for each account, then press <b>Import</b>. You don’t need to make the portfolios first. Import again later to update them: your purchase dates are kept, and new shares (from a DRIP, say) are added as a new purchase.",
+     "With version 1.0.9 or later, importing also reads the dividends Questrade <b>actually paid you</b> over the last two years. Your past income then shows the real amounts, which matters if you reinvest dividends. Months still to come are estimated, as for any fund. Press <b>Import</b> again whenever you want to bring it up to date."],
    pics:[pic("Questrade",["Email or user ID","Password","Sign in"],2),
      pic("Your name ▾",["My profile","Settings","API Centre"],2),
      pic("API Centre",["Activate API","Register a personal app"],1),
@@ -3061,6 +3157,24 @@ function brokerSecurity(x, broker){
   return {ticker:x.key, name:x.p.name||x.key, provider:`From ${brokerName(broker)}`, exchange:x.p.exchange||"", category:`From ${brokerName(broker)}`, kind:`From ${brokerName(broker)}`,
     currency:ccy, aumCurrency:ccy, price:x.p.price||0, distributions:[], userEntered:true, manual:true, fromBroker:true, entered:TODAY};
 }
+/* A holding with dated purchases whose share count changed at the broker (a DRIP buy, a sale): keep every purchase and
+   add or take off the difference, instead of starting the history over. */
+function lotsAfterChange(was, x, diff){
+  const lots = was.lots.map(l=>({...l})), r6 = n => Math.round(n*1e6)/1e6;
+  if(diff>0){
+    let price = null;
+    if(lots.every(l=>l.price!=null) && x.costed===x.shares && x.cost>0){
+      const rest = x.cost - lots.reduce((t,l)=>t+l.shares*l.price,0), px = (byTicker.get(x.key)||{}).price;
+      if(rest>0){ const c = Math.round(rest/diff*1e4)/1e4; if(px && c>px*0.75 && c<px*1.33) price = c; }   // only when it is close to today’s price
+    }
+    lots.push({id:newLotId(), date:TODAY, shares:r6(diff), price, note:"Added since your last import"});
+    return lots;
+  }
+  let cut = -diff;
+  lots.sort((a,b)=>a.date<b.date ? -1 : a.date>b.date ? 1 : 0);
+  for(const l of lots){ if(cut<=1e-9) break; const take = Math.min(l.shares, cut); l.shares = r6(l.shares-take); cut -= take; }
+  return lots.filter(l=>l.shares>1e-9);
+}
 async function applyBroker(groups){
   const plain = [];
   for(const g of groups) for(const x of g.items){
@@ -3077,10 +3191,14 @@ async function applyBroker(groups){
     port.holdings = normalizeHoldings(g.items.map(x=>{
       const was = old.get(x.key) || {}, cps = x.costed===x.shares && x.cost>0 ? Math.round(x.cost/x.shares*1e4)/1e4 : null;
       // a file without costs doesn't wipe costs already entered for an unchanged position
-      if(was.lots && was.shares===x.shares) return {...was};   // same share count: keep the purchase history
+      if(was.lots && was.lots.length){   // dated purchases are kept: the change in shares is added or taken off
+        const have = was.lots.reduce((t,l)=>t+l.shares,0), diff = Math.round((x.shares-have)*1e6)/1e6;
+        return Math.abs(diff)<1e-6 ? {...was} : {...was, lots:lotsAfterChange(was, x, diff)};
+      }
       if(!cps && g.broker==="file" && was.shares===x.shares) return {...was};
       return {ticker:x.key, shares:x.shares, cps, bookCost: cps ? cents(cps*x.shares) : null, costCcy: x.p.currency==="USD" ? "USD" : undefined, buyDate:was.buyDate, c:was.c};
     }));
+    if(g.paid) port.paid = g.paid;       // the broker's real payouts, when it gave them
     first = first || port;
   });
   if(first){
@@ -3091,6 +3209,18 @@ async function applyBroker(groups){
   }
   saveState(); rebuild(); quiet = true; go(null); route(); quiet = false;
   return plain;
+}
+const monthAfter = iso => { let y = +iso.slice(0,4), m = +iso.slice(5,7)+1; if(m>12){ m = 1; y++; } return `${y}-${String(m).padStart(2,"0")}-01`; };
+/* What the broker really paid (dividends received; desktop app 1.0.9 and later) is kept with the portfolio as portfolio.paid:
+   {asOf, from, to, items:[{d:date, t:ticker, a:amount, c:currency}]}. Payments inside that window then show the real amounts;
+   later ones are estimated as before. A portfolio without it works exactly as it always did. */
+function paidFrom(act, ids){
+  const from = monthAfter(act.from), items = [];
+  act.accounts.filter(a=>ids.includes(a.last4)).forEach(a=>a.items.forEach(i=>{
+    if(i.kind!=="div" || !(i.amount>0) || i.date<from || i.date>act.to) return;
+    items.push({d:i.date, t:keyFromBroker({symbol:i.symbol, currency:i.currency}), a:Math.round(i.amount*100)/100, c:i.currency==="USD"?"USD":"CAD"}); }));
+  items.sort((x,y)=>x.d<y.d ? -1 : x.d>y.d ? 1 : 0);
+  return {asOf:TODAY, from, to:act.to, items};
 }
 function mountBroker(d){
   d.innerHTML = `<label class="br-pick">Your broker<select id="brSel">${BROKERS.map(b=>`<option value="${b.id}">${b.name}${b.direct?" — can be read directly":""}</option>`).join("")}</select></label>
@@ -3122,7 +3252,8 @@ function mountBroker(d){
           ${g.skipped.length?`<div>Left out (options and the like): ${g.skipped.map(esc).join(", ")}</div>`:""}</div>`;
       }).join("")}
       <p>Cash balances aren’t imported.</p>
-      <div class="row"><button type="button" class="btn primary" data-apply ${total&&!busy?"":"disabled"}>Import</button><button type="button" class="btn" data-get>Read again</button><button type="button" class="btn" data-off>Disconnect</button></div>`;
+      <div class="row"><button type="button" class="btn primary" data-apply ${total&&!busy?"":"disabled"}>Import</button><button type="button" class="btn" data-get>Read again</button><button type="button" class="btn" data-off>Disconnect</button></div>
+      ${b.id==="questrade" ? `<p class="ht-small" style="margin-top:14px">${api.activities?"Importing also reads what Questrade has paid you over the last two years, so past income shows your real payouts. Later months are estimated, as for any fund.":"With version 1.0.9 or later of the Windows app, importing also reads what Questrade has paid you over the last two years."}</p>` : ""}`;
   }
   const run = async fn => { if(busy) return; busy = true; problem = ""; try{ await fn(); }catch(e){ problem = "Something went wrong. Try again."; } busy = false; if(d.isConnected) show(); };
   const take = r => { if(!r.ok) problem = r.message; return r.ok; };
@@ -3131,10 +3262,17 @@ function mountBroker(d){
     else if(e.target.closest("[data-off]")) run(async()=>{ if(take(await brokerBridge().disconnect(sel.value))) data = null; });
     else if(e.target.closest("[data-get]")){ const b = e.target.closest("[data-get]"); b.disabled = true; b.textContent = "Reading your positions…";
       run(async()=>{ const r = await brokerBridge().positions(sel.value); data = take(r) ? r.accounts : null; }); }
-    else if(e.target.closest("[data-apply]")) run(async()=>{
-      const plain = await applyBroker(brokerGroups(data, combine, sel.value));
-      toast(plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : `Imported from ${brokerName(sel.value)}`);
-    });
+    else if(e.target.closest("[data-apply]")){ const btn = e.target.closest("[data-apply]");
+      run(async()=>{
+        const groups = brokerGroups(data, combine, sel.value), api = brokerBridge(); let note = "";
+        if(sel.value==="questrade" && api.activities){      // the real payouts for the past two years
+          btn.disabled = true; btn.textContent = "Reading your payouts…";
+          const a = await api.activities(sel.value, 24);
+          if(a.ok) groups.forEach(g=>{ g.paid = paidFrom(a, g.ids); }); else note = `. Your payouts couldn’t be read (${a.message}), so past income is unchanged.`;
+        }
+        const plain = await applyBroker(groups);
+        toast((plain.length ? `Imported. No distribution details for ${plain.slice(0,4).join(", ")}${plain.length>4?"…":""}` : `Imported from ${brokerName(sel.value)}`) + note);
+      }); }
   });
   d.addEventListener("change", e=>{ if(e.target===sel){ problem = ""; data = null; show(); } else if(e.target.id==="brOne"){ combine = e.target.checked; show(); } });
   show();
@@ -3155,7 +3293,7 @@ function renderHowto(){
       <li><b>Track each purchase.</b> Bought more shares later, at a different price? In Edit portfolio, open <b>Purchases</b> under the holding and add each buy with its date, shares and price. Your dividends then count only the shares you owned before each payment’s <b>ex-dividend date</b>, so a payment is larger once your extra shares qualify. Each holding’s page lists every payment you received and how many shares earned it. Buying on the ex-dividend date itself misses that payment.</li>
       <li><b>Look for new funds.</b> On <a href="#/screener">Screener</a>, press <b>Price chart</b> on a fund for a quick look at its price, or <b>Compare</b> on two funds to see them side by side, including the top holdings they share with your portfolio.</li>
       <li><b>Add fixed income.</b> Mortgages, loans and GICs go on the <a href="#/private">Fixed income</a> page.</li>
-      <li><b>Keep accounts apart.</b> Make a portfolio for each account on <a href="#/portfolios">All portfolios</a>.</li>
+      <li><b>Keep accounts apart.</b> Make a portfolio for each account on <a href="#/portfolios">All portfolios</a>. With two or more, the <b>Combined</b> section at the top of that page adds the accounts you tick, such as an RRSP and a TFSA, and shows each account’s share of the monthly payouts.</li>
     </ol></div>
   </section>
   <section class="section" id="htBroker">${head("Your broker","Bring in your holdings")}
@@ -3290,16 +3428,16 @@ function calEvents(){
     // days from ex-date to pay date: the fund's own, else the median of its record, else a week
     const lags = ds.filter(d=>d.exDate && d.payDate && !d.payEst).map(d=>Math.round((Date.parse(d.payDate)-Date.parse(d.exDate))/864e5)).filter(n=>n>=0 && n<120).sort((a,b)=>a-b);
     const lag = isNum(f.payLag) && f.payLag>=0 ? f.payLag : lags.length ? lags[lags.length>>1] : 7;
-    const push = (pay, ps, st, ex, est) => {
+    const push = (pay, ps, st, ex, est, act) => {
       let exD = ex, exEst = !ex;
       if(!exD){ exD = dayAdd(pay, -lag);   // estimated: roll back off weekends and market holidays (ex-dates fall on trading days)
         for(let g=0; g<7; g++){ const wd = new Date(exD+"T12:00:00Z").getUTCDay(); if(wd && wd<6 && !/-(12-25|12-26|01-01)$/.test(exD)) break; exD = dayAdd(exD, -1); } }
-      const u = unitsOnEx(f, exD, h.units); if(!u) return;
-      const base = {h, t:f.ticker, pay, ex:exD, exEst, ps:ps*h.fx, u, amt:ps*h.fx*u, st, payEst:!!est};
+      const u = unitsOnEx(f, exD, h.units), got = isNum(act) ? act : ps*u; if(!got) return;
+      const base = {h, t:f.ticker, pay, ex:exD, exEst, ps:ps*h.fx, u, amt:got*h.fx, st, payEst:!!est};
       if(pay>=R.start && pay<=R.end) out.push({...base, kind:"pay", date:pay});
       if(exD>=R.start && exD<=R.end) out.push({...base, kind:"ex", date:exD});
     };
-    ds.forEach(d=>push(d.payDate, d.amount, d.status, d.exDate, d.payEst));
+    ds.forEach(d=>push(d.payDate, d.amount, d.status, d.exDate, d.payEst, d.actual));
     (f._older||[]).forEach(d=>push(d.payDate, d.amount, "paid", d.exDate, true));
     // extend the schedule to the end of the window, if the fund is still paying
     const last = ds.reduce((m,d)=>d.payDate>m.payDate?d:m, ds[0]), ppy = f._ppy || 12;
@@ -3621,6 +3759,7 @@ function renderSummary(){
           <span class="eyebrow">Distribution history</span>
           <h2 style="margin-top:6px">Monthly income, all holdings</h2>
           <div class="lab" style="margin-top:4px">By pay date, ${per}, in ${DISP()}. Stacked by holding; hover a fund to isolate it.</div>
+          ${(ap=>ap.paid?`<div class="lab" style="margin-top:4px">Payments up to ${fmt.date(ap.paid.to)} are what ${ap.broker?esc(brokerName(ap.broker.name)):"your broker"} reported paying you (read ${fmt.date(ap.paid.asOf)}). Later months are estimates.</div>`:"")(activePortfolio())}
         </div>
         <div style="text-align:right">
           <div class="big num">${fmt.money(P.ttmPaid+fiTtm)}</div>

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('ccpDesktop', {
     status: () => ipcRenderer.invoke('ccp:broker:status'),
     connect: id => ipcRenderer.invoke('ccp:broker:connect', id),       // opens the app's own window to paste the token
     positions: id => ipcRenderer.invoke('ccp:broker:positions', id),
+    activities: (id, months) => ipcRenderer.invoke('ccp:broker:activities', id, months),   // v1.0.9+: dividends and trades
     disconnect: id => ipcRenderer.invoke('ccp:broker:disconnect', id),
   },
   // v1.0.6+: keep the data file in a folder the investor picks (e.g. one a cloud service syncs between computers).
