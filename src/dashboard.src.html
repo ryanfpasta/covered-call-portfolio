@@ -2881,14 +2881,16 @@ const BROKERS = [
      "Choose <b>Register a personal app</b>. Give it any name, such as “My portfolio”.",
      "Allow it to read <b>account</b> and <b>market</b> data only. Nothing else is needed.",
      "Under your app, make a new authorization and token (shown as <b>New manual authorization</b> then <b>Generate new token</b>, or <b>+ New device</b>). Copy it: it is shown once.",
-     "Back here, press <b>Connect Questrade</b> and paste it."],
+     "Back here, press <b>Connect Questrade</b> and paste it. This needs version 1.0.8 or later of the Windows app.",
+     "Press <b>Get my positions</b>. One token covers every account you have with Questrade, such as your RRSP and TFSA.",
+     "Leave <b>Combine all accounts into one portfolio</b> unticked to get a separate portfolio for each account, then press <b>Import</b>. You don’t need to make the portfolios first. Import again later to update them."],
    pics:[pic("Questrade",["Email or user ID","Password","Sign in"],2),
      pic("Your name ▾",["My profile","Settings","API Centre"],2),
      pic("API Centre",["Activate API","Register a personal app"],1),
      pic("New personal app",["☑ Read account data","☑ Read market data","☐ Trading","Save"],3),
      pic("My portfolio",["Authorizations","Generate new token","•••• •••• ••••  Copy"],1),
      pic("Covered Call Portfolio",["Paste your token","••••••••••••","Connect"],2)],
-   note:"A token works once, and lapses if the app isn’t opened for a few days. If it does, generate a new one. Each computer needs its own. You can revoke access in the API Centre at any time."},
+   note:"A token works once, and lapses if the app isn’t opened for a few days. If it does, generate a new one. Each computer needs its own. If you also use a token for another program, register a separate personal app for this one. You can revoke access in the API Centre at any time."},
   {id:"ibkr", name:"Interactive Brokers", connect:true, direct:true,
    steps:["Sign in to Client Portal on the Interactive Brokers website.",
      "Open <b>Performance &amp; Reports</b>, then <b>Flex Queries</b>. Under <b>Activity Flex Query</b>, create a new query.",
@@ -3151,12 +3153,13 @@ function renderHowto(){
       <li><b>Add your funds.</b> On <a href="#/">Portfolio</a>, use <b>Add funds</b> or <b>Add or remove funds</b> and search by ticker or name.</li>
       <li><b>Enter your shares.</b> Add share counts and book cost so the figures show your own money, not a $10,000 example.</li>
       <li><b>Track each purchase.</b> Bought more shares later, at a different price? In Edit portfolio, open <b>Purchases</b> under the holding and add each buy with its date, shares and price. Your dividends then count only the shares you owned before each payment’s <b>ex-dividend date</b>, so a payment is larger once your extra shares qualify. Each holding’s page lists every payment you received and how many shares earned it. Buying on the ex-dividend date itself misses that payment.</li>
+      <li><b>Look for new funds.</b> On <a href="#/screener">Screener</a>, press <b>Price chart</b> on a fund for a quick look at its price, or <b>Compare</b> on two funds to see them side by side, including the top holdings they share with your portfolio.</li>
       <li><b>Add fixed income.</b> Mortgages, loans and GICs go on the <a href="#/private">Fixed income</a> page.</li>
       <li><b>Keep accounts apart.</b> Make a portfolio for each account on <a href="#/portfolios">All portfolios</a>.</li>
     </ol></div>
   </section>
   <section class="section" id="htBroker">${head("Your broker","Bring in your holdings")}
-    <div class="card ht-card"><p>You may not have to type share counts. For most brokers you can import a holdings file or paste the holdings table. Version 1.0.8 of the Windows app can also read Questrade and Interactive Brokers directly; that is new and hasn’t yet been tried with a real account. Access is read-only: the app can’t trade or move money. Choose your broker to see the steps.</p><div id="brBox"></div><div id="fiBox" class="ht-file"></div></div>
+    <div class="card ht-card"><p>You may not have to type share counts. For most brokers you can import a holdings file or paste the holdings table. <b>Reading Questrade or Interactive Brokers directly needs version 1.0.8 or later of the Windows app.</b> Older versions, including 1.0.7, don’t have the Connect button: use the file or paste import below until 1.0.8 is in the Microsoft Store. The direct connection is new and hasn’t yet been tried with a real account. Access is read-only: the app can’t trade or move money. Choose your broker to see the steps.</p><div id="brBox"></div><div id="fiBox" class="ht-file"></div></div>
   </section>
   <section class="section">${head("Computers","Use on more than one computer")}
     <div class="card ht-card">${SYNC_OK?`<p>Keep the same portfolios on each of your computers.</p><button type="button" class="btn primary" id="htSync">Show me how</button>`:`<p>This works in the Windows app from the Microsoft Store: open <b>Settings</b>, then <b>Use on more than one computer</b>.</p>`}</div>
