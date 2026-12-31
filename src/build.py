@@ -28,6 +28,53 @@ extra_path = os.path.join(root, 'data', 'extra-funds.json')
 if os.path.exists(extra_path):
     have = {f['ticker'] for f in data['funds']}
     data['funds'] += [x['fund'] for x in json.load(open(extra_path, encoding='utf-8'))['funds'] if x['fund']['ticker'] not in have]
+# Payouts a fund company has announced that Yahoo doesn't have yet (data/declared.json, kept by hand). Each one
+# replaces the estimate for that ex-date, and later estimates repeat it (not for "oneOff": true). As soon as
+# Yahoo reports a payment on that ex-date or a later one, Yahoo's figures are used and the entry does nothing.
+# "currency": the currency the amount was declared in, when it differs from the fund's record (converted at
+# the catalog's rate, as Yahoo does for those units).
+def apply_declared(funds, entries, usd_cad=None):
+    by = {f['ticker']: f for f in funds}
+    day = datetime.date.fromisoformat
+    per_year = {'Weekly': 52, 'Semi-Monthly': 24, 'Monthly': 12, 'Quarterly': 4, 'Semi-Annual': 2, 'Annual': 1}
+    used = 0
+    for e in sorted(entries, key=lambda e: e['exDate']):
+        t, ex, amount = e['ticker'], day(e['exDate']), e['amount']
+        f = by.get(t)
+        if not f or not amount > 0 or e['payDate'] < e['exDate']:
+            print(f"declared: {t} {e['exDate']} skipped (unknown ticker, or bad amount or dates)")
+            continue
+        dists = f.get('distributions') or []
+        ccy = f.get('distCurrency') or f.get('currency')
+        converted = e.get('currency', ccy) != ccy
+        if converted:
+            if not usd_cad or {e['currency'], ccy} != {'USD', 'CAD'}:
+                print(f"declared: {t} {e['exDate']} skipped (no exchange rate for {e['currency']})")
+                continue
+            amount = round(amount * usd_cad if ccy == 'CAD' else amount / usd_cad, 6)
+        near = 3 if f.get('frequency') == 'Weekly' else 6   # days: Yahoo's ex-date can differ a little
+        have = [d for d in dists if not d.get('projected') and d.get('exDate') and (day(d['exDate']) - ex).days >= -near]
+        if have:
+            same = [d for d in have if abs((day(d['exDate']) - ex).days) <= near]
+            if same and not any(abs(d['amount'] - amount) <= (0.03 * amount if converted else 0.0005) for d in same):
+                print(f"declared: MISMATCH {t} {e['exDate']}: announced {amount}, Yahoo has {same[0]['amount']}")
+            continue
+        gap = 365 / per_year.get(f.get('frequency'), 12) / 2
+        rest = [d for d in dists if not (d.get('projected') and abs((day(d['exDate']) - ex).days) <= gap)]
+        if not e.get('oneOff'):
+            rest = [dict(d, amount=amount) if d.get('projected') and d['exDate'] > e['exDate'] else d for d in rest]
+            if f.get('latestDist') and f.get('distributionYield') is not None:
+                f['distributionYield'] = round(f['distributionYield'] * amount / f['latestDist'], 2)
+            f['latestDist'] = amount
+        rest.append(dict(exDate=e['exDate'], payDate=e['payDate'], amount=amount, projected=False,
+                         **({'special': True} if e.get('oneOff') else {})))
+        f['distributions'] = sorted(rest, key=lambda d: d.get('exDate') or d['payDate'], reverse=True)
+        used += 1
+    return used
+declared_path = os.path.join(root, 'data', 'declared.json')
+if os.path.exists(declared_path):
+    entries = json.load(open(declared_path, encoding='utf-8'))['declared']
+    print(f"declared: {apply_declared(data['funds'], entries, (data.get('fx') or {}).get('usdCad'))} of {len(entries)} announced payouts applied")
 src = open(src_path, encoding='utf-8').read()
 assert src.count('/*__DATA__*/') == 1, 'data placeholder missing'
 assert src.count('/*__BUILD__*/') == 1, 'build placeholder missing'
